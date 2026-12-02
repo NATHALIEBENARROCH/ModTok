@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { LISTING_SELECT, useMarketplace } from '../context/MarketplaceContext';
 import { supabase } from '../lib/supabase';
 import { BUYER_PROTECTION_INFO, CONDITION_LABELS, MarketplaceListing, PACKAGE_SIZE_LABELS, buyerProtectionCents, formatUsd } from '../types/marketplace';
@@ -69,6 +69,22 @@ export default function ProductDetailScreen() {
         setParentOutfit(listings.find((item) => outfitIds.has(item.id) && item.status === 'active') ?? null);
       });
   }, [listing, listings]);
+
+  // Reload when coming back to this screen (for example after buying it), so a sold item
+  // never still shows "Buy".
+  useFocusEffect(useCallback(() => {
+    supabase
+      .from('marketplace_listings')
+      .select(LISTING_SELECT)
+      .eq('id', listingId)
+      .single()
+      .then(({ data }) => {
+        const row = (data as unknown as MarketplaceListing) ?? null;
+        if (!row) return;
+        if (row.pieces) row.pieces = row.pieces.slice().sort((a, b) => a.position - b.position);
+        setListing(row);
+      });
+  }, [listingId]));
 
   const protection = listing ? buyerProtectionCents(listing.price_cents) : 0;
   const total = useMemo(
