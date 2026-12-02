@@ -1,6 +1,8 @@
 # After Apple approves 1.0: turning on 1.1
 
-Written Oct 26, 2026. **Start only after Apple has approved ModTok 1.0 (build 9).**
+Written Oct 26, 2026, updated Dec 2, 2026. Apple approved ModTok 1.0 (build 11) on Dec 2, 2026,
+so this can start now. Version 1.1 now also includes Following + the Feed, and the 1.0 fixes
+(Apple Pay button, checkout holds, Back after purchase).
 
 Follow the steps in order. Each step that changes the server must come before the step after it,
 or checkout can break. All Terminal commands are run on your Mac.
@@ -29,12 +31,14 @@ The Terminal prompt should show `modtok git:(main)`.
 
 ## Step 3. Update the database (Supabase → SQL Editor → New query)
 
-Run these three files **one at a time, in this order**. For each one, open the file in the
+Run these five files **one at a time, in this order**. For each one, open the file in the
 modtok folder, copy everything, paste it into a new query, and click **Run**:
 
 1. `supabase/v1_1_shipping_outfits_bundles.sql` (shipping labels, outfits, bundles)
 2. `supabase/v1_1_buyer_protection.sql` (no seller fees and the Buyer Protection fee)
 3. `supabase/v1_1_virtual_try_on.sql` (try-on limits)
+4. `supabase/v1_1_checkout_holds.sql` (keeps items visible during checkout, like 1.0 does now)
+5. `supabase/v1_2_follow_and_feed.sql` (following and the Feed)
 
 Each one is safe to run again if you're not sure it worked.
 
@@ -64,6 +68,10 @@ npx --yes supabase@latest functions deploy marketplace-checkout marketplace-webh
 npx --yes supabase@latest functions deploy shipping-webhook --project-ref nfklspshcnthsoholtjc --no-verify-jwt
 ```
 
+**If Stripe is already in Live mode when you do this**, this step starts charging real buyers
+the 1.1 prices right away. That's fine, but do Steps 3 and 4 first, and make your Step 7 test
+with a real card and a cheap item you then refund, or do Step 7 before switching Stripe to Live.
+
 From this moment, new checkouts add the Buyer Protection fee ($0.70 + 5%) for the buyer, and
 sellers receive their full price. People still on 1.0 can keep buying, and Stripe's payment
 screen always shows the real amount.
@@ -87,14 +95,19 @@ My Sales and receive the full $30. Also try one **Try it on**.
 ## Step 8. Build and send 1.1 to Apple (Terminal)
 
 ```
-eas build -p ios
-eas submit -p ios
+cd ~/Developer/modtok
+EAS_NO_VCS=1 npx eas-cli build -p ios --profile production
+EAS_NO_VCS=1 npx eas-cli submit -p ios --latest
 ```
 
 In App Store Connect, update the description: replace "ModTok keeps a 10% fee" with
 "No seller fees". In the review notes, add: "Try it on uses AI (FASHN) to show clothing on the
 user's own photo or a stock model. The user's photo is processed only for that request and is
 not stored."
+
+Also update the Stripe Dashboard description (Settings → Business → Public details, and
+Connect → Platform profile) where it says "ModTok takes a 10% fee per sale" to: "Sellers pay no
+fees. Buyers pay a Buyer Protection fee ($0.70 + 5% of the item price) and shipping at checkout."
 
 ## Step 9. Put the new Terms and Refund Policy online
 
