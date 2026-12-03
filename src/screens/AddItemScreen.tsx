@@ -26,12 +26,15 @@ import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 import { useOutfit } from '../context/OutfitContext';
+import { cleanUpPhoto } from '../lib/cleanPhoto';
 
 // Upload a local image URI to Supabase Storage and return the public URL
 async function uploadImageToSupabase(localUri: string): Promise<string | null> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
+    // A photo cleaned up on the server is already saved in storage, so use it as it is.
+    if (localUri.startsWith('https://')) return localUri;
     const response = await fetch(localUri);
     if (!response.ok) throw new Error(`Unable to read the selected photo (${response.status}).`);
     const arrayBuffer = await response.arrayBuffer();
@@ -117,6 +120,28 @@ function StepPickPhoto({
   onCancel: () => void;
 }) {
   const [selectedUri, setSelectedUri] = useState<string | null>(null);
+  // The photo as taken, kept so a clean-up can be undone.
+  const [originalUri, setOriginalUri] = useState<string | null>(null);
+  const [cleaning, setCleaning] = useState(false);
+  const isCleaned = !!selectedUri && selectedUri !== originalUri;
+
+  const choosePhoto = (uri: string) => {
+    setOriginalUri(uri);
+    setSelectedUri(uri);
+  };
+
+  const cleanUp = async () => {
+    if (!originalUri || cleaning) return;
+    setCleaning(true);
+    try {
+      const { imageUrl } = await cleanUpPhoto(originalUri);
+      setSelectedUri(imageUrl);
+    } catch (error: any) {
+      Alert.alert('Clean up background', error?.message ?? 'The clean-up did not work. Please try again.');
+    } finally {
+      setCleaning(false);
+    }
+  };
 
   const openLibrary = async () => {
     if (Platform.OS !== 'web') {
@@ -132,7 +157,7 @@ function StepPickPhoto({
       quality: 0.9,
     });
     if (!result.canceled && result.assets.length > 0) {
-      setSelectedUri(result.assets[0].uri);
+      choosePhoto(result.assets[0].uri);
     }
   };
 
@@ -150,7 +175,7 @@ function StepPickPhoto({
       quality: 0.9,
     });
     if (!result.canceled && result.assets.length > 0) {
-      setSelectedUri(result.assets[0].uri);
+      choosePhoto(result.assets[0].uri);
     }
   };
 
@@ -163,17 +188,37 @@ function StepPickPhoto({
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Add a photo</Text>
         <TouchableOpacity
-          onPress={() => selectedUri && onNext(selectedUri)}
-          disabled={!selectedUri}
+          onPress={() => selectedUri && !cleaning && onNext(selectedUri)}
+          disabled={!selectedUri || cleaning}
         >
-          <Text style={[styles.nextText, !selectedUri && styles.nextTextDisabled]}>Next</Text>
+          <Text style={[styles.nextText, (!selectedUri || cleaning) && styles.nextTextDisabled]}>Next</Text>
         </TouchableOpacity>
       </View>
 
       {/* Preview of selected photo */}
       <View style={styles.photoPreviewArea}>
         {selectedUri ? (
-          <Image source={{ uri: selectedUri }} style={styles.fullPreview} resizeMode="cover" />
+          <>
+            <Image
+              source={{ uri: selectedUri }}
+              style={[styles.fullPreview, isCleaned && styles.cleanPreview]}
+              resizeMode={isCleaned ? 'contain' : 'cover'}
+            />
+            {cleaning ? (
+              <View style={styles.cleaningOverlay}>
+                <ActivityIndicator color={Colors.white} size="large" />
+                <Text style={styles.cleaningText}>Cleaning up the background...</Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={styles.cleanBtn}
+                onPress={isCleaned ? () => setSelectedUri(originalUri) : cleanUp}
+              >
+                <Ionicons name={isCleaned ? 'arrow-undo-outline' : 'sparkles-outline'} size={18} color={Colors.textPrimary} />
+                <Text style={styles.cleanBtnText}>{isCleaned ? 'Undo clean-up' : 'Clean up background'}</Text>
+              </TouchableOpacity>
+            )}
+          </>
         ) : (
           <View style={styles.photoPreviewPlaceholder}>
             <Ionicons name="image-outline" size={48} color={Colors.mediumGray} />
@@ -815,6 +860,43 @@ const styles = StyleSheet.create({
   fullPreview: {
     flex: 1,
     width: '100%',
+  },
+  cleanPreview: {
+    backgroundColor: Colors.white,
+  },
+  cleanBtn: {
+    position: 'absolute',
+    bottom: Spacing.base,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.white,
+    paddingHorizontal: Spacing.base,
+    paddingVertical: Spacing.sm,
+    borderRadius: 999,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  cleanBtnText: {
+    fontSize: Typography.fontSize.base,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  cleaningOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  cleaningText: {
+    color: Colors.white,
+    fontSize: Typography.fontSize.base,
+    fontWeight: '600',
   },
   photoPreviewPlaceholder: {
     flex: 1,
