@@ -1,9 +1,9 @@
 -- ============================================================
--- ModTok 1.2: comments on Feed posts
+-- ModTok 1.1: comments on Feed posts
 --
 -- Run once in Supabase -> SQL Editor -> New query, AFTER v1_2_follow_and_feed.sql.
--- Safe to run again. Do NOT run it until the 1.2 app is ready to go to Apple
--- (the 1.1 app keeps working after it runs; it simply ignores the comment counts).
+-- Safe to run again. Apps without comments keep working after it runs
+-- (they simply ignore the comment counts).
 --
 -- Adds:
 --   post_comments        comments on posts (up to 500 characters)

@@ -1,6 +1,6 @@
-# Comments on Feed posts (1.2)
+# Comments on Feed posts (1.1)
 
-Written Dec 3, 2026. Goes out **after 1.1** (in version 1.2). Likes were already in the Feed.
+Written Dec 3, 2026. Part of version 1.1. Likes were already in the Feed.
 
 ## What it does
 
@@ -18,11 +18,11 @@ Written Dec 3, 2026. Goes out **after 1.1** (in version 1.2). Likes were already
   20 comments a minute. Guests must create an account to comment.
 - Reports land in the same `marketplace_reports` table as post reports, with `target_type = 'comment'`.
 
-## Turn it on (Supabase, one time, only when 1.2 is ready to go to Apple)
+## Turn it on (Supabase, one time)
 
 Supabase → SQL Editor → New query → open `supabase/v1_2_post_comments.sql`, copy all of it,
 paste, **Run**. Run it **after** `v1_2_follow_and_feed.sql`. Safe to run again.
-The 1.1 app keeps working after it runs.
+Older builds keep working after it runs.
 
 No new secrets, no server functions, no new app permissions.
 
