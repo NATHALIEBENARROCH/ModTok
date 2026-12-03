@@ -31,6 +31,7 @@ import UserProfileScreen from "../screens/UserProfileScreen";
 import PostDetailScreen from "../screens/PostDetailScreen";
 import FindPeopleScreen from "../screens/FindPeopleScreen";
 import FollowListScreen from "../screens/FollowListScreen";
+import CommentsScreen from "../screens/CommentsScreen";
 import { withAccount } from "../components/AccountRequired";
 
 // Guests can use the whole wardrobe (add clothes, sort, style, save outfits) and browse the
@@ -51,6 +52,7 @@ const UserProfileGated = withAccount(UserProfileScreen, SOCIAL_GATE);
 const PostDetailGated = withAccount(PostDetailScreen, SOCIAL_GATE);
 const FindPeopleGated = withAccount(FindPeopleScreen, SOCIAL_GATE);
 const FollowListGated = withAccount(FollowListScreen, SOCIAL_GATE);
+const CommentsGated = withAccount(CommentsScreen, SOCIAL_GATE);
 const SellItemPickerGated = withAccount(SellItemPickerScreen, {
   icon: "pricetag-outline",
   title: "Sell from your closet",
@@ -132,6 +134,7 @@ export default function AppNavigator() {
         <Stack.Screen name="PostDetail" component={PostDetailGated} />
         <Stack.Screen name="FindPeople" component={FindPeopleGated} />
         <Stack.Screen name="FollowList" component={FollowListGated} />
+        <Stack.Screen name="Comments" component={CommentsGated} />
       </Stack.Navigator>
     </NavigationContainer>
   );
