@@ -24,6 +24,7 @@ import { useMarketplace } from '../context/MarketplaceContext';
 import { formatUsd } from '../types/marketplace';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
+import { askForPushIfNeeded } from '../lib/pushNotifications';
 import { PersonSummary, personName, useSocial } from '../context/SocialContext';
 import FeedPostCard from '../components/FeedPostCard';
 import PersonRow from '../components/PersonRow';
@@ -51,7 +52,7 @@ export default function ShareScreen({ route }: { route?: any }) {
   const [sharing, setSharing] = useState(false);
   const {
     feed, feedLoading, feedRefreshing, followingIds, setupMissing,
-    refreshFeed, loadMoreFeed, searchPeople,
+    refreshFeed, loadMoreFeed, searchPeople, unreadCount, refreshUnread,
   } = useSocial();
   const [suggestions, setSuggestions] = useState<PersonSummary[]>([]);
   const [storyPeople, setStoryPeople] = useState<Record<string, { display_name: string | null; username: string | null }>>({});
@@ -59,8 +60,14 @@ export default function ShareScreen({ route }: { route?: any }) {
   // Refresh the feed each time the tab opens.
   useFocusEffect(useCallback(() => {
     void refreshFeed();
+    void refreshUnread();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []));
+
+  // Ask once for phone alerts the first time someone opens the Feed.
+  useEffect(() => {
+    void askForPushIfNeeded();
+  }, []);
 
   // Suggest people to follow when the feed is empty.
   useEffect(() => {
@@ -330,6 +337,14 @@ export default function ShareScreen({ route }: { route?: any }) {
         </TouchableOpacity>
         <Text style={styles.title}>Feed</Text>
         <View style={styles.headerRight}>
+          <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.navigate('Activity')} accessibilityLabel={unreadCount > 0 ? `Activity, ${unreadCount} new` : 'Activity'}>
+            <Ionicons name="notifications-outline" size={23} color={Colors.black} />
+            {unreadCount > 0 && (
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
           <TouchableOpacity style={styles.headerBtn} onPress={openNewMenu} accessibilityLabel="Create a post or story">
             <Ionicons name="add-circle-outline" size={25} color={Colors.primary} />
           </TouchableOpacity>
@@ -493,6 +508,8 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: Typography.fontSize.xl, fontWeight: '800', color: Colors.textPrimary, letterSpacing: -0.5, textAlign: 'center' },
   headerRight: { flexDirection: 'row', gap: Spacing.xs },
   headerBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  bellBadge: { position: 'absolute', top: 2, right: 0, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
+  bellBadgeText: { color: Colors.white, fontSize: 10, fontWeight: '800' },
   storySection: { borderBottomWidth: 1, borderBottomColor: Colors.cardBorder, backgroundColor: Colors.background },
   storyRow: { paddingHorizontal: Spacing.base, paddingBottom: Spacing.md, gap: Spacing.md },
   ownStoryWrap: { width: 66, alignItems: 'center' },

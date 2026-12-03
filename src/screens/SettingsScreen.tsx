@@ -14,6 +14,7 @@ import {
 import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
+import { unregisterPush } from '../lib/pushNotifications';
 import { functionError } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
 
@@ -73,6 +74,7 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
                     setDeletingAccount(true);
                     const { data, error } = await supabase.functions.invoke('delete-account', { body: {} });
                     if (error || !data?.deleted) throw await functionError(error, 'Account could not be deleted.');
+                    await unregisterPush();
                     await supabase.auth.signOut();
                   } catch (error: any) {
                     Alert.alert('Account not deleted', error?.message ?? 'Please try again or contact support.');
@@ -290,7 +292,7 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
                 : 'Are you sure you want to log out?',
               [
               { text: 'Cancel', style: 'cancel' },
-              { text: 'Log Out', style: 'destructive', onPress: () => supabase.auth.signOut() },
+              { text: 'Log Out', style: 'destructive', onPress: async () => { await unregisterPush(); await supabase.auth.signOut(); } },
             ])
           }
         >

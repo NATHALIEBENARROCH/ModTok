@@ -42,6 +42,12 @@
           "merchantIdentifier": "merchant.com.modtok.app",
           "enableGooglePay": true
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#E8736A"
+        }
       ]
     ],
     "extra": {
