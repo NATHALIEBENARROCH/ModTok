@@ -21,7 +21,21 @@ export interface FeedPost {
   listing_title: string | null;
   listing_price_cents: number | null;
   listing_status: string | null;
+  comments_count: number;
 }
+
+export interface PostComment {
+  id: string;
+  post_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+  username: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+}
+
+export const COMMENT_MAX_LENGTH = 500;
 
 export interface PersonSummary {
   id: string;
@@ -75,6 +89,10 @@ interface SocialContextType {
   createPost: (post: NewFeedPost) => Promise<FeedPost | null>;
   deletePost: (postId: string) => Promise<void>;
   reportPost: (postId: string, reason: string) => Promise<void>;
+  getComments: (postId: string) => Promise<PostComment[]>;
+  addComment: (postId: string, body: string) => Promise<PostComment>;
+  deleteComment: (comment: PostComment) => Promise<void>;
+  reportComment: (commentId: string, reason: string) => Promise<void>;
   searchPeople: (term: string) => Promise<PersonSummary[]>;
   getProfile: (userId: string) => Promise<ProfileDetails | null>;
   getUserPosts: (userId: string) => Promise<FeedPost[]>;
@@ -97,9 +115,22 @@ function normalizePost(row: any): FeedPost {
     ...row,
     image_urls: row.image_urls ?? [],
     likes_count: row.likes_count ?? 0,
+    comments_count: row.comments_count ?? 0,
     liked_by_me: Boolean(row.liked_by_me),
     caption: row.caption ?? '',
   } as FeedPost;
+}
+
+// A short list of slurs and threats that are never allowed in comments (Apple asks apps with
+// user content to filter objectionable material). Reports + blocking handle the rest.
+const BLOCKED_WORDS = [
+  'nigger', 'nigga', 'faggot', 'fag', 'retard', 'tranny', 'kike', 'spic', 'chink', 'wetback',
+  'kill yourself', 'kys', 'go die',
+];
+
+export function containsBlockedWords(text: string) {
+  const normalized = ` ${text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ')} `;
+  return BLOCKED_WORDS.some((word) => normalized.includes(` ${word} `));
 }
 
 /** Name to show for a person: their display name, else their @username. */
@@ -350,6 +381,59 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (error) throw error;
   }, [myUserId]);
 
+  const changeCommentCount = useCallback((postId: string, delta: number) => {
+    setFeed((previous) => previous.map((post) => (
+      post.id === postId ? { ...post, comments_count: Math.max(0, post.comments_count + delta) } : post
+    )));
+  }, []);
+
+  const getComments = useCallback(async (postId: string): Promise<PostComment[]> => {
+    const { data, error } = await supabase.rpc('get_post_comments', { target_post_id: postId, max_results: 200 });
+    if (error) {
+      if (isMissingSetup(error)) throw new Error('Comments are almost ready. Please check back soon.');
+      throw error;
+    }
+    return (data ?? []) as PostComment[];
+  }, []);
+
+  const addComment = useCallback(async (postId: string, body: string): Promise<PostComment> => {
+    if (!myUserId) throw new Error('Please sign in again.');
+    const text = body.trim();
+    if (!text) throw new Error('Write a comment first.');
+    if (text.length > COMMENT_MAX_LENGTH) throw new Error(`Comments can be up to ${COMMENT_MAX_LENGTH} characters.`);
+    if (containsBlockedWords(text)) throw new Error('Please keep comments kind. Try rewording yours.');
+    const { data, error } = await supabase
+      .from('post_comments')
+      .insert({ post_id: postId, user_id: myUserId, body: text })
+      .select()
+      .single();
+    if (error) throw error;
+    changeCommentCount(postId, 1);
+    return {
+      ...(data as any),
+      username: myProfile?.username ?? null,
+      display_name: myProfile?.display_name ?? null,
+      avatar_url: myProfile?.avatar_url ?? null,
+    } as PostComment;
+  }, [changeCommentCount, myProfile, myUserId]);
+
+  const deleteComment = useCallback(async (comment: PostComment) => {
+    const { error } = await supabase.from('post_comments').delete().eq('id', comment.id);
+    if (error) throw error;
+    changeCommentCount(comment.post_id, -1);
+  }, [changeCommentCount]);
+
+  const reportComment = useCallback(async (commentId: string, reason: string) => {
+    if (!myUserId) throw new Error('Please sign in again.');
+    const { error } = await supabase.from('marketplace_reports').insert({
+      reporter_id: myUserId,
+      target_type: 'comment',
+      target_id: commentId,
+      reason,
+    });
+    if (error) throw error;
+  }, [myUserId]);
+
   const searchPeople = useCallback(async (term: string): Promise<PersonSummary[]> => {
     const { data, error } = await supabase.rpc('search_people', { term, max_results: 30 });
     if (error) {
@@ -407,6 +491,10 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     createPost,
     deletePost,
     reportPost,
+    getComments,
+    addComment,
+    deleteComment,
+    reportComment,
     searchPeople,
     getProfile,
     getUserPosts,
@@ -416,7 +504,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }), [
     myUserId, myProfile, followingIds, feed, feedLoading, feedRefreshing, feedHasMore, setupMissing,
     refreshFeed, loadMoreFeed, isFollowing, follow, unfollow, toggleLike, createPost, deletePost,
-    reportPost, searchPeople, getProfile, getUserPosts, getFollowList, updateMyProfile, reloadMyProfile,
+    reportPost, getComments, addComment, deleteComment, reportComment, searchPeople, getProfile, getUserPosts, getFollowList, updateMyProfile, reloadMyProfile,
   ]);
 
   return <SocialContext.Provider value={value}>{children}</SocialContext.Provider>;

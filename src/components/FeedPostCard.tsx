@@ -154,6 +154,10 @@ export default function FeedPostCard({ post, onChange }: Props) {
     Alert.alert('Post options', undefined, options);
   };
 
+  const openComments = (focusInput = false) => {
+    navigation.navigate('Comments', { post: current, focusInput });
+  };
+
   const listingActive = current.tagged_listing_id && current.listing_status === 'active';
 
   return (
@@ -207,6 +211,9 @@ export default function FeedPostCard({ post, onChange }: Props) {
         <TouchableOpacity onPress={() => like()} style={styles.iconButton} accessibilityLabel={current.liked_by_me ? 'Unlike' : 'Like'}>
           <Ionicons name={current.liked_by_me ? 'heart' : 'heart-outline'} size={27} color={current.liked_by_me ? Colors.primary : Colors.textPrimary} />
         </TouchableOpacity>
+        <TouchableOpacity onPress={() => openComments(true)} style={styles.iconButton} accessibilityLabel="Comment">
+          <Ionicons name="chatbubble-outline" size={24} color={Colors.textPrimary} />
+        </TouchableOpacity>
         {current.image_urls.length > 1 && (
           <View style={styles.dots}>
             {current.image_urls.map((_, index) => (
@@ -238,6 +245,17 @@ export default function FeedPostCard({ post, onChange }: Props) {
             {current.caption}
           </Text>
         )}
+        {current.comments_count > 0 ? (
+          <TouchableOpacity onPress={() => openComments(false)} accessibilityRole="button">
+            <Text style={styles.viewComments}>
+              {current.comments_count === 1 ? 'View 1 comment' : `View all ${current.comments_count} comments`}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity onPress={() => openComments(true)} accessibilityRole="button">
+            <Text style={styles.viewComments}>Add a comment…</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -265,4 +283,5 @@ const styles = StyleSheet.create({
   likes: { color: Colors.textPrimary, fontSize: Typography.fontSize.sm, fontWeight: '800' },
   caption: { color: Colors.textPrimary, fontSize: Typography.fontSize.sm, lineHeight: 19 },
   captionName: { fontWeight: '800' },
+  viewComments: { color: Colors.textSecondary, fontSize: Typography.fontSize.sm, paddingVertical: 2 },
 });
