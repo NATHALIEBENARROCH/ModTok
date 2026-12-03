@@ -37,6 +37,25 @@ export interface PostComment {
 
 export const COMMENT_MAX_LENGTH = 500;
 
+export type ActivityType = 'follow' | 'like' | 'comment' | 'sale' | 'shipped' | 'delivered' | 'live';
+
+export interface ActivityItem {
+  id: string;
+  type: ActivityType;
+  title: string;
+  body: string;
+  post_id: string | null;
+  order_id: string | null;
+  data: Record<string, any>;
+  read_at: string | null;
+  created_at: string;
+  actor_id: string | null;
+  actor_username: string | null;
+  actor_display_name: string | null;
+  actor_avatar_url: string | null;
+  post_image_url: string | null;
+}
+
 export interface PersonSummary {
   id: string;
   username: string | null;
@@ -93,6 +112,11 @@ interface SocialContextType {
   addComment: (postId: string, body: string) => Promise<PostComment>;
   deleteComment: (comment: PostComment) => Promise<void>;
   reportComment: (commentId: string, reason: string) => Promise<void>;
+  getPost: (postId: string) => Promise<FeedPost | null>;
+  unreadCount: number;
+  refreshUnread: () => Promise<void>;
+  getActivity: () => Promise<ActivityItem[]>;
+  markActivityRead: () => Promise<void>;
   searchPeople: (term: string) => Promise<PersonSummary[]>;
   getProfile: (userId: string) => Promise<ProfileDetails | null>;
   getUserPosts: (userId: string) => Promise<FeedPost[]>;
@@ -434,6 +458,55 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (error) throw error;
   }, [myUserId]);
 
+  const getPost = useCallback(async (postId: string): Promise<FeedPost | null> => {
+    const { data, error } = await supabase
+      .from('feed_posts')
+      .select('*, profiles(username, display_name, avatar_url), marketplace_listings(title, price_cents, status)')
+      .eq('id', postId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: like } = user
+      ? await supabase.from('post_likes').select('post_id').eq('post_id', postId).eq('user_id', user.id).maybeSingle()
+      : { data: null };
+    const { profiles, marketplace_listings: listing, ...post } = data as any;
+    return normalizePost({
+      ...post,
+      liked_by_me: Boolean(like),
+      username: profiles?.username ?? null,
+      display_name: profiles?.display_name ?? null,
+      avatar_url: profiles?.avatar_url ?? null,
+      listing_title: listing?.title ?? null,
+      listing_price_cents: listing?.price_cents ?? null,
+      listing_status: listing?.status ?? null,
+    });
+  }, []);
+
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const refreshUnread = useCallback(async () => {
+    const { data, error } = await supabase.rpc('unread_notification_count');
+    if (!error) setUnreadCount(Number(data ?? 0));
+  }, []);
+
+  const getActivity = useCallback(async (): Promise<ActivityItem[]> => {
+    const { data, error } = await supabase.rpc('get_notifications', { max_results: 100 });
+    if (error) {
+      if (isMissingSetup(error)) throw new Error('Activity is almost ready. Please check back soon.');
+      throw error;
+    }
+    return ((data ?? []) as any[]).map((row) => ({ ...row, data: row.data ?? {} })) as ActivityItem[];
+  }, []);
+
+  const markActivityRead = useCallback(async () => {
+    setUnreadCount(0);
+    await supabase.rpc('mark_notifications_read');
+  }, []);
+
+  useEffect(() => {
+    void refreshUnread();
+  }, [myUserId, refreshUnread]);
+
   const searchPeople = useCallback(async (term: string): Promise<PersonSummary[]> => {
     const { data, error } = await supabase.rpc('search_people', { term, max_results: 30 });
     if (error) {
@@ -495,6 +568,11 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     addComment,
     deleteComment,
     reportComment,
+    getPost,
+    unreadCount,
+    refreshUnread,
+    getActivity,
+    markActivityRead,
     searchPeople,
     getProfile,
     getUserPosts,
@@ -504,7 +582,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }), [
     myUserId, myProfile, followingIds, feed, feedLoading, feedRefreshing, feedHasMore, setupMissing,
     refreshFeed, loadMoreFeed, isFollowing, follow, unfollow, toggleLike, createPost, deletePost,
-    reportPost, getComments, addComment, deleteComment, reportComment, searchPeople, getProfile, getUserPosts, getFollowList, updateMyProfile, reloadMyProfile,
+    reportPost, getComments, addComment, deleteComment, reportComment, getPost, unreadCount, refreshUnread, getActivity, markActivityRead, searchPeople, getProfile, getUserPosts, getFollowList, updateMyProfile, reloadMyProfile,
   ]);
 
   return <SocialContext.Provider value={value}>{children}</SocialContext.Provider>;

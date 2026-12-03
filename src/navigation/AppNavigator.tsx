@@ -1,5 +1,7 @@
-import React from "react";
-import { NavigationContainer } from "@react-navigation/native";
+import React, { useEffect, useRef } from "react";
+import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
+import { Platform } from "react-native";
+import * as Notifications from "expo-notifications";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createStackNavigator } from "@react-navigation/stack";
 
@@ -32,6 +34,11 @@ import PostDetailScreen from "../screens/PostDetailScreen";
 import FindPeopleScreen from "../screens/FindPeopleScreen";
 import FollowListScreen from "../screens/FollowListScreen";
 import CommentsScreen from "../screens/CommentsScreen";
+import ActivityScreen from "../screens/ActivityScreen";
+import { useAccount } from "../context/AccountContext";
+import { useSocial } from "../context/SocialContext";
+import { registerPushIfAllowed } from "../lib/pushNotifications";
+import { openActivity } from "./openActivity";
 import { withAccount } from "../components/AccountRequired";
 
 // Guests can use the whole wardrobe (add clothes, sort, style, save outfits) and browse the
@@ -53,6 +60,7 @@ const PostDetailGated = withAccount(PostDetailScreen, SOCIAL_GATE);
 const FindPeopleGated = withAccount(FindPeopleScreen, SOCIAL_GATE);
 const FollowListGated = withAccount(FollowListScreen, SOCIAL_GATE);
 const CommentsGated = withAccount(CommentsScreen, SOCIAL_GATE);
+const ActivityGated = withAccount(ActivityScreen, SOCIAL_GATE);
 const SellItemPickerGated = withAccount(SellItemPickerScreen, {
   icon: "pricetag-outline",
   title: "Sell from your closet",
@@ -106,9 +114,44 @@ function MainTabs() {
   );
 }
 
+const navigationRef = createNavigationContainerRef<any>();
+
+/** Saves this phone for alerts (if allowed) and opens the right screen when an alert is tapped. */
+function usePushNotifications() {
+  const { isGuest } = useAccount();
+  const social = useSocial();
+  const socialRef = useRef(social);
+  socialRef.current = social;
+
+  useEffect(() => {
+    if (Platform.OS === "web" || isGuest) return;
+    void registerPushIfAllowed();
+
+    const handle = (response: Notifications.NotificationResponse | null) => {
+      const data = (response?.notification.request.content.data ?? {}) as Record<string, any>;
+      if (!response || !navigationRef.isReady()) return;
+      void socialRef.current.refreshUnread();
+      void openActivity(navigationRef, socialRef.current, data);
+    };
+    // The alert that opened the app, if any (wait a moment for the screens to be ready).
+    Notifications.getLastNotificationResponseAsync().then((response) => {
+      if (response) setTimeout(() => handle(response), 600);
+    });
+    const tapped = Notifications.addNotificationResponseReceivedListener(handle);
+    const received = Notifications.addNotificationReceivedListener(() => {
+      void socialRef.current.refreshUnread();
+    });
+    return () => {
+      tapped.remove();
+      received.remove();
+    };
+  }, [isGuest]);
+}
+
 export default function AppNavigator() {
+  usePushNotifications();
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
@@ -135,6 +178,7 @@ export default function AppNavigator() {
         <Stack.Screen name="FindPeople" component={FindPeopleGated} />
         <Stack.Screen name="FollowList" component={FollowListGated} />
         <Stack.Screen name="Comments" component={CommentsGated} />
+        <Stack.Screen name="Activity" component={ActivityGated} />
       </Stack.Navigator>
     </NavigationContainer>
   );
