@@ -27,7 +27,7 @@ export function tryOnCategory(category?: string | null): TryOnCategory | null {
 }
 
 /** Shrinks a photo and returns it as a JPEG data URI, so it uploads quickly. */
-async function toDataUri(uri: string, maxHeight = 1280): Promise<string> {
+export async function toDataUri(uri: string, maxHeight = 1280): Promise<string> {
   const context = ImageManipulator.manipulate(uri);
   context.resize({ height: maxHeight });
   const rendered = await context.renderAsync();

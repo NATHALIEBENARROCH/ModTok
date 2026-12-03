@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.virtual-try-on]
 verify_jwt = true
+
+[functions.remove-background]
+verify_jwt = true
