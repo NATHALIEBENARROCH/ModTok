@@ -293,3 +293,6 @@ as $$
 $$;
 
 grant execute on function public.get_user_posts(uuid, timestamptz, integer) to authenticated;
+
+grant select, insert, delete on table public.post_comments to authenticated;
+grant all on table public.post_comments to service_role;

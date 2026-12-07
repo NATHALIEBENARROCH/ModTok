@@ -457,3 +457,9 @@ as $$
 $$;
 
 grant execute on function public.get_follow_list(uuid, text) to authenticated;
+
+-- Signed-in users need table access for the row security rules above to apply.
+grant select, insert, delete on table public.follows to authenticated;
+grant select, insert, update, delete on table public.feed_posts to authenticated;
+grant select, insert, delete on table public.post_likes to authenticated;
+grant all on table public.follows, public.feed_posts, public.post_likes to service_role;
