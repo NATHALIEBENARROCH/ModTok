@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, Scr
 import { useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, BorderRadius, Typography, Shadows } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
+import StylingPlanCard from '../components/StylingPlanCard';
 import { avatarFor, personName } from '../context/SocialContext';
 import { StylistLink, endClientLink, getMyStylists, setClientLinkEditing } from '../lib/proClients';
 
@@ -66,6 +67,7 @@ export default function MyStylistsScreen({ navigation }: { navigation: any }) {
                 trackColor={{ true: Colors.primary, false: Colors.lightGray }}
               />
             </View>
+            <StylingPlanCard linkId={link.link_id} proId={link.pro_id} stylistName={personName(link)} />
           </View>
         ))}
 

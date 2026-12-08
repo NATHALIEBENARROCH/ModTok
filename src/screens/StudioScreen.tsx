@@ -159,13 +159,14 @@ function StylistStudio() {
             </View>
           ))}
 
-          <View style={styles.infoCard}>
+          <TouchableOpacity style={styles.infoCard} onPress={() => navigation.navigate('StylistPrices')}>
             <Ionicons name="card-outline" size={22} color={Colors.primary} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.infoTitle}>Getting paid (coming soon)</Text>
-              <Text style={styles.infoText}>Set your closet setup fee and monthly plan, and clients pay you through ModTok.</Text>
+              <Text style={styles.infoTitle}>Prices and payouts</Text>
+              <Text style={styles.infoText}>Set your closet setup fee and monthly plan. Clients pay you in ModTok.</Text>
             </View>
-          </View>
+            <Ionicons name="chevron-forward" size={18} color={Colors.mediumGray} />
+          </TouchableOpacity>
         </>
       )}
       <View style={{ height: 120 }} />

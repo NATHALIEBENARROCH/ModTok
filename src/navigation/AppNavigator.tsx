@@ -39,6 +39,7 @@ import ActivityScreen from "../screens/ActivityScreen";
 import StudioScreen from "../screens/StudioScreen";
 import ClientClosetScreen from "../screens/ClientClosetScreen";
 import ClientBulkAddScreen from "../screens/ClientBulkAddScreen";
+import StylistPricesScreen from "../screens/StylistPricesScreen";
 import AccountTypeScreen from "../screens/AccountTypeScreen";
 import MyStylistsScreen from "../screens/MyStylistsScreen";
 import AcceptInviteScreen from "../screens/AcceptInviteScreen";
@@ -232,6 +233,7 @@ export default function AppNavigator() {
         <Stack.Screen name="Activity" component={ActivityGated} />
         <Stack.Screen name="ClientCloset" component={ClientClosetScreen} />
         <Stack.Screen name="ClientBulkAdd" component={ClientBulkAddScreen} />
+        <Stack.Screen name="StylistPrices" component={StylistPricesScreen} />
         <Stack.Screen name="AccountType" component={AccountTypeGated} />
         <Stack.Screen name="MyStylists" component={MyStylistsGated} />
         <Stack.Screen name="AcceptInvite" component={AcceptInviteGated} />

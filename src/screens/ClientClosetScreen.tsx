@@ -7,6 +7,7 @@ import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
 import { endClientLink } from '../lib/proClients';
 import { ClientPiece, getClientPieces, sendOutfitToClient } from '../lib/clientCloset';
+import { LinkBilling, getLinkBilling } from '../lib/stylingPayments';
 
 // Stylist view of one client's closet: add clothes for them, and build outfits to send.
 export default function ClientClosetScreen({ navigation, route }: { navigation: any; route: any }) {
@@ -17,17 +18,19 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
   const [selected, setSelected] = useState<string[]>([]);
   const [lookName, setLookName] = useState('');
   const [sending, setSending] = useState(false);
+  const [billing, setBilling] = useState<LinkBilling | null>(null);
   const { width } = useWindowDimensions();
   const tile = Math.floor((Math.min(width, 430) - Spacing.base * 2 - Spacing.sm * 2) / 3);
 
   useFocusEffect(useCallback(() => {
     let active = true;
+    getLinkBilling(linkId).then((b) => active && setBilling(b)).catch(() => undefined);
     getClientPieces(clientId)
       .then((list) => active && setPieces(list))
       .catch(() => active && setPieces([]))
       .finally(() => active && setLoading(false));
     return () => { active = false; };
-  }, [clientId]));
+  }, [clientId, linkId]));
 
   const toggle = (id: string) =>
     setSelected((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
@@ -66,6 +69,16 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
       />
     </View>
   ) : (
+    <View>
+    {billing && (
+      <Text style={styles.billing}>
+        {billing.setupPaid ? 'Setup fee paid' : 'Setup fee not paid'} · {
+          billing.monthly?.status === 'active' ? 'Monthly plan active'
+          : billing.monthly?.status === 'canceling' ? 'Monthly plan ending'
+          : billing.monthly?.status === 'past_due' ? 'Monthly payment failed'
+          : 'No monthly plan'}
+      </Text>
+    )}
     <View style={styles.actions}>
       <TouchableOpacity style={styles.actionBtn} onPress={() => navigation.navigate('ClientBulkAdd', { clientId, name })}>
         <Ionicons name="add-circle-outline" size={20} color={Colors.white} />
@@ -79,6 +92,7 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
         <Ionicons name="sparkles-outline" size={20} color={Colors.textPrimary} />
         <Text style={[styles.actionText, { color: Colors.textPrimary }]}>Send an outfit</Text>
       </TouchableOpacity>
+    </View>
     </View>
   );
 
@@ -145,6 +159,7 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: Colors.background },
   content: { paddingHorizontal: Spacing.base, paddingBottom: 60, gap: Spacing.sm },
+  billing: { fontSize: Typography.fontSize.xs, color: Colors.textSecondary, marginBottom: Spacing.sm, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.sm },
   actionBtn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary, borderRadius: BorderRadius.pill, paddingVertical: 12 },
   actionBtnLight: { backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.cardBorder },
