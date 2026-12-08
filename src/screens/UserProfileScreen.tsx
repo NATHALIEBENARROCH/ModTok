@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, Typography, BorderRadius } from '../theme';
 import ProBadge from '../components/ProBadge';
+import ShopMyLooks from '../components/ShopMyLooks';
 import { FeedPost, ProfileDetails, avatarFor, personHandle, personName, useSocial } from '../context/SocialContext';
 import FollowButton from '../components/FollowButton';
 
@@ -93,6 +94,7 @@ export default function UserProfileScreen({ navigation, route }: { navigation: a
           <FollowButton userId={userId} style={{ flex: 1 }} />
         )}
       </View>
+      {profile && profile.account_type !== 'member' && <ShopMyLooks sellerId={userId} title="Shop my looks" />}
       <View style={styles.gridHeader}>
         <Ionicons name="grid-outline" size={20} color={Colors.textPrimary} />
       </View>

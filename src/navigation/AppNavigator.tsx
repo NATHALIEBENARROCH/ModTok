@@ -43,7 +43,7 @@ import AccountTypeScreen from "../screens/AccountTypeScreen";
 import MyStylistsScreen from "../screens/MyStylistsScreen";
 import AcceptInviteScreen from "../screens/AcceptInviteScreen";
 import { usePortal } from "../context/PortalContext";
-import { inviteCodeFromUrl } from "../lib/proClients";
+import { inviteCodeFromUrl, profileIdFromUrl } from "../lib/proClients";
 import { useAccount } from "../context/AccountContext";
 import { useSocial } from "../context/SocialContext";
 import { registerPushIfAllowed } from "../lib/pushNotifications";
@@ -176,14 +176,18 @@ function usePushNotifications() {
   }, [isGuest]);
 }
 
-/** Opens a stylist's invite link (modtok://invite/CODE). */
+/** Opens a stylist's invite link (modtok://invite/CODE) or a pro's page (modtok://u/ID). */
 function useInviteLinks() {
   useEffect(() => {
     const open = (url: string | null) => {
       const code = inviteCodeFromUrl(url);
-      if (!code) return;
+      const profileId = profileIdFromUrl(url);
+      if (!code && !profileId) return;
       const go = () => {
-        if (navigationRef.isReady()) navigationRef.navigate("AcceptInvite", { code });
+        if (navigationRef.isReady()) {
+          if (code) navigationRef.navigate("AcceptInvite", { code });
+          else navigationRef.navigate("UserProfile", { userId: profileId });
+        }
         else setTimeout(go, 300);
       };
       go();

@@ -36,6 +36,17 @@ export interface InvitePreview {
   status: 'invited' | 'active' | 'ended';
 }
 
+/** Link to a pro's page in ModTok (their profile with looks and shop). */
+export function profileLink(userId: string) {
+  return Linking.createURL(`u/${userId}`);
+}
+
+/** Finds a profile id in a link like modtok://u/<id>. */
+export function profileIdFromUrl(url: string | null | undefined): string | null {
+  const match = url?.match(/\/u\/([0-9a-f-]{36})/i);
+  return match ? match[1] : null;
+}
+
 export function inviteLink(code: string) {
   return Linking.createURL(`invite/${code}`);
 }

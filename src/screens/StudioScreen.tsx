@@ -19,7 +19,8 @@ import ModTokLogo from '../components/ModTokLogo';
 import PortalSwitcher from '../components/PortalSwitcher';
 import { usePortal } from '../context/PortalContext';
 import { avatarFor, personName, useSocial } from '../context/SocialContext';
-import { ClientLink, createClientInvite, endClientLink, getMyClients, inviteLink } from '../lib/proClients';
+import { ClientLink, createClientInvite, endClientLink, getMyClients, inviteLink, profileLink } from '../lib/proClients';
+import ShopMyLooks from '../components/ShopMyLooks';
 
 // The pro portal: Stylist studio (clients) or Influencer studio (shop-my-looks page).
 export default function StudioScreen() {
@@ -173,14 +174,53 @@ function StylistStudio() {
 }
 
 function InfluencerStudio() {
+  const navigation = useNavigation<any>();
+  const { myProfile, myUserId } = useSocial();
+  const sharePage = async () => {
+    if (!myUserId) return;
+    await Share.share({
+      message: `Shop my looks on ModTok: ${profileLink(myUserId)}`,
+    });
+  };
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.title}>Your studio</Text>
-      <Text style={styles.subtitle}>Share your looks and let your followers shop them.</Text>
-      <View style={styles.emptyCard}>
-        <Ionicons name="storefront-outline" size={36} color={Colors.primary} />
-        <Text style={styles.emptyTitle}>Shop-my-looks page (coming soon)</Text>
-        <Text style={styles.emptyText}>One link for your bio with all your looks and the pieces you sell. Your followers can buy them in ModTok.</Text>
+      <Text style={styles.subtitle}>Post your looks, tag the pieces you sell, and share one link with your followers.</Text>
+
+      <TouchableOpacity style={styles.primaryBtn} onPress={sharePage}>
+        <Ionicons name="share-outline" size={18} color={Colors.white} />
+        <Text style={styles.primaryBtnText}>Share my page</Text>
+      </TouchableOpacity>
+
+      <View style={styles.quickRow}>
+        {[
+          { icon: 'camera-outline', label: 'Post a look', go: () => navigation.navigate('NewPost') },
+          { icon: 'pricetag-outline', label: 'Sell a piece', go: () => navigation.navigate('Sell') },
+          { icon: 'eye-outline', label: 'View my page', go: () => myUserId && navigation.navigate('UserProfile', { userId: myUserId }) },
+        ].map((q) => (
+          <TouchableOpacity key={q.label} style={styles.quickBtn} onPress={q.go}>
+            <Ionicons name={q.icon as any} size={22} color={Colors.primary} />
+            <Text style={styles.quickText}>{q.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {myUserId && (
+        <View style={{ marginHorizontal: -Spacing.base }}>
+          <ShopMyLooks
+            sellerId={myUserId}
+            title="Your shop"
+            emptyText="Pieces you list for sale show here and on your page."
+          />
+        </View>
+      )}
+
+      <View style={styles.infoCard}>
+        <Ionicons name="people-outline" size={22} color={Colors.primary} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.infoTitle}>{myProfile?.followers ?? 0} followers</Text>
+          <Text style={styles.infoText}>Your Influencer badge shows on your profile and posts.</Text>
+        </View>
       </View>
       <View style={{ height: 120 }} />
     </ScrollView>
@@ -228,5 +268,8 @@ const styles = StyleSheet.create({
   infoCard: { flexDirection: 'row', gap: Spacing.md, alignItems: 'center', borderWidth: 1, borderColor: Colors.cardBorder, borderStyle: 'dashed', borderRadius: BorderRadius.md, padding: Spacing.md, marginTop: Spacing.base },
   infoTitle: { fontSize: Typography.fontSize.base, fontWeight: '600', color: Colors.textPrimary },
   infoText: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginTop: 2 },
+  quickRow: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.base },
+  quickBtn: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: Colors.white, borderRadius: BorderRadius.md, paddingVertical: Spacing.md, ...Shadows.card },
+  quickText: { fontSize: Typography.fontSize.xs, fontWeight: '600', color: Colors.textPrimary },
   errorText: { color: Colors.primaryDark, textAlign: 'center', marginTop: Spacing.xl },
 });
