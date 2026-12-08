@@ -377,3 +377,7 @@ as $$
 $$;
 
 grant execute on function public.mark_notifications_read() to authenticated;
+
+grant select, update on table public.notifications to authenticated;
+grant select, delete on table public.push_tokens to authenticated;
+grant all on table public.notifications, public.push_tokens to service_role;
