@@ -76,7 +76,11 @@ export interface ProfileDetails {
   website: string | null;
   followers: number;
   following: number;
+  /** 'member' (for myself), 'stylist' or 'influencer'. */
+  account_type: AccountType;
 }
+
+export type AccountType = 'member' | 'stylist' | 'influencer';
 
 export interface NewFeedPost {
   kind: FeedPostKind;
@@ -121,7 +125,7 @@ interface SocialContextType {
   getProfile: (userId: string) => Promise<ProfileDetails | null>;
   getUserPosts: (userId: string) => Promise<FeedPost[]>;
   getFollowList: (userId: string, type: 'followers' | 'following') => Promise<PersonSummary[]>;
-  updateMyProfile: (changes: Partial<Pick<ProfileDetails, 'username' | 'display_name' | 'bio' | 'website' | 'avatar_url'>>) => Promise<void>;
+  updateMyProfile: (changes: Partial<Pick<ProfileDetails, 'username' | 'display_name' | 'bio' | 'website' | 'avatar_url' | 'account_type'>>) => Promise<void>;
   reloadMyProfile: () => Promise<void>;
 }
 
@@ -213,6 +217,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       website: data.website ?? null,
       followers: data.followers ?? 0,
       following: data.following ?? 0,
+      account_type: (['stylist', 'influencer'].includes(data.account_type) ? data.account_type : 'member') as AccountType,
     };
   }, []);
 
@@ -532,7 +537,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const updateMyProfile = useCallback(async (
-    changes: Partial<Pick<ProfileDetails, 'username' | 'display_name' | 'bio' | 'website' | 'avatar_url'>>,
+    changes: Partial<Pick<ProfileDetails, 'username' | 'display_name' | 'bio' | 'website' | 'avatar_url' | 'account_type'>>,
   ) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Please sign in again.');

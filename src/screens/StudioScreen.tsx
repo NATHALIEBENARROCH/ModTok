@@ -1,0 +1,232 @@
+import React, { useCallback, useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  Image,
+  Alert,
+  Share,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { Colors, Spacing, BorderRadius, Typography, Shadows } from '../theme';
+import ModTokLogo from '../components/ModTokLogo';
+import PortalSwitcher from '../components/PortalSwitcher';
+import { usePortal } from '../context/PortalContext';
+import { avatarFor, personName, useSocial } from '../context/SocialContext';
+import { ClientLink, createClientInvite, endClientLink, getMyClients, inviteLink } from '../lib/proClients';
+
+// The pro portal: Stylist studio (clients) or Influencer studio (shop-my-looks page).
+export default function StudioScreen() {
+  const { accountType } = usePortal();
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <View style={styles.header}>
+        <ModTokLogo size="small" />
+      </View>
+      <PortalSwitcher />
+      {accountType === 'stylist' ? <StylistStudio /> : <InfluencerStudio />}
+    </SafeAreaView>
+  );
+}
+
+function StylistStudio() {
+  const navigation = useNavigation<any>();
+  const { myProfile } = useSocial();
+  const [clients, setClients] = useState<ClientLink[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      setError('');
+      setClients(await getMyClients());
+    } catch (e: any) {
+      setError(/does not exist|Could not find/i.test(e?.message ?? '')
+        ? 'The stylist setup for the database has not been run yet.'
+        : e?.message ?? 'Could not load your clients.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const shareInvite = async (code: string) => {
+    const name = personName(myProfile);
+    await Share.share({
+      message: `${name} invited you to ModTok to set up and style your closet. Open this link on your iPhone to accept: ${inviteLink(code)}\n\nOr enter code ${code} in ModTok > Settings > My stylist.`,
+    });
+  };
+
+  const invite = async () => {
+    try {
+      setInviting(true);
+      const code = await createClientInvite();
+      await shareInvite(code);
+      await load();
+    } catch (e: any) {
+      Alert.alert('Invite not created', e?.message ?? 'Please try again.');
+    } finally {
+      setInviting(false);
+    }
+  };
+
+  const cancelInvite = (link: ClientLink) => {
+    Alert.alert('Cancel this invite?', 'The link will stop working.', [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Cancel invite', style: 'destructive', onPress: async () => { await endClientLink(link.link_id); void load(); } },
+    ]);
+  };
+
+  const active = clients.filter((c) => c.status === 'active');
+  const pending = clients.filter((c) => c.status === 'invited');
+
+  return (
+    <ScrollView
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} />}
+    >
+      <Text style={styles.title}>Your clients</Text>
+      <Text style={styles.subtitle}>Set up their closets, build outfits from their clothes, and send them looks.</Text>
+
+      <TouchableOpacity style={[styles.primaryBtn, inviting && { opacity: 0.7 }]} onPress={invite} disabled={inviting}>
+        {inviting ? <ActivityIndicator color={Colors.white} /> : (
+          <>
+            <Ionicons name="person-add-outline" size={18} color={Colors.white} />
+            <Text style={styles.primaryBtnText}>Invite a client</Text>
+          </>
+        )}
+      </TouchableOpacity>
+
+      {loading ? (
+        <ActivityIndicator color={Colors.primary} style={{ marginTop: Spacing.xl }} />
+      ) : error ? (
+        <Text style={styles.errorText}>{error}</Text>
+      ) : (
+        <>
+          {active.length === 0 && pending.length === 0 && (
+            <View style={styles.emptyCard}>
+              <Ionicons name="people-outline" size={36} color={Colors.primary} />
+              <Text style={styles.emptyTitle}>No clients yet</Text>
+              <Text style={styles.emptyText}>Tap “Invite a client” and send the link by text, email or Instagram. Once they accept, their closet shows up here.</Text>
+            </View>
+          )}
+
+          {active.map((client) => (
+            <TouchableOpacity
+              key={client.link_id}
+              style={styles.clientRow}
+              onPress={() => navigation.navigate('ClientCloset', { linkId: client.link_id, clientId: client.client_id, name: personName(client) })}
+            >
+              <Image source={{ uri: avatarFor(client) }} style={styles.avatar} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.clientName}>{personName(client)}</Text>
+                <Text style={styles.clientMeta}>
+                  {client.item_count} {client.item_count === 1 ? 'piece' : 'pieces'} in closet
+                  {client.can_edit_closet ? '' : ' · view only'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={Colors.mediumGray} />
+            </TouchableOpacity>
+          ))}
+
+          {pending.length > 0 && <Text style={styles.sectionTitle}>Invites waiting</Text>}
+          {pending.map((link) => (
+            <View key={link.link_id} style={styles.clientRow}>
+              <View style={[styles.avatar, styles.pendingAvatar]}>
+                <Ionicons name="mail-outline" size={18} color={Colors.darkGray} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.clientName}>{link.invite_name || `Invite ${link.invite_code}`}</Text>
+                <Text style={styles.clientMeta}>Not accepted yet</Text>
+              </View>
+              <TouchableOpacity onPress={() => shareInvite(link.invite_code)} style={styles.smallBtn}>
+                <Text style={styles.smallBtnText}>Send again</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => cancelInvite(link)} style={styles.iconBtn} accessibilityLabel="Cancel invite">
+                <Ionicons name="close" size={18} color={Colors.mediumGray} />
+              </TouchableOpacity>
+            </View>
+          ))}
+
+          <View style={styles.infoCard}>
+            <Ionicons name="card-outline" size={22} color={Colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.infoTitle}>Getting paid (coming soon)</Text>
+              <Text style={styles.infoText}>Set your closet setup fee and monthly plan, and clients pay you through ModTok.</Text>
+            </View>
+          </View>
+        </>
+      )}
+      <View style={{ height: 120 }} />
+    </ScrollView>
+  );
+}
+
+function InfluencerStudio() {
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <Text style={styles.title}>Your studio</Text>
+      <Text style={styles.subtitle}>Share your looks and let your followers shop them.</Text>
+      <View style={styles.emptyCard}>
+        <Ionicons name="storefront-outline" size={36} color={Colors.primary} />
+        <Text style={styles.emptyTitle}>Shop-my-looks page (coming soon)</Text>
+        <Text style={styles.emptyText}>One link for your bio with all your looks and the pieces you sell. Your followers can buy them in ModTok.</Text>
+      </View>
+      <View style={{ height: 120 }} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: Colors.background },
+  header: { alignItems: 'center', paddingVertical: Spacing.sm },
+  content: { paddingHorizontal: Spacing.base, paddingTop: Spacing.sm },
+  title: { fontSize: Typography.fontSize.xl, fontWeight: '800', color: Colors.textPrimary },
+  subtitle: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginTop: 4, marginBottom: Spacing.base },
+  primaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: Colors.primary,
+    borderRadius: BorderRadius.pill,
+    paddingVertical: 14,
+    marginBottom: Spacing.base,
+  },
+  primaryBtnText: { color: Colors.white, fontSize: Typography.fontSize.base, fontWeight: '700' },
+  sectionTitle: { fontSize: Typography.fontSize.sm, fontWeight: '700', color: Colors.textSecondary, marginTop: Spacing.base, marginBottom: Spacing.sm, textTransform: 'uppercase', letterSpacing: 0.5 },
+  clientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    backgroundColor: Colors.white,
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.sm,
+    ...Shadows.card,
+  },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.lightGray },
+  pendingAvatar: { alignItems: 'center', justifyContent: 'center' },
+  clientName: { fontSize: Typography.fontSize.base, fontWeight: '600', color: Colors.textPrimary },
+  clientMeta: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginTop: 2 },
+  smallBtn: { borderWidth: 1, borderColor: Colors.cardBorder, borderRadius: BorderRadius.pill, paddingHorizontal: 10, paddingVertical: 6 },
+  smallBtnText: { fontSize: Typography.fontSize.xs, fontWeight: '600', color: Colors.textPrimary },
+  iconBtn: { padding: 4 },
+  emptyCard: { alignItems: 'center', backgroundColor: Colors.white, borderRadius: BorderRadius.lg, padding: Spacing.xl, gap: Spacing.sm, ...Shadows.card },
+  emptyTitle: { fontSize: Typography.fontSize.md, fontWeight: '700', color: Colors.textPrimary, textAlign: 'center' },
+  emptyText: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary, textAlign: 'center', lineHeight: 19 },
+  infoCard: { flexDirection: 'row', gap: Spacing.md, alignItems: 'center', borderWidth: 1, borderColor: Colors.cardBorder, borderStyle: 'dashed', borderRadius: BorderRadius.md, padding: Spacing.md, marginTop: Spacing.base },
+  infoTitle: { fontSize: Typography.fontSize.base, fontWeight: '600', color: Colors.textPrimary },
+  infoText: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginTop: 2 },
+  errorText: { color: Colors.primaryDark, textAlign: 'center', marginTop: Spacing.xl },
+});

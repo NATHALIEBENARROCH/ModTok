@@ -17,6 +17,8 @@ import { Ionicons } from '@expo/vector-icons';
 import ModTokLogo from '../components/ModTokLogo';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
+import AccountTypePicker from '../components/AccountTypePicker';
+import { AccountType } from '../context/SocialContext';
 
 export default function SignInScreen() {
   const [isSignIn, setIsSignIn] = useState(true);
@@ -28,6 +30,7 @@ export default function SignInScreen() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [accountType, setAccountType] = useState<AccountType>('member');
 
   async function handleForgotPassword() {
     const resetEmail = email.trim().toLowerCase();
@@ -100,7 +103,7 @@ export default function SignInScreen() {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: name } },
+          options: { data: { display_name: name, account_type: accountType } },
         });
         if (error) {
           setErrorMsg(error.message);
@@ -141,6 +144,13 @@ export default function SignInScreen() {
 
           {/* Form */}
           <View style={styles.form}>
+            {!isSignIn && (
+              <View style={styles.accountTypeBlock}>
+                <Text style={styles.accountTypeHeading}>Who are you using ModTok for?</Text>
+                <AccountTypePicker value={accountType} onChange={setAccountType} disabled={loading} />
+              </View>
+            )}
+
             {!isSignIn && (
               <View style={styles.inputContainer}>
                 <Ionicons name="person-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
@@ -286,6 +296,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.xxxl,
     marginTop: Spacing.xxxl,
+  },
+  accountTypeBlock: {
+    marginBottom: Spacing.base,
+  },
+  accountTypeHeading: {
+    fontSize: Typography.fontSize.base,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
   },
   form: {
     width: '100%',

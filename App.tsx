@@ -13,6 +13,7 @@ import { OutfitProvider } from "./src/context/OutfitContext";
 import { MarketplaceProvider } from "./src/context/MarketplaceContext";
 import { AccountProvider } from "./src/context/AccountContext";
 import { SocialProvider } from "./src/context/SocialContext";
+import { PortalProvider } from "./src/context/PortalContext";
 import { Colors } from "./src/theme";
 import ModTokLogo from "./src/components/ModTokLogo";
 import { supabase } from "./src/lib/supabase";
@@ -90,7 +91,9 @@ function AppContent() {
     <ResetPasswordScreen onComplete={() => setIsPasswordRecovery(false)} />
   ) : session ? (
     <AccountProvider value={{ isGuest: Boolean(session.user?.is_anonymous) }}>
-      <AppNavigator />
+      <PortalProvider>
+        <AppNavigator />
+      </PortalProvider>
     </AccountProvider>
   ) : (
     <SignInScreen />

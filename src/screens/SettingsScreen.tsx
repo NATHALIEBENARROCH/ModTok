@@ -17,6 +17,7 @@ import { supabase } from '../lib/supabase';
 import { unregisterPush } from '../lib/pushNotifications';
 import { functionError } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
+import { ACCOUNT_TYPE_LABELS, usePortal } from '../context/PortalContext';
 
 type SettingsScreenProps = {
   navigation: any;
@@ -51,6 +52,7 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const { isGuest } = useAccount();
+  const { accountType } = usePortal();
 
   const deleteAccount = () => {
     Alert.alert(
@@ -98,6 +100,19 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
           icon: 'person-circle-outline',
           label: 'Edit profile',
           onPress: () => navigation.navigate('EditProfile'),
+        },
+        {
+          icon: 'star-outline',
+          label: 'Account type',
+          value: ACCOUNT_TYPE_LABELS[accountType].title,
+          subtitle: 'Stylist and influencer studios',
+          onPress: () => navigation.navigate('AccountType'),
+        },
+        {
+          icon: 'cut-outline',
+          label: 'My stylist',
+          subtitle: 'Let a stylist set up and style your closet',
+          onPress: () => navigation.navigate('MyStylists'),
         },
         {
           icon: 'receipt-outline',
