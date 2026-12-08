@@ -283,7 +283,7 @@ export default function OutfitDetailScreen() {
           <View style={styles.heroCopy}>
             <Text style={styles.heroTitle}>{outfit.name}</Text>
             <Text style={styles.heroSubtitle}>
-              {outfitItems.length} item{outfitItems.length === 1 ? '' : 's'} in this look
+              {outfit.from_stylist ? 'From your stylist · ' : ''}{outfitItems.length} item{outfitItems.length === 1 ? '' : 's'} in this look
             </Text>
           </View>
         </View>

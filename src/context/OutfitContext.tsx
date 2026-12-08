@@ -8,6 +8,8 @@ export interface Outfit {
   item_ids: string[];
   look_image_url: string | null;
   created_at: string;
+  /** True when a stylist made this outfit for you. */
+  from_stylist?: boolean;
 }
 
 export interface Occasion {
@@ -125,6 +127,7 @@ export const OutfitProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         item_ids: row.item_ids ?? [],
         look_image_url: row.look_image_url ?? null,
         created_at: row.created_at,
+        from_stylist: Boolean(row.created_by && row.created_by !== row.user_id),
       }))
     );
   }, []);

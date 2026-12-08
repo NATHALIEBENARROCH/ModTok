@@ -27,6 +27,7 @@ import { useCloset } from '../context/ClosetContext';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 import { useOutfit } from '../context/OutfitContext';
 import { cleanUpPhoto } from '../lib/cleanPhoto';
+import { CLOTHING_CATEGORIES } from '../data/categories';
 
 // Upload a local image URI to Supabase Storage and return the public URL
 async function uploadImageToSupabase(localUri: string): Promise<string | null> {
@@ -55,10 +56,6 @@ async function uploadImageToSupabase(localUri: string): Promise<string | null> {
   }
 }
 
-const CLOTHING_CATEGORIES = [
-  'Coats', 'Jackets', 'Cardigans', 'Sweaters', 'Tops', 'Blouses',
-  'T shirts', 'Dresses', 'Pants', 'Skirts', 'Shorts', 'Shoes', 'Boots', 'Sneakers', 'Bags', 'Jewelry', 'Accessories', 'Activewear',
-];
 
 const STYLE_TAGS = [
   'Casual', 'Chic', 'Career', 'Sexy', 'Chill', 'Boho', 'Sporty',
