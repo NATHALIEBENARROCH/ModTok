@@ -18,6 +18,7 @@ import { useMarketplace } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
 import { FeedPost, avatarFor, personHandle, useSocial } from '../context/SocialContext';
 import { useFocusEffect } from '@react-navigation/native';
+import ProBadge from '../components/ProBadge';
 
 // Turn on only once Premium is sold through Apple In-App Purchase.
 const SHOW_PREMIUM_BANNER = false;
@@ -120,6 +121,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
           </View>
           <View style={styles.profileInfo}>
             <Text style={styles.displayName}>{displayName}</Text>
+            <ProBadge type={myProfile?.account_type} />
             <Text style={styles.bio}>{myProfile?.bio?.trim() || 'My ModTok wardrobe'}</Text>
             <View style={styles.statsRow}>
               <View style={styles.stat}>

@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import ModTokLogo from '../components/ModTokLogo';
+import PortalSwitcher from '../components/PortalSwitcher';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { useCloset } from '../context/ClosetContext';
 
@@ -55,6 +56,7 @@ export default function HomeScreen() {
           <Ionicons name="notifications-outline" size={22} color={Colors.black} />
         </TouchableOpacity>
       </View>
+      <PortalSwitcher />
 
       <ScrollView
         style={styles.scrollView}

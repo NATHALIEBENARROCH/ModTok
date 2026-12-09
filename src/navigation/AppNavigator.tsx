@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
+import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -35,6 +36,15 @@ import FindPeopleScreen from "../screens/FindPeopleScreen";
 import FollowListScreen from "../screens/FollowListScreen";
 import CommentsScreen from "../screens/CommentsScreen";
 import ActivityScreen from "../screens/ActivityScreen";
+import StudioScreen from "../screens/StudioScreen";
+import ClientClosetScreen from "../screens/ClientClosetScreen";
+import ClientBulkAddScreen from "../screens/ClientBulkAddScreen";
+import StylistPricesScreen from "../screens/StylistPricesScreen";
+import AccountTypeScreen from "../screens/AccountTypeScreen";
+import MyStylistsScreen from "../screens/MyStylistsScreen";
+import AcceptInviteScreen from "../screens/AcceptInviteScreen";
+import { usePortal } from "../context/PortalContext";
+import { inviteCodeFromUrl, profileIdFromUrl } from "../lib/proClients";
 import { useAccount } from "../context/AccountContext";
 import { useSocial } from "../context/SocialContext";
 import { registerPushIfAllowed } from "../lib/pushNotifications";
@@ -92,6 +102,25 @@ const EditProfileGated = withAccount(EditProfileScreen, {
   message: "Create a free account to choose your name and set up your profile.",
 });
 
+const STYLIST_GATE = {
+  icon: "people-outline",
+  title: "Work with a stylist",
+  message: "Create a free account so a stylist can set up and style your closet.",
+};
+const AccountTypeGated = withAccount(AccountTypeScreen, {
+  icon: "star-outline",
+  title: "Stylists and influencers",
+  message: "Create a free account to open your stylist or influencer studio.",
+});
+const MyStylistsGated = withAccount(MyStylistsScreen, STYLIST_GATE);
+const AcceptInviteGated = withAccount(AcceptInviteScreen, STYLIST_GATE);
+
+/** The first tab is your closet, or your studio when a stylist/influencer switches to it. */
+function HomeOrStudio() {
+  const { portal } = usePortal();
+  return portal === "pro" ? <StudioScreen /> : <HomeScreen />;
+}
+
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
@@ -103,7 +132,7 @@ function MainTabs() {
         headerShown: false,
       }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Home" component={HomeOrStudio} />
       <Tab.Screen name="Style" component={StyleScreen} />
       <Tab.Screen name="Save" component={SaveScreen} />
       <Tab.Screen name="Add" component={AddItemScreen} />
@@ -148,8 +177,31 @@ function usePushNotifications() {
   }, [isGuest]);
 }
 
+/** Opens a stylist's invite link (modtok://invite/CODE) or a pro's page (modtok://u/ID). */
+function useInviteLinks() {
+  useEffect(() => {
+    const open = (url: string | null) => {
+      const code = inviteCodeFromUrl(url);
+      const profileId = profileIdFromUrl(url);
+      if (!code && !profileId) return;
+      const go = () => {
+        if (navigationRef.isReady()) {
+          if (code) navigationRef.navigate("AcceptInvite", { code });
+          else navigationRef.navigate("UserProfile", { userId: profileId });
+        }
+        else setTimeout(go, 300);
+      };
+      go();
+    };
+    Linking.getInitialURL().then(open);
+    const sub = Linking.addEventListener("url", ({ url }) => open(url));
+    return () => sub.remove();
+  }, []);
+}
+
 export default function AppNavigator() {
   usePushNotifications();
+  useInviteLinks();
   return (
     <NavigationContainer ref={navigationRef}>
       <Stack.Navigator
@@ -179,6 +231,12 @@ export default function AppNavigator() {
         <Stack.Screen name="FollowList" component={FollowListGated} />
         <Stack.Screen name="Comments" component={CommentsGated} />
         <Stack.Screen name="Activity" component={ActivityGated} />
+        <Stack.Screen name="ClientCloset" component={ClientClosetScreen} />
+        <Stack.Screen name="ClientBulkAdd" component={ClientBulkAddScreen} />
+        <Stack.Screen name="StylistPrices" component={StylistPricesScreen} />
+        <Stack.Screen name="AccountType" component={AccountTypeGated} />
+        <Stack.Screen name="MyStylists" component={MyStylistsGated} />
+        <Stack.Screen name="AcceptInvite" component={AcceptInviteGated} />
       </Stack.Navigator>
     </NavigationContainer>
   );

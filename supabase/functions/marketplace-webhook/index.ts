@@ -1,6 +1,7 @@
 import Stripe from 'npm:stripe@22.0.0';
 import { stripe, supabaseAdmin } from '../_shared/clients.ts';
 import { purchaseLabelForOrder, refundLabel } from '../_shared/shipping.ts';
+import { syncStylingPayment, syncStylingSubscription } from '../_shared/styling.ts';
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
 
@@ -66,6 +67,10 @@ async function processEvent(event: Stripe.Event) {
 
     case 'payment_intent.succeeded': {
       const intent = event.data.object as Stripe.PaymentIntent;
+      if (intent.metadata?.modtok_styling_payment_id) {
+        await syncStylingPayment(intent);
+        break;
+      }
       const orderId = intent.metadata?.modtok_order_id;
       if (!orderId) break;
       const chargeId = typeof intent.latest_charge === 'string' ? intent.latest_charge : intent.latest_charge?.id;
@@ -85,6 +90,10 @@ async function processEvent(event: Stripe.Event) {
 
     case 'payment_intent.payment_failed': {
       const intent = event.data.object as Stripe.PaymentIntent;
+      if (intent.metadata?.modtok_styling_payment_id) {
+        await syncStylingPayment(intent);
+        break;
+      }
       const orderId = intent.metadata?.modtok_order_id;
       if (orderId) await releaseListing(orderId, 'payment_failed');
       break;
@@ -94,6 +103,14 @@ async function processEvent(event: Stripe.Event) {
       const intent = event.data.object as Stripe.PaymentIntent;
       const orderId = intent.metadata?.modtok_order_id;
       if (orderId) await releaseListing(orderId, 'payment_canceled');
+      break;
+    }
+
+    // Stylists' monthly plans (renewals, failed renewals, cancellations).
+    case 'customer.subscription.created':
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted': {
+      await syncStylingSubscription(event.data.object as Stripe.Subscription);
       break;
     }
 

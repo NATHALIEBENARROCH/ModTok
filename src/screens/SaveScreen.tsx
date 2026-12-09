@@ -59,7 +59,9 @@ function OutfitCard({
           <Text style={styles.outfitName} numberOfLines={1}>
             {outfit.name}
           </Text>
-          <Text style={styles.outfitMeta}>Tap to view or edit · {outfit.item_ids.length} items</Text>
+          <Text style={styles.outfitMeta}>
+            {outfit.from_stylist ? 'From your stylist · ' : 'Tap to view or edit · '}{outfit.item_ids.length} items
+          </Text>
         </View>
       </TouchableOpacity>
       <TouchableOpacity
