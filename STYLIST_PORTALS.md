@@ -1,6 +1,6 @@
 # Stylist and influencer portals (version 1.2)
 
-**Don't turn this on until 1.1 is approved and released.**
+1.1 was released Dec 8, 2026; this ships in 1.2.0.
 
 ## What it is
 - At sign-up, people choose **For myself**, **I'm a stylist** or **I'm an influencer** (they can change it later in Settings > Account type).
@@ -13,7 +13,7 @@
 ## Turning it on (once, when 1.2 ships)
 1. Supabase > SQL Editor: run `supabase/v1_3_pro_portals.sql`, then `supabase/v1_3_styling_payments.sql`.
 2. Deploy the functions:
-   `npx supabase functions deploy styling-payments` and `npx supabase functions deploy marketplace-webhook`
+   `cd ~/Developer/modtok && npx --yes supabase@latest functions deploy styling-payments marketplace-webhook --project-ref nfklspshcnthsoholtjc`
 3. Stripe > Developers > Webhooks > the ModTok endpoint > add these events:
    `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
 4. Build the app as usual and submit.
