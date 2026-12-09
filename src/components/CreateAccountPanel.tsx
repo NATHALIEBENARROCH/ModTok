@@ -13,6 +13,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
+import AccountTypePicker from './AccountTypePicker';
+import { AccountType } from '../context/SocialContext';
 
 // Turns a guest into a full account. The guest's wardrobe and outfits stay with them,
 // because the same profile simply gets an email and password added to it.
@@ -27,6 +29,7 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
   const [pendingEmail, setPendingEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [accountType, setAccountType] = useState<AccountType>('member');
 
   useEffect(() => {
     // If an email confirmation is already waiting (for example the app was closed), show that step.
@@ -48,7 +51,11 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
       // Best effort: give the profile a real name. Ignore a taken username.
       await supabase
         .from('profiles')
-        .update({ username: '@' + cleanEmail.split('@')[0], display_name: name.trim() || cleanEmail.split('@')[0] })
+        .update({
+          username: '@' + cleanEmail.split('@')[0],
+          display_name: name.trim() || cleanEmail.split('@')[0],
+          ...(accountType !== 'member' ? { account_type: accountType } : {}),
+        })
         .eq('id', user.id);
     }
     await supabase.auth.refreshSession();
@@ -194,6 +201,12 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
   return (
     <View style={styles.form}>
       {mode === 'create' && (
+        <View style={styles.typeBlock}>
+          <Text style={styles.typeHeading}>Who are you using ModTok for?</Text>
+          <AccountTypePicker value={accountType} onChange={setAccountType} disabled={loading} />
+        </View>
+      )}
+      {mode === 'create' && (
         <View style={styles.inputContainer}>
           <Ionicons name="person-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
           <TextInput
@@ -253,6 +266,8 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
 
 const styles = StyleSheet.create({
   form: { width: '100%' },
+  typeBlock: { marginBottom: Spacing.base },
+  typeHeading: { fontSize: Typography.fontSize.base, fontWeight: '600', color: Colors.textPrimary, marginBottom: Spacing.sm },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
