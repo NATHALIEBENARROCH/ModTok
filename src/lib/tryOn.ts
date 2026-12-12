@@ -3,7 +3,8 @@ import { supabase } from './supabase';
 import { functionError } from '../context/MarketplaceContext';
 
 export type TryOnPerson = 'self' | 'female' | 'male';
-export type TryOnCategory = 'tops' | 'bottoms' | 'one-pieces';
+/** 'outfit' = a collage of a whole outfit (shoes and bags included), tried on in one go. */
+export type TryOnCategory = 'tops' | 'bottoms' | 'one-pieces' | 'outfit';
 
 // ModTok wardrobe categories the try-on AI can dress someone in. Shoes, bags, jewelry and
 // accessories are not supported, so the Try it on button is hidden for them.

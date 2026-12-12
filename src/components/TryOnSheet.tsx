@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -16,7 +16,9 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../context/AccountContext';
+import { captureRef } from 'react-native-view-shot';
 import { runTryOn, TryOnCategory, TryOnPerson } from '../lib/tryOn';
+import OutfitCollage from './OutfitCollage';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 
 // The shopper's own photo is kept in memory only while the app is open, so they can try on
@@ -26,18 +28,33 @@ let rememberedSelfPhoto: string | null = null;
 type Props = {
   visible: boolean;
   onClose: () => void;
-  garmentImage: string;
+  /** One piece of clothing. Leave out when trying on a whole outfit. */
+  garmentImage?: string;
   category: TryOnCategory;
   title?: string;
+  /** Photos of every piece in an outfit (shoes and bags too), tried on together. */
+  outfitImages?: string[];
 };
 
 /** "Try it on" sheet: put a piece of clothing on your own photo or on a model, using AI. */
-export default function TryOnSheet({ visible, onClose, garmentImage, category, title }: Props) {
+export default function TryOnSheet({ visible, onClose, garmentImage, category, title, outfitImages }: Props) {
   const navigation = useNavigation<any>();
   const { isGuest } = useAccount();
   const [loading, setLoading] = useState<TryOnPerson | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | undefined>(undefined);
+  const isOutfit = !!outfitImages?.length;
+  const collageRef = useRef<View>(null);
+  const collageReady = useRef(false);
+
+  // The outfit is sent as one picture: the collage shown on screen, captured as a JPEG.
+  const outfitPicture = async (): Promise<string> => {
+    const waitUntil = Date.now() + 8000;
+    while (!collageReady.current && Date.now() < waitUntil) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    return captureRef(collageRef, { format: 'jpg', quality: 0.9, width: 900, result: 'tmpfile' });
+  };
 
   const close = () => {
     if (loading) return;
@@ -48,7 +65,9 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
   const tryOn = async (person: TryOnPerson, personPhotoUri?: string) => {
     setLoading(person);
     try {
-      const { image, remainingToday } = await runTryOn({ garmentImage, category, person, personPhotoUri });
+      const garment = isOutfit ? await outfitPicture() : garmentImage;
+      if (!garment) throw new Error('This piece has no photo yet.');
+      const { image, remainingToday } = await runTryOn({ garmentImage: garment, category, person, personPhotoUri });
       setResult(image);
       setRemaining(remainingToday);
     } catch (error: any) {
@@ -111,12 +130,17 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.imageFrame}>
-            <Image source={{ uri: result ?? garmentImage }} style={styles.image} resizeMode="contain" />
+            {isOutfit ? (
+              <OutfitCollage ref={collageRef} images={outfitImages!} onReady={() => { collageReady.current = true; }} />
+            ) : (
+              <Image source={{ uri: garmentImage }} style={styles.image} resizeMode="contain" />
+            )}
+            {!!result && <Image source={{ uri: result }} style={[StyleSheet.absoluteFillObject, styles.result]} resizeMode="contain" />}
             {loading && (
               <View style={styles.loadingOverlay}>
                 <ActivityIndicator size="large" color={Colors.white} />
                 <Text style={styles.loadingText}>Dressing {loading === 'self' ? 'you' : 'the model'} up…</Text>
-                <Text style={styles.loadingSub}>This takes about 15 seconds</Text>
+                <Text style={styles.loadingSub}>{isOutfit ? 'A whole outfit takes about 30 seconds' : 'This takes about 15 seconds'}</Text>
               </View>
             )}
             {result && !loading && (
@@ -170,6 +194,7 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.base, paddingBottom: Spacing.xxl },
   imageFrame: { width: '100%', aspectRatio: 0.72, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.white, borderRadius: BorderRadius.xl, borderWidth: 1, borderColor: Colors.cardBorder, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
+  result: { backgroundColor: Colors.white },
   loadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(26,26,26,0.55)' },
   loadingText: { marginTop: Spacing.md, color: Colors.white, fontSize: Typography.fontSize.md, fontWeight: '800' },
   loadingSub: { marginTop: 4, color: Colors.white, fontSize: Typography.fontSize.sm },

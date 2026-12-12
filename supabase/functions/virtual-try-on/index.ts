@@ -20,7 +20,7 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 100_000;
 
 type Person = 'self' | 'female' | 'male';
-type Category = 'auto' | 'tops' | 'bottoms' | 'one-pieces';
+type Category = 'auto' | 'tops' | 'bottoms' | 'one-pieces' | 'outfit';
 
 function intEnv(name: string, fallback: number): number {
   const value = Number(Deno.env.get(name) ?? fallback);
@@ -68,21 +68,42 @@ function friendlyFashnError(error: any): string {
   return 'The try-on did not work this time. Please try another photo.';
 }
 
-async function runTryOn(modelImage: string, garmentImage: string, category: Category): Promise<string> {
-  const started = await fashn('/run', {
-    method: 'POST',
-    body: JSON.stringify({
-      model_name: 'tryon-v1.6',
+// One piece uses tryon-v1.6 (1 credit). A whole outfit (a collage of all its pieces, shoes
+// and bags included) uses tryon-max, which can dress someone in several items at once
+// (balanced, 1k = 2 credits): https://docs.fashn.ai/api-reference/tryon-max
+function tryOnRequest(modelImage: string, garmentImage: string, category: Category) {
+  if (category === 'outfit') {
+    return {
+      model_name: 'tryon-max',
       inputs: {
         model_image: modelImage,
-        garment_image: garmentImage,
-        category,
-        mode: 'balanced',
-        moderation_level: 'permissive',
+        product_image: garmentImage,
+        prompt: 'Wear the complete outfit shown: every clothing item, the shoes and any accessories.',
+        resolution: '1k',
+        generation_mode: 'balanced',
         output_format: 'jpeg',
         return_base64: true,
       },
-    }),
+    };
+  }
+  return {
+    model_name: 'tryon-v1.6',
+    inputs: {
+      model_image: modelImage,
+      garment_image: garmentImage,
+      category,
+      mode: 'balanced',
+      moderation_level: 'permissive',
+      output_format: 'jpeg',
+      return_base64: true,
+    },
+  };
+}
+
+async function runTryOn(modelImage: string, garmentImage: string, category: Category): Promise<string> {
+  const started = await fashn('/run', {
+    method: 'POST',
+    body: JSON.stringify(tryOnRequest(modelImage, garmentImage, category)),
   });
   if (!started?.id) throw new Error(friendlyFashnError(started?.error));
 
@@ -112,7 +133,7 @@ Deno.serve(async (request) => {
 
     const body = await request.json().catch(() => ({}));
     const person: Person = ['self', 'female', 'male'].includes(body?.person) ? body.person : 'self';
-    const category: Category = ['tops', 'bottoms', 'one-pieces'].includes(body?.category) ? body.category : 'auto';
+    const category: Category = ['tops', 'bottoms', 'one-pieces', 'outfit'].includes(body?.category) ? body.category : 'auto';
     const garmentImage = checkImage(body?.garment_image, 'The clothing photo');
     const modelImage = personImage(person, body?.person_image);
 
