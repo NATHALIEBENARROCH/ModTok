@@ -177,7 +177,7 @@ function usePushNotifications() {
   }, [isGuest]);
 }
 
-/** Opens a stylist's invite link (modtok://invite/CODE) or a pro's page (modtok://u/ID). */
+/** Opens a stylist's invite link (modtokapp.com/invite/CODE or modtok://invite/CODE) or a pro's page (modtokapp.com/u/ID). */
 function useInviteLinks() {
   useEffect(() => {
     const open = (url: string | null) => {
