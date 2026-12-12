@@ -57,6 +57,37 @@ export function inviteCodeFromUrl(url: string | null | undefined): string | null
   return match ? match[1].toUpperCase() : null;
 }
 
+// A link that arrived while signed out waits here until the signed-in app can
+// open it. The link that cold-started the app is opened only once, so signing
+// out and back in doesn't reopen an old invite.
+let pendingLink: string | null = null;
+let startLinkOpened = false;
+let appReady = false; // true while the signed-in app is showing and opening links itself
+
+export function setLinksReady(ready: boolean) {
+  appReady = ready;
+}
+
+export function rememberLink(url: string | null | undefined) {
+  if (appReady) return;
+  if (url && (inviteCodeFromUrl(url) || profileIdFromUrl(url))) pendingLink = url;
+}
+
+/** The link saved before sign-in, if any. Clears it. */
+export function takePendingLink(): string | null {
+  const url = pendingLink;
+  pendingLink = null;
+  if (url) startLinkOpened = true; // the start link (if that's what it was) is handled now
+  return url;
+}
+
+/** True the first time only, for the link that cold-started the app. */
+export function shouldOpenStartLink(): boolean {
+  if (startLinkOpened) return false;
+  startLinkOpened = true;
+  return true;
+}
+
 export async function createClientInvite(forName?: string): Promise<string> {
   const { data, error } = await supabase.rpc('create_client_invite', { for_name: forName ?? null });
   if (error) throw error;

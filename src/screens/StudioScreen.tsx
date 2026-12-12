@@ -64,7 +64,7 @@ function StylistStudio() {
   const shareInvite = async (code: string) => {
     const name = personName(myProfile);
     await Share.share({
-      message: `${name} invited you to ModTok to set up and style your closet. Open this link on your iPhone to accept: ${inviteLink(code)}\n\nOr enter code ${code} in ModTok > Settings > My stylist.`,
+      message: `${name} invited you to ModTok to set up and style your closet. Open this link on your iPhone to accept: ${inviteLink(code)}\n\nIf the link doesn't open, enter code ${code} in ModTok > Profile > Settings > My stylist.`,
     });
   };
 
