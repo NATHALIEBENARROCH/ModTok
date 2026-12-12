@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows } from '../theme';
+import OutfitMosaic from '../components/OutfitMosaic';
 import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
 import { ShareStory, useOutfit } from '../context/OutfitContext';
@@ -228,8 +229,12 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
                   onPress={() => navigation.navigate('PostDetail', { post })}
                   activeOpacity={0.85}
                 >
-                  <Image source={{ uri: post.image_urls[0] }} style={styles.postImage} resizeMode="cover" />
-                  {post.image_urls.length > 1 && (
+                  {post.kind === 'outfit' && post.image_urls.length > 1 ? (
+                    <OutfitMosaic urls={post.image_urls} compact />
+                  ) : (
+                    <Image source={{ uri: post.image_urls[0] }} style={styles.postImage} resizeMode="cover" />
+                  )}
+                  {post.kind !== 'outfit' && post.image_urls.length > 1 && (
                     <Ionicons name="copy" size={15} color={Colors.white} style={styles.postMultiIcon} />
                   )}
                 </TouchableOpacity>

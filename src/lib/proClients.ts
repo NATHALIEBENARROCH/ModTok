@@ -1,4 +1,3 @@
-import * as Linking from 'expo-linking';
 import { supabase } from './supabase';
 
 // Stylist <-> client links (see supabase/v1_3_pro_portals.sql).
@@ -36,22 +35,27 @@ export interface InvitePreview {
   status: 'invited' | 'active' | 'ended';
 }
 
+// Shared links use the website, so they work from Instagram, texts and email:
+// with ModTok installed the link opens the app (iOS universal link); without it,
+// modtokapp.com shows an "Open in ModTok / Get the app" page.
+export const WEB_LINK_BASE = 'https://modtokapp.com';
+
 /** Link to a pro's page in ModTok (their profile with looks and shop). */
 export function profileLink(userId: string) {
-  return Linking.createURL(`u/${userId}`);
+  return `${WEB_LINK_BASE}/u/${userId}`;
 }
 
-/** Finds a profile id in a link like modtok://u/<id>. */
+/** Finds a profile id in a link like https://modtokapp.com/u/<id> or modtok://u/<id>. */
 export function profileIdFromUrl(url: string | null | undefined): string | null {
   const match = url?.match(/\/u\/([0-9a-f-]{36})/i);
   return match ? match[1] : null;
 }
 
 export function inviteLink(code: string) {
-  return Linking.createURL(`invite/${code}`);
+  return `${WEB_LINK_BASE}/invite/${code}`;
 }
 
-/** Finds an invite code in a link like modtok://invite/AB12CD34. */
+/** Finds an invite code in a link like https://modtokapp.com/invite/AB12CD34 or modtok://invite/AB12CD34. */
 export function inviteCodeFromUrl(url: string | null | undefined): string | null {
   const match = url?.match(/invite\/([A-Za-z0-9]{6,12})/);
   return match ? match[1].toUpperCase() : null;

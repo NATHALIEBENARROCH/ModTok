@@ -15,6 +15,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.modtok.app",
+      "associatedDomains": ["applinks:modtokapp.com", "applinks:www.modtokapp.com"],
       "buildNumber": "1",
       "infoPlist": {
         "NSCameraUsageDescription": "ModTok uses your camera to photograph clothing items for your closet and to take a photo of you for AI try-on.",

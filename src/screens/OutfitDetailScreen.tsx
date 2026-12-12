@@ -22,6 +22,8 @@ import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { ClothingItem, useCloset } from '../context/ClosetContext';
 import { Outfit, useOutfit } from '../context/OutfitContext';
 import { uploadImageToSupabase } from '../lib/uploadImage';
+import TryOnSheet from '../components/TryOnSheet';
+import { tryOnCategory } from '../lib/tryOn';
 
 const PAGE_WIDTH = Dimensions.get('window').width - Spacing.base * 2;
 const GRID_GAP = Spacing.sm;
@@ -126,6 +128,7 @@ export default function OutfitDetailScreen() {
   const [lookPhotoUri, setLookPhotoUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedConfirmation, setSavedConfirmation] = useState(false);
+  const [showTryOn, setShowTryOn] = useState(false);
 
   useEffect(() => {
     if (!outfit) return;
@@ -140,6 +143,21 @@ export default function OutfitDetailScreen() {
       .map((itemId) => items.find((item) => item.id === itemId))
       .filter((item): item is ClothingItem => Boolean(item));
   }, [items, outfit]);
+
+  // Whole-outfit try-on: every piece with a photo (shoes and bags too), as long as the
+  // outfit has at least one piece of clothing the AI can dress someone in.
+  const tryOnImages = useMemo(() => {
+    // Top to toe: tops and dresses first, then bottoms, then shoes, bags and the rest.
+    const rank = (item: ClothingItem) => {
+      const kind = tryOnCategory(item.category);
+      return kind === 'tops' || kind === 'one-pieces' ? 0 : kind === 'bottoms' ? 1 : 2;
+    };
+    return [...outfitItems]
+      .sort((a, b) => rank(a) - rank(b))
+      .map((item) => item.image_url ?? item.image)
+      .filter((uri): uri is string => !!uri);
+  }, [outfitItems]);
+  const canTryOnOutfit = tryOnImages.length > 1 && outfitItems.some((item) => !!(item.image_url ?? item.image) && !!tryOnCategory(item.category));
 
   const itemsByCategory = useMemo(() => {
     const groups: Record<string, ClothingItem[]> = {};
@@ -333,12 +351,28 @@ export default function OutfitDetailScreen() {
           </View>
         )}
 
+        {canTryOnOutfit && (
+          <TouchableOpacity style={styles.tryOnButton} onPress={() => setShowTryOn(true)}>
+            <Ionicons name="sparkles-outline" size={18} color={Colors.white} />
+            <Text style={styles.editButtonText}>Try on the whole outfit</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity style={styles.editButton} onPress={openEditor}>
           <Ionicons name="create-outline" size={18} color={Colors.white} />
           <Text style={styles.editButtonText}>Edit Outfit</Text>
         </TouchableOpacity>
         <View style={{ height: 100 }} />
       </ScrollView>
+
+      {canTryOnOutfit && (
+        <TryOnSheet
+          visible={showTryOn}
+          onClose={() => setShowTryOn(false)}
+          category="outfit"
+          outfitImages={tryOnImages}
+          title={outfit?.name}
+        />
+      )}
 
       <Modal visible={editorVisible} animationType="slide" onRequestClose={() => setEditorVisible(false)}>
         <SafeAreaView style={styles.editorSafeArea}>
@@ -575,6 +609,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: Typography.fontSize.base, fontWeight: '700', color: Colors.textPrimary, textAlign: 'center' },
   emptyText: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary, textAlign: 'center' },
   editButton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.xs, marginTop: Spacing.lg, backgroundColor: Colors.primary, borderRadius: BorderRadius.pill, paddingVertical: Spacing.md },
+  tryOnButton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.xs, marginTop: Spacing.lg, backgroundColor: Colors.textPrimary, borderRadius: BorderRadius.pill, paddingVertical: Spacing.md },
   editButtonText: { color: Colors.white, fontSize: Typography.fontSize.sm, fontWeight: '700' },
   editorHeader: {
     alignItems: 'center', paddingHorizontal: Spacing.base, paddingVertical: Spacing.sm,

@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, Typography, BorderRadius } from '../theme';
+import OutfitMosaic from '../components/OutfitMosaic';
 import ProBadge from '../components/ProBadge';
 import ShopMyLooks from '../components/ShopMyLooks';
 import { FeedPost, ProfileDetails, avatarFor, personHandle, personName, useSocial } from '../context/SocialContext';
@@ -126,8 +127,12 @@ export default function UserProfileScreen({ navigation, route }: { navigation: a
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={Colors.primary} />}
           renderItem={({ item }) => (
             <TouchableOpacity onPress={() => navigation.push('PostDetail', { post: item })} activeOpacity={0.85}>
-              <Image source={{ uri: item.image_urls[0] }} style={{ width: cell, height: cell * 1.25, backgroundColor: '#FFFDF9' }} resizeMode="cover" />
-              {item.image_urls.length > 1 && (
+              {item.kind === 'outfit' && item.image_urls.length > 1 ? (
+                <OutfitMosaic urls={item.image_urls} compact style={{ width: cell, height: cell * 1.25 }} />
+              ) : (
+                <Image source={{ uri: item.image_urls[0] }} style={{ width: cell, height: cell * 1.25, backgroundColor: '#FFFDF9' }} resizeMode="cover" />
+              )}
+              {item.kind !== 'outfit' && item.image_urls.length > 1 && (
                 <Ionicons name="copy" size={16} color={Colors.white} style={styles.multiIcon} />
               )}
             </TouchableOpacity>

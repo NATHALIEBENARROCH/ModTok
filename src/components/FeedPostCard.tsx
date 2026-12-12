@@ -18,50 +18,10 @@ import { Colors, Spacing, Typography, BorderRadius } from '../theme';
 import { FeedPost, avatarFor, personName, timeAgo, useSocial } from '../context/SocialContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
+import OutfitMosaic from './OutfitMosaic';
 import { formatUsd } from '../types/marketplace';
 
 const MAX_APP_WIDTH = 430;
-const MOSAIC_GAP = 3;
-
-/** All the pieces of an outfit in one picture, like the outfit cards in Saved. */
-function OutfitMosaic({ urls, width, height }: { urls: string[]; width: number; height: number }) {
-  const tile = (url: string, w: number, h: number, key: string, more = 0) => (
-    <View key={key} style={[styles.mosaicTile, { width: w, height: h }]}>
-      <Image source={{ uri: url }} style={{ width: w, height: h }} resizeMode="contain" />
-      {more > 0 && (
-        <View style={styles.mosaicMore}>
-          <Text style={styles.mosaicMoreText}>+{more}</Text>
-        </View>
-      )}
-    </View>
-  );
-  const half = (width - MOSAIC_GAP) / 2;
-  const halfH = (height - MOSAIC_GAP) / 2;
-
-  if (urls.length === 2) {
-    return <View style={[styles.mosaicRow, { width, height }]}>{urls.map((u, i) => tile(u, half, height, `m${i}`))}</View>;
-  }
-  if (urls.length === 3) {
-    return (
-      <View style={[styles.mosaicRow, { width, height }]}>
-        {tile(urls[0], half, height, 'm0')}
-        <View style={{ gap: MOSAIC_GAP }}>
-          {tile(urls[1], half, halfH, 'm1')}
-          {tile(urls[2], half, halfH, 'm2')}
-        </View>
-      </View>
-    );
-  }
-  // 4 pieces: 2 x 2. 5 or more: 3 x 2, with "+N" on the last tile when there are more.
-  const columns = urls.length === 4 ? 2 : 3;
-  const shown = urls.slice(0, columns * 2);
-  const w = (width - MOSAIC_GAP * (columns - 1)) / columns;
-  return (
-    <View style={[styles.mosaicWrap, { width, height }]}>
-      {shown.map((u, i) => tile(u, w, halfH, `m${i}`, i === shown.length - 1 ? urls.length - shown.length : 0))}
-    </View>
-  );
-}
 
 type Props = {
   post: FeedPost;
@@ -223,7 +183,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
       <TouchableWithoutFeedback onPress={onImageTap}>
         <View>
           {isMosaic ? (
-            <OutfitMosaic urls={current.image_urls} width={imageWidth} height={imageWidth * 1.15} />
+            <OutfitMosaic urls={current.image_urls} style={{ width: imageWidth, height: imageWidth * 1.15 }} />
           ) : (
           <ScrollView
             horizontal
@@ -319,11 +279,6 @@ const styles = StyleSheet.create({
   meta: { color: Colors.textSecondary, fontSize: Typography.fontSize.xs, marginTop: 1 },
   iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   image: { backgroundColor: '#FFFDF9' },
-  mosaicRow: { flexDirection: 'row', gap: MOSAIC_GAP, backgroundColor: '#FFFDF9' },
-  mosaicWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: MOSAIC_GAP, backgroundColor: '#FFFDF9' },
-  mosaicTile: { backgroundColor: Colors.white, overflow: 'hidden' },
-  mosaicMore: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(26,26,26,0.45)' },
-  mosaicMoreText: { color: Colors.white, fontSize: 26, fontWeight: '800' },
   heartOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', opacity: 0.92 },
   pageBadge: { position: 'absolute', top: Spacing.md, right: Spacing.md, backgroundColor: 'rgba(26,26,26,0.7)', borderRadius: BorderRadius.pill, paddingHorizontal: Spacing.sm, paddingVertical: 3 },
   pageBadgeText: { color: Colors.white, fontSize: Typography.fontSize.xs, fontWeight: '700' },
