@@ -44,7 +44,7 @@ import AccountTypeScreen from "../screens/AccountTypeScreen";
 import MyStylistsScreen from "../screens/MyStylistsScreen";
 import AcceptInviteScreen from "../screens/AcceptInviteScreen";
 import { usePortal } from "../context/PortalContext";
-import { inviteCodeFromUrl, profileIdFromUrl } from "../lib/proClients";
+import { inviteCodeFromUrl, profileIdFromUrl, setLinksReady, shouldOpenStartLink, takePendingLink } from "../lib/proClients";
 import { useAccount } from "../context/AccountContext";
 import { useSocial } from "../context/SocialContext";
 import { registerPushIfAllowed } from "../lib/pushNotifications";
@@ -193,9 +193,16 @@ function useInviteLinks() {
       };
       go();
     };
-    Linking.getInitialURL().then(open);
+    // A link tapped before sign-in was saved by App.tsx; open it now.
+    const pending = takePendingLink();
+    if (pending) open(pending);
+    else Linking.getInitialURL().then((url) => { if (url && shouldOpenStartLink()) open(url); });
+    setLinksReady(true);
     const sub = Linking.addEventListener("url", ({ url }) => open(url));
-    return () => sub.remove();
+    return () => {
+      setLinksReady(false);
+      sub.remove();
+    };
   }, []);
 }
 

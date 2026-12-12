@@ -17,6 +17,7 @@ import { PortalProvider } from "./src/context/PortalContext";
 import { Colors } from "./src/theme";
 import ModTokLogo from "./src/components/ModTokLogo";
 import { supabase } from "./src/lib/supabase";
+import { rememberLink } from "./src/lib/proClients";
 
 const MAX_APP_WIDTH = 430;
 
@@ -55,9 +56,12 @@ function AppContent() {
     });
     Linking.getInitialURL().then((url) => {
       if (url?.includes('reset-password')) openPasswordRecovery(url);
+      else rememberLink(url);
     });
     const linkSubscription = Linking.addEventListener('url', ({ url }) => {
       if (url.includes('reset-password')) openPasswordRecovery(url);
+      // Keep invite links that arrive on the sign-in screen for after sign-in.
+      else rememberLink(url);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
