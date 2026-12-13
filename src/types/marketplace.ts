@@ -22,14 +22,25 @@ export type ShippingRate = {
   label: string;
   examples: string;
   price_cents: number;
+  /** Within Canada. */
+  price_ca_cents?: number;
+  /** Between Canada and the United States (either way). */
+  price_cross_border_cents?: number;
   sort_order: number;
 };
 
+/** Shipping price for a package from the seller's country to the buyer's. */
+export function shippingPriceFor(rate: ShippingRate, from: 'US' | 'CA' = 'US', to: 'US' | 'CA' = 'US'): number {
+  if (from !== to) return rate.price_cross_border_cents ?? rate.price_cents;
+  if (from === 'CA') return rate.price_ca_cents ?? rate.price_cents;
+  return rate.price_cents;
+}
+
 // Used until the rates load from the server; the server always decides the real price.
 export const DEFAULT_SHIPPING_RATES: ShippingRate[] = [
-  { package_size: 'small', label: 'Small', examples: 'T-shirts, tops, jewelry, small accessories', price_cents: 599, sort_order: 1 },
-  { package_size: 'medium', label: 'Medium', examples: 'Dresses, jeans, sweaters, shoes, bags', price_cents: 999, sort_order: 2 },
-  { package_size: 'large', label: 'Large', examples: 'Coats, boots, outfits and bundles', price_cents: 1499, sort_order: 3 },
+  { package_size: 'small', label: 'Small', examples: 'T-shirts, tops, jewelry, small accessories', price_cents: 599, price_ca_cents: 999, price_cross_border_cents: 1499, sort_order: 1 },
+  { package_size: 'medium', label: 'Medium', examples: 'Dresses, jeans, sweaters, shoes, bags', price_cents: 999, price_ca_cents: 1499, price_cross_border_cents: 2499, sort_order: 2 },
+  { package_size: 'large', label: 'Large', examples: 'Coats, boots, outfits and bundles', price_cents: 1499, price_ca_cents: 1999, price_cross_border_cents: 3499, sort_order: 3 },
 ];
 
 export type OutfitPiece = {
@@ -104,7 +115,7 @@ export type ShippingAddress = {
   city: string;
   state: string;
   postal_code: string;
-  country: 'US';
+  country: 'US' | 'CA';
   phone?: string;
 };
 

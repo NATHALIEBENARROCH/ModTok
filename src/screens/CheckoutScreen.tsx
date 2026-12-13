@@ -36,17 +36,21 @@ import {
   bundlePackageSize,
   buyerProtectionCents,
   formatUsd,
+  shippingPriceFor,
 } from '../types/marketplace';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
+import CountryToggle from '../components/CountryToggle';
+import { addressLabels, addressProblem, Country, normalizePostalCode } from '../lib/address';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 
-function CheckoutField({ label, value, onChangeText, placeholder, half = false, keyboardType }: {
+function CheckoutField({ label, value, onChangeText, placeholder, half = false, keyboardType, autoCapitalize }: {
   label: string;
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
   half?: boolean;
   keyboardType?: 'default' | 'phone-pad' | 'number-pad';
+  autoCapitalize?: 'none' | 'words' | 'characters';
 }) {
   return (
     <View style={[styles.fieldWrap, half && styles.halfField]}>
@@ -59,7 +63,7 @@ function CheckoutField({ label, value, onChangeText, placeholder, half = false, 
         placeholderTextColor={Colors.mediumGray}
         keyboardType={keyboardType ?? 'default'}
         inputAccessoryViewID={keyboardType && keyboardType !== 'default' ? KEYBOARD_DONE_ID : undefined}
-        autoCapitalize={label === 'Email' ? 'none' : 'words'}
+        autoCapitalize={autoCapitalize ?? (label === 'Email' ? 'none' : 'words')}
         returnKeyType="next"
       />
     </View>
@@ -105,6 +109,19 @@ export default function CheckoutScreen() {
   const [state, setState] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [phone, setPhone] = useState('');
+  const [country, setCountry] = useState<Country>('US');
+  // Where the seller ships from decides the shipping price (Canada, US, or cross-border).
+  const [sellerCountry, setSellerCountry] = useState<Country>('US');
+  const [countryTouched, setCountryTouched] = useState(false);
+
+  useEffect(() => {
+    if (!listing?.seller_id) return;
+    supabase.rpc('seller_ship_from_country', { p_seller: listing.seller_id }).then(({ data }) => {
+      const from: Country = data === 'CA' ? 'CA' : 'US';
+      setSellerCountry(from);
+      if (!countryTouched) setCountry(from); // most buyers live in the seller's country
+    });
+  }, [listing?.seller_id]);
 
   useEffect(() => {
     if (items.length > 1 && listing?.seller_id) {
@@ -120,10 +137,10 @@ export default function CheckoutScreen() {
     const discountBps = bundleDiscountBps(discount, items.length);
     const discountCents = Math.round((subtotal * discountBps) / 10000);
     const size = items.length > 1 ? bundlePackageSize(items) : listing?.package_size ?? 'medium';
-    const shipping = items.length > 1 ? shippingRate(size).price_cents : listing?.shipping_price_cents ?? 0;
+    const shipping = shippingPriceFor(shippingRate(size), sellerCountry, country);
     const protection = buyerProtectionCents(subtotal - discountCents);
     return { subtotal, discountBps, discountCents, size, shipping, protection, total: subtotal - discountCents + shipping + protection };
-  }, [discount, items, listing, shippingRate]);
+  }, [discount, items, listing, shippingRate, sellerCountry, country]);
   const total = quote.total;
   const sellerName = listing?.seller?.display_name || listing?.seller?.username || 'this seller';
   // Apple Pay gets its own button on iOS. Without a card in Wallet it becomes "Set up Apple Pay".
@@ -135,8 +152,18 @@ export default function CheckoutScreen() {
   }, []);
 
   const validate = (): ShippingAddress | null => {
+    const labels = addressLabels(country);
     if (![name, line1, city, state, postalCode].every((value) => value.trim())) {
-      Alert.alert('Complete shipping address', 'Name, address, city, state, and ZIP code are required.');
+      Alert.alert('Complete shipping address', `Name, address, city, ${labels.region.toLowerCase()} and ${labels.postal.toLowerCase()} are required.`);
+      return null;
+    }
+    const problem = addressProblem(country, state, postalCode);
+    if (problem) {
+      Alert.alert(problem.title, problem.message);
+      return null;
+    }
+    if (country !== sellerCountry && !phone.trim()) {
+      Alert.alert('Add a phone number', 'The carrier needs a phone number for packages between Canada and the US.');
       return null;
     }
     return {
@@ -145,8 +172,8 @@ export default function CheckoutScreen() {
       line2: line2.trim() || undefined,
       city: city.trim(),
       state: state.trim().toUpperCase(),
-      postal_code: postalCode.trim(),
-      country: 'US',
+      postal_code: normalizePostalCode(country, postalCode),
+      country,
       phone: phone.trim() || undefined,
     };
   };
@@ -358,17 +385,26 @@ export default function CheckoutScreen() {
           )}
 
           <Text style={styles.sectionTitle}>Shipping address</Text>
-          <Text style={styles.sectionNote}>Available for United States delivery in this release.</Text>
+          <Text style={styles.sectionNote}>Delivery in Canada and the United States.</Text>
+          <CountryToggle value={country} onChange={(next) => { setCountry(next); setCountryTouched(true); }} />
 
           <CheckoutField label="Full name" value={name} onChangeText={setName} placeholder="Name on the delivery" />
           <CheckoutField label="Street address" value={line1} onChangeText={setLine1} placeholder="123 Main Street" />
           <CheckoutField label="Apartment, suite (optional)" value={line2} onChangeText={setLine2} placeholder="Apt 4B" />
           <CheckoutField label="City" value={city} onChangeText={setCity} placeholder="City" />
           <View style={styles.fieldRow}>
-            <CheckoutField label="State" value={state} onChangeText={setState} placeholder="NY" half />
-            <CheckoutField label="ZIP code" value={postalCode} onChangeText={setPostalCode} placeholder="10001" half keyboardType="number-pad" />
+            <CheckoutField label={addressLabels(country).region} value={state} onChangeText={setState} placeholder={addressLabels(country).regionPlaceholder} half autoCapitalize="characters" />
+            <CheckoutField
+              label={addressLabels(country).postal}
+              value={postalCode}
+              onChangeText={setPostalCode}
+              placeholder={addressLabels(country).postalPlaceholder}
+              half
+              autoCapitalize="characters"
+              keyboardType={country === 'CA' ? 'default' : 'number-pad'}
+            />
           </View>
-          <CheckoutField label="Phone (optional)" value={phone} onChangeText={setPhone} placeholder="For delivery updates" keyboardType="phone-pad" />
+          <CheckoutField label={country !== sellerCountry ? 'Phone' : 'Phone (optional)'} value={phone} onChangeText={setPhone} placeholder="For delivery updates" keyboardType="phone-pad" />
 
           {Platform.OS === 'ios' && (
             <View style={styles.applePayWrap}>

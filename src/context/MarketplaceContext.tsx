@@ -56,7 +56,7 @@ export type NewOutfitListing = {
   pieces: { closet_item_id: string; price_cents?: number; package_size?: PackageSize; condition?: ListingCondition }[];
 };
 
-export type ShipFromAddress = Omit<ShippingAddress, 'country'> & { country: 'US' };
+export type ShipFromAddress = ShippingAddress;
 
 export type Bundle = { sellerId: string; listingIds: string[] } | null;
 
@@ -153,7 +153,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const refreshShippingRates = useCallback(async () => {
     const { data, error } = await supabase
       .from('shipping_rates')
-      .select('package_size, label, examples, price_cents, sort_order')
+      .select('*')
       .order('sort_order');
     if (error) {
       console.warn('Could not load shipping rates:', error.message);
