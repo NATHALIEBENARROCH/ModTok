@@ -102,9 +102,6 @@ export default function SellScreen() {
     .filter((order) => ['paid', 'processing', 'shipped', 'delivered'].includes(order.status))
     .reduce((total, order) => total + order.seller_net_cents, 0), [sales]);
 
-  // New sellers add their ship-from address first: it decides their Stripe account's country.
-  const shipFromFirst = !sellerReady && !shipFrom;
-
   const openStripe = async () => {
     if (!sellerReady && !shipFrom) {
       Alert.alert('First, your ship-from address', 'Add the address you ship from (Canada or the United States). Then set up payouts.', [
@@ -200,14 +197,12 @@ export default function SellScreen() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={refreshAll} tintColor={Colors.primary} />}
         ListHeaderComponent={
           <>
-            {shipFromFirst ? (
-              <>
             <TouchableOpacity style={styles.shippingCard} onPress={() => navigation.navigate('SellerShipping')} activeOpacity={0.84}>
               <Ionicons name={shipFrom ? 'cube' : 'cube-outline'} size={22} color={shipFrom ? Colors.green : Colors.primary} />
               <View style={styles.sellerCopy}>
-                <Text style={styles.shippingTitle}>Step 1: Add your ship-from address</Text>
+                <Text style={styles.shippingTitle}>{shipFrom ? (sellerReady ? 'Shipping & bundles' : 'Step 1: Ship-from address ✓') : 'Step 1: Add your ship-from address'}</Text>
                 <Text style={styles.shippingText} numberOfLines={1}>
-                  Needed for prepaid labels. It also sets your payout country.
+                  {shipFrom ? `Labels ship from ${shipFrom.city}, ${shipFrom.state}` : 'Needed for prepaid labels. It also sets your payout country.'}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
@@ -218,43 +213,13 @@ export default function SellScreen() {
                 <Ionicons name={sellerReady ? 'checkmark' : 'card-outline'} size={24} color={Colors.white} />
               </View>
               <View style={styles.sellerCopy}>
-                <Text style={styles.sellerTitle}>{sellerReady ? 'Payouts ready' : shipFrom ? 'Set up seller payouts' : 'Step 2: Set up seller payouts'}</Text>
+                <Text style={styles.sellerTitle}>{sellerReady ? 'Payouts ready' : 'Step 2: Set up seller payouts'}</Text>
                 <Text style={styles.sellerText}>{sellerReady ? 'Your verified Stripe account is ready for sales.' : 'Stripe securely verifies your identity and bank details.'}</Text>
               </View>
               <TouchableOpacity style={styles.sellerButton} onPress={openStripe} disabled={openingStripe}>
                 <Text style={styles.sellerButtonText}>{openingStripe ? 'Opening...' : sellerReady ? 'Dashboard' : 'Start'}</Text>
               </TouchableOpacity>
             </View>
-
-              </>
-            ) : (
-              <>
-            <View style={[styles.sellerCard, sellerReady && styles.sellerCardReady]}>
-              <View style={styles.sellerIcon}>
-                <Ionicons name={sellerReady ? 'checkmark' : 'card-outline'} size={24} color={Colors.white} />
-              </View>
-              <View style={styles.sellerCopy}>
-                <Text style={styles.sellerTitle}>{sellerReady ? 'Payouts ready' : shipFrom ? 'Set up seller payouts' : 'Step 2: Set up seller payouts'}</Text>
-                <Text style={styles.sellerText}>{sellerReady ? 'Your verified Stripe account is ready for sales.' : 'Stripe securely verifies your identity and bank details.'}</Text>
-              </View>
-              <TouchableOpacity style={styles.sellerButton} onPress={openStripe} disabled={openingStripe}>
-                <Text style={styles.sellerButtonText}>{openingStripe ? 'Opening...' : sellerReady ? 'Dashboard' : 'Start'}</Text>
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity style={styles.shippingCard} onPress={() => navigation.navigate('SellerShipping')} activeOpacity={0.84}>
-              <Ionicons name={shipFrom ? 'cube' : 'cube-outline'} size={22} color={shipFrom ? Colors.green : Colors.primary} />
-              <View style={styles.sellerCopy}>
-                <Text style={styles.shippingTitle}>{shipFrom ? 'Shipping & bundles' : 'Step 1: Add your ship-from address'}</Text>
-                <Text style={styles.shippingText} numberOfLines={1}>
-                  {shipFrom ? `Labels ship from ${shipFrom.city}, ${shipFrom.state}` : 'Needed for prepaid shipping labels'}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
-            </TouchableOpacity>
-
-              </>
-            )}
             <View style={styles.earningsCard}>
               <View><Text style={styles.earningsLabel}>SALES IN PROGRESS</Text><Text style={styles.earningsAmount}>{formatUsd(availableBalance)}</Text></View>
               <TouchableOpacity style={styles.ordersButton} onPress={() => navigation.navigate('Orders', { initialTab: 'Sales' })}><Ionicons name="cube-outline" size={18} color={Colors.white} /><Text style={styles.ordersText}>My Sales</Text></TouchableOpacity>
