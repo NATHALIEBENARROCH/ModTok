@@ -127,6 +127,7 @@ function OrderCard({ order, tab, onShip, onAction }: {
           <Text style={styles.addressText}>{order.shipping_address.name}</Text>
           <Text style={styles.addressText}>{order.shipping_address.line1}{order.shipping_address.line2 ? `, ${order.shipping_address.line2}` : ''}</Text>
           <Text style={styles.addressText}>{order.shipping_address.city}, {order.shipping_address.state} {order.shipping_address.postal_code}</Text>
+          {order.shipping_address.country === 'CA' && <Text style={styles.addressText}>Canada</Text>}
         </View>
       )}
 

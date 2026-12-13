@@ -1,8 +1,10 @@
 // Prepaid shipping labels through Shippo (https://goshippo.com).
 //
-// The buyer pays the shipping price for the package size at checkout. When the
-// payment succeeds, ModTok buys the cheapest USPS label (or the cheapest label
-// overall if USPS has none) from the seller's ship-from address to the buyer.
+// The buyer pays the shipping price for the package size (and route: within the US,
+// within Canada, or between the two) at checkout. When the payment succeeds, ModTok buys
+// the cheapest label from the seller's ship-from address to the buyer: USPS from the US,
+// Canada Post from Canada (or the cheapest label overall if that carrier has none).
+// Packages between Canada and the US get a customs declaration ("used clothing").
 // The seller just prints it (or shows it at the post office) and drops the parcel off.
 //
 // Secrets:
@@ -66,12 +68,46 @@ function messagesText(messages: any): string {
   return messages.map((m: any) => m?.text ?? m?.message ?? '').filter(Boolean).join(' ');
 }
 
-function pickRate(rates: any[]): any | null {
+function pickRate(rates: any[], fromCountry: string): any | null {
   const usable = (rates ?? []).filter((rate) => rate?.object_id && Number.isFinite(Number(rate.amount)));
   if (usable.length === 0) return null;
   const byPrice = (a: any, b: any) => Number(a.amount) - Number(b.amount);
-  const usps = usable.filter((rate) => String(rate.provider ?? '').toUpperCase() === 'USPS').sort(byPrice);
-  return usps[0] ?? usable.sort(byPrice)[0];
+  const preferred = fromCountry === 'CA' ? 'CANADA POST' : 'USPS';
+  const home = usable
+    .filter((rate) => String(rate.provider ?? '').toUpperCase().replace(/_/g, ' ') === preferred)
+    .sort(byPrice);
+  return home[0] ?? usable.sort(byPrice)[0];
+}
+
+/**
+ * Customs form for a package crossing the Canada/US border: secondhand clothing at the price
+ * the buyer paid. https://docs.goshippo.com/shippoapi/public-api/#tag/Customs-Declarations
+ */
+async function createCustomsDeclaration(order: any, shipFrom: PostalAddress, weightOz: number): Promise<string> {
+  const snapshot = order.listing_snapshot ?? {};
+  const items: any[] = Array.isArray(snapshot.items) && snapshot.items.length ? snapshot.items : [snapshot];
+  const count = Math.max(1, items.length);
+  const valueCents = Number(order.item_amount_cents ?? snapshot.price_cents ?? 0);
+  const declaration = await shippo('POST', '/customs/declarations/', {
+    contents_type: 'MERCHANDISE',
+    non_delivery_option: 'RETURN',
+    certify: true,
+    certify_signer: shipFrom.name || 'ModTok seller',
+    incoterm: 'DDU',
+    items: [{
+      description: count > 1 ? 'Used clothing and accessories' : `Used clothing: ${String(items[0]?.title ?? 'item').slice(0, 30)}`,
+      quantity: count,
+      net_weight: String(Math.max(1, weightOz)),
+      mass_unit: 'oz',
+      value_amount: (valueCents / 100).toFixed(2),
+      value_currency: 'USD',
+      origin_country: (shipFrom.country ?? 'US').toUpperCase(),
+      tariff_number: '630900', // HS 6309: worn clothing and other worn articles
+    }],
+    metadata: `ModTok order ${order.id}`,
+  });
+  if (!declaration?.object_id) throw new Error('The customs form could not be created.');
+  return declaration.object_id;
 }
 
 async function setLabelFailed(orderId: string, message: string) {
@@ -94,7 +130,7 @@ async function setLabelFailed(orderId: string, message: string) {
 export async function purchaseLabelForOrder(orderId: string): Promise<void> {
   const { data: order, error } = await supabaseAdmin
     .from('orders')
-    .select('id, seller_id, status, package_size, label_status, shipping_address, listing_snapshot')
+    .select('id, seller_id, status, package_size, label_status, shipping_address, listing_snapshot, item_amount_cents')
     .eq('id', orderId)
     .maybeSingle();
   if (error || !order) {
@@ -137,9 +173,18 @@ export async function purchaseLabelForOrder(orderId: string): Promise<void> {
       .single();
     if (rateError || !rate) throw new Error('Shipping rates are not set up.');
 
+    const fromCountry = (shipFrom.country ?? 'US').toUpperCase();
+    const toAddress = order.shipping_address as PostalAddress;
+    const crossBorder = fromCountry !== (toAddress?.country ?? 'US').toUpperCase();
+    if (crossBorder && !shipFrom.phone) {
+      throw new Error('Packages between Canada and the US need your phone number. Add it to your ship-from address on the Sell page, then tap "Get label" again.');
+    }
+    const customs = crossBorder ? await createCustomsDeclaration(order, shipFrom, Number(rate.weight_oz)) : undefined;
+
     const shipment = await shippo('POST', '/shipments/', {
       address_from: toShippoAddress(shipFrom),
-      address_to: toShippoAddress(order.shipping_address as PostalAddress, shipFrom.phone),
+      address_to: toShippoAddress(toAddress, shipFrom.phone),
+      ...(customs ? { customs_declaration: customs } : {}),
       parcels: [{
         length: String(rate.length_in),
         width: String(rate.width_in),
@@ -152,7 +197,7 @@ export async function purchaseLabelForOrder(orderId: string): Promise<void> {
       async: false,
     });
 
-    const chosen = pickRate(shipment?.rates);
+    const chosen = pickRate(shipment?.rates, fromCountry);
     if (!chosen) {
       const reason = messagesText(shipment?.messages);
       throw new Error(`No carrier could ship this package. ${reason || 'Check both addresses.'}`.trim());
@@ -169,7 +214,7 @@ export async function purchaseLabelForOrder(orderId: string): Promise<void> {
       throw new Error(`The label could not be created. ${reason}`.trim());
     }
 
-    const carrier = String(chosen.provider ?? 'USPS');
+    const carrier = String(chosen.provider ?? (fromCountry === 'CA' ? 'Canada Post' : 'USPS'));
     const now = new Date().toISOString();
     const { error: updateError } = await supabaseAdmin
       .from('orders')

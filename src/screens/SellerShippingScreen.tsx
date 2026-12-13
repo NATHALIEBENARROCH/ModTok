@@ -17,6 +17,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
+import CountryToggle from '../components/CountryToggle';
+import { addressLabels, addressProblem, Country, normalizePostalCode } from '../lib/address';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 
 const DISCOUNT_CHOICES = [0, 5, 10, 15, 20, 25, 30];
@@ -78,6 +80,7 @@ export default function SellerShippingScreen() {
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [postalCode, setPostalCode] = useState('');
+  const [country, setCountry] = useState<Country>('CA');
   const [phone, setPhone] = useState('');
   const [bundlesOn, setBundlesOn] = useState(true);
   const [two, setTwo] = useState(10);
@@ -93,6 +96,7 @@ export default function SellerShippingScreen() {
       setCity(shipFrom.city ?? '');
       setState(shipFrom.state ?? '');
       setPostalCode(shipFrom.postal_code ?? '');
+      setCountry(shipFrom.country === 'US' ? 'US' : 'CA');
       setPhone(shipFrom.phone ?? '');
     }
   }, [shipFrom]);
@@ -107,16 +111,14 @@ export default function SellerShippingScreen() {
   }, [myBundleDiscount]);
 
   const save = async () => {
+    const labels = addressLabels(country);
     if (![name, line1, city, state, postalCode].every((value) => value.trim())) {
-      Alert.alert('Complete your address', 'Name, street, city, state, and ZIP code are needed for the shipping label.');
+      Alert.alert('Complete your address', `Name, street, city, ${labels.region.toLowerCase()} and ${labels.postal.toLowerCase()} are needed for the shipping label.`);
       return;
     }
-    if (!/^\d{5}(-\d{4})?$/.test(postalCode.trim())) {
-      Alert.alert('Check ZIP code', 'Enter a 5-digit US ZIP code.');
-      return;
-    }
-    if (!/^[A-Za-z]{2}$/.test(state.trim())) {
-      Alert.alert('Check state', 'Use the 2-letter state code, for example NY.');
+    const problem = addressProblem(country, state, postalCode);
+    if (problem) {
+      Alert.alert(problem.title, problem.message);
       return;
     }
     try {
@@ -127,8 +129,8 @@ export default function SellerShippingScreen() {
         line2: line2.trim() || undefined,
         city: city.trim(),
         state: state.trim().toUpperCase(),
-        postal_code: postalCode.trim(),
-        country: 'US',
+        postal_code: normalizePostalCode(country, postalCode),
+        country,
         phone: phone.trim() || undefined,
       });
       await saveBundleDiscount({
@@ -171,15 +173,24 @@ export default function SellerShippingScreen() {
 
           <Text style={styles.sectionTitle}>Ship-from address</Text>
           <Text style={styles.sectionNote}>Printed on your shipping labels as the return address.</Text>
+          <CountryToggle value={country} onChange={setCountry} />
           <Field label="Full name" value={name} onChangeText={setName} placeholder="Name for the label" />
           <Field label="Street address" value={line1} onChangeText={setLine1} placeholder="123 Main Street" />
           <Field label="Apartment, suite (optional)" value={line2} onChangeText={setLine2} placeholder="Apt 4B" />
           <Field label="City" value={city} onChangeText={setCity} placeholder="City" />
           <View style={styles.row}>
-            <Field label="State" value={state} onChangeText={setState} placeholder="NY" half autoCapitalize="characters" />
-            <Field label="ZIP code" value={postalCode} onChangeText={setPostalCode} placeholder="10001" half keyboardType="number-pad" />
+            <Field label={addressLabels(country).region} value={state} onChangeText={setState} placeholder={addressLabels(country).regionPlaceholder} half autoCapitalize="characters" />
+            <Field
+              label={addressLabels(country).postal}
+              value={postalCode}
+              onChangeText={setPostalCode}
+              placeholder={addressLabels(country).postalPlaceholder}
+              half
+              autoCapitalize="characters"
+              keyboardType={country === 'CA' ? 'default' : 'number-pad'}
+            />
           </View>
-          <Field label="Phone (for the carrier)" value={phone} onChangeText={setPhone} placeholder="Optional" keyboardType="phone-pad" />
+          <Field label="Phone (for the carrier)" value={phone} onChangeText={setPhone} placeholder="Needed for Canada ↔ US labels" keyboardType="phone-pad" />
 
           <View style={styles.bundleHeader}>
             <View style={styles.flex}>

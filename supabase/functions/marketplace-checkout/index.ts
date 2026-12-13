@@ -38,8 +38,9 @@ function validateAddress(value?: ShippingAddress): Required<Omit<ShippingAddress
   for (const field of required) {
     if (!address[field]?.trim()) throw new Error(`Shipping ${field.replace('_', ' ')} is required.`);
   }
-  if ((address.country ?? 'US').toUpperCase() !== 'US') {
-    throw new Error('ModTok currently ships within the United States only.');
+  const country = (address.country ?? 'US').toUpperCase();
+  if (country !== 'US' && country !== 'CA') {
+    throw new Error('ModTok ships within Canada and the United States.');
   }
   return {
     name: address.name!.trim(),
@@ -47,8 +48,10 @@ function validateAddress(value?: ShippingAddress): Required<Omit<ShippingAddress
     line2: address.line2?.trim() || undefined,
     city: address.city!.trim(),
     state: address.state!.trim().toUpperCase(),
-    postal_code: address.postal_code!.trim(),
-    country: 'US',
+    postal_code: country === 'CA'
+      ? address.postal_code!.trim().toUpperCase().replace(/^([A-Z]\d[A-Z])\s*-?(\d[A-Z]\d)$/, '$1 $2')
+      : address.postal_code!.trim(),
+    country,
     phone: address.phone?.trim() || undefined,
   };
 }
@@ -125,7 +128,7 @@ Deno.serve(async (request) => {
               city: shipping.city,
               state: shipping.state,
               postal_code: shipping.postal_code,
-              country: 'US',
+              country: shipping.country,
             },
           },
         },
