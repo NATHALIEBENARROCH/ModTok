@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
 export type FeedPostKind = 'outfit' | 'item' | 'photo';
@@ -82,6 +82,8 @@ export interface ProfileDetails {
 
 export type AccountType = 'member' | 'stylist' | 'influencer';
 
+export type FeedMode = 'forYou' | 'following';
+
 export interface NewFeedPost {
   kind: FeedPostKind;
   caption: string;
@@ -101,6 +103,9 @@ interface SocialContextType {
   feedLoading: boolean;
   feedRefreshing: boolean;
   feedHasMore: boolean;
+  /** 'forYou' shows everyone's posts; 'following' shows only people you follow. */
+  feedMode: FeedMode;
+  setFeedMode: (mode: FeedMode) => void;
   /** Set when the 1.2 database setup has not been run yet. */
   setupMissing: boolean;
   refreshFeed: () => Promise<void>;
@@ -199,6 +204,8 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [feedLoading, setFeedLoading] = useState(true);
   const [feedRefreshing, setFeedRefreshing] = useState(false);
   const [feedHasMore, setFeedHasMore] = useState(false);
+  const [feedMode, setFeedModeState] = useState<FeedMode>('forYou');
+  const feedModeRef = useRef<FeedMode>('forYou');
   const [setupMissing, setSetupMissing] = useState(false);
 
   const getProfile = useCallback(async (userId: string): Promise<ProfileDetails | null> => {
@@ -248,7 +255,15 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const fetchFeedPage = useCallback(async (before: string | null) => {
-    const { data, error } = await supabase.rpc('get_home_feed', { before, page_size: PAGE_SIZE });
+    const mode = feedModeRef.current;
+    let { data, error } = await supabase.rpc(
+      mode === 'forYou' ? 'get_discover_feed' : 'get_home_feed',
+      { before, page_size: PAGE_SIZE },
+    );
+    // Before the "For you" SQL is run, fall back to the Following feed.
+    if (error && mode === 'forYou' && isMissingSetup(error)) {
+      ({ data, error } = await supabase.rpc('get_home_feed', { before, page_size: PAGE_SIZE }));
+    }
     if (error) {
       if (isMissingSetup(error)) setSetupMissing(true);
       else console.warn('Could not load feed:', error.message);
@@ -263,8 +278,9 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const { data: { user } } = await supabase.auth.getUser();
     setMyUserId(user?.id ?? null);
     await loadFollowing(user?.id ?? null);
+    const mode = feedModeRef.current;
     const page = user ? await fetchFeedPage(null) : [];
-    if (page) {
+    if (page && mode === feedModeRef.current) {
       setFeed(page);
       setFeedHasMore(page.length === PAGE_SIZE);
     }
@@ -272,11 +288,22 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setFeedLoading(false);
   }, [fetchFeedPage, loadFollowing]);
 
+  const setFeedMode = useCallback((mode: FeedMode) => {
+    if (mode === feedModeRef.current) return;
+    feedModeRef.current = mode;
+    setFeedModeState(mode);
+    setFeed([]);
+    setFeedHasMore(false);
+    setFeedLoading(true);
+    void refreshFeed();
+  }, [refreshFeed]);
+
   const loadMoreFeed = useCallback(async () => {
     if (!feedHasMore || feedRefreshing || feed.length === 0) return;
     const last = feed[feed.length - 1];
+    const mode = feedModeRef.current;
     const page = await fetchFeedPage(last.created_at);
-    if (!page) return;
+    if (!page || mode !== feedModeRef.current) return;
     setFeed((previous) => {
       const seen = new Set(previous.map((post) => post.id));
       return [...previous, ...page.filter((post) => !seen.has(post.id))];
@@ -559,6 +586,8 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     feedLoading,
     feedRefreshing,
     feedHasMore,
+    feedMode,
+    setFeedMode,
     setupMissing,
     refreshFeed,
     loadMoreFeed,
@@ -585,7 +614,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     updateMyProfile,
     reloadMyProfile,
   }), [
-    myUserId, myProfile, followingIds, feed, feedLoading, feedRefreshing, feedHasMore, setupMissing,
+    myUserId, myProfile, followingIds, feed, feedLoading, feedRefreshing, feedHasMore, feedMode, setFeedMode, setupMissing,
     refreshFeed, loadMoreFeed, isFollowing, follow, unfollow, toggleLike, createPost, deletePost,
     reportPost, getComments, addComment, deleteComment, reportComment, getPost, unreadCount, refreshUnread, getActivity, markActivityRead, searchPeople, getProfile, getUserPosts, getFollowList, updateMyProfile, reloadMyProfile,
   ]);
