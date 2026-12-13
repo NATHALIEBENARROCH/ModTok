@@ -51,7 +51,7 @@ export default function ShareScreen({ route }: { route?: any }) {
   const [caption, setCaption] = useState('');
   const [sharing, setSharing] = useState(false);
   const {
-    feed, feedLoading, feedRefreshing, followingIds, setupMissing,
+    feed, feedLoading, feedRefreshing, followingIds, setupMissing, feedMode, setFeedMode,
     refreshFeed, loadMoreFeed, searchPeople, unreadCount, refreshUnread,
   } = useSocial();
   const [suggestions, setSuggestions] = useState<PersonSummary[]>([]);
@@ -286,6 +286,19 @@ export default function ShareScreen({ route }: { route?: any }) {
           ))}
         </ScrollView>
       </View>
+      <View style={styles.feedTabs}>
+        {([['forYou', 'For you'], ['following', 'Following']] as const).map(([mode, label]) => (
+          <TouchableOpacity
+            key={mode}
+            style={[styles.feedTab, feedMode === mode && styles.feedTabActive]}
+            onPress={() => setFeedMode(mode)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: feedMode === mode }}
+          >
+            <Text style={[styles.feedTabText, feedMode === mode && styles.feedTabTextActive]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
       {setupMissing && (
         <View style={styles.noticeCard}>
           <Ionicons name="construct-outline" size={20} color={Colors.primary} />
@@ -302,9 +315,11 @@ export default function ShareScreen({ route }: { route?: any }) {
       <View style={styles.emptyIconCircle}>
         <Ionicons name="people-outline" size={36} color={Colors.primary} />
       </View>
-      <Text style={styles.emptyTitle}>{followingIds.size === 0 ? 'Follow people you love' : 'No posts yet'}</Text>
+      <Text style={styles.emptyTitle}>{feedMode === 'following' && followingIds.size === 0 ? 'Follow people you love' : 'No posts yet'}</Text>
       <Text style={styles.emptyText}>
-        {followingIds.size === 0
+        {feedMode === 'forYou'
+          ? 'Be the first to post: share an outfit or a closet find.'
+          : followingIds.size === 0
           ? 'When you follow people, their outfits and closet finds show up here. You can also post your own looks.'
           : 'The people you follow haven’t posted yet. Be the first: share an outfit or a closet find.'}
       </Text>
@@ -510,6 +525,11 @@ const styles = StyleSheet.create({
   headerBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   bellBadge: { position: 'absolute', top: 2, right: 0, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
   bellBadgeText: { color: Colors.white, fontSize: 10, fontWeight: '800' },
+  feedTabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Colors.cardBorder, backgroundColor: Colors.background },
+  feedTab: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  feedTabActive: { borderBottomColor: Colors.black },
+  feedTabText: { color: Colors.textSecondary, fontSize: Typography.fontSize.base, fontWeight: '600' },
+  feedTabTextActive: { color: Colors.textPrimary, fontWeight: '800' },
   storySection: { borderBottomWidth: 1, borderBottomColor: Colors.cardBorder, backgroundColor: Colors.background },
   storyRow: { paddingHorizontal: Spacing.base, paddingBottom: Spacing.md, gap: Spacing.md },
   ownStoryWrap: { width: 66, alignItems: 'center' },
