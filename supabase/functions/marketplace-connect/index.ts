@@ -64,9 +64,9 @@ Deno.serve(async (request) => {
       String(existing?.country ?? 'US').toUpperCase() !== country &&
       !existing?.details_submitted && !existing?.charges_enabled
     ) {
-      await supabaseAdmin.from('seller_onboarding_sessions').delete().eq('user_id', user.id);
-      const { error: deleteError } = await supabaseAdmin.from('seller_accounts').delete().eq('user_id', user.id);
-      if (deleteError) throw deleteError;
+      const { error: sessionsError } = await supabaseAdmin
+        .from('seller_onboarding_sessions').delete().eq('user_id', user.id);
+      if (sessionsError) throw sessionsError;
       stripeAccountId = undefined;
     }
 
@@ -77,11 +77,12 @@ Deno.serve(async (request) => {
       const state = await createSellerAccount(user, country);
       stripeAccountId = state.stripe_account_id;
 
-      const { error: insertError } = await supabaseAdmin.from('seller_accounts').insert({
+      // Upsert so a replaced wrong-country account is overwritten in place.
+      const { error: insertError } = await supabaseAdmin.from('seller_accounts').upsert({
         user_id: user.id,
         onboarding_started_at: new Date().toISOString(),
         ...state,
-      });
+      }, { onConflict: 'user_id' });
       if (insertError) throw insertError;
     }
 
@@ -110,7 +111,9 @@ Deno.serve(async (request) => {
     return jsonResponse({ url });
   } catch (error) {
     console.error('marketplace-connect error', error);
-    const message = error instanceof Error ? error.message : 'Could not connect seller account.';
+    const message = error instanceof Error
+      ? error.message
+      : (error as { message?: string })?.message ?? 'Could not connect seller account.';
     const status = message.includes('signed in') || message.includes('session') ? 401 : 400;
     return errorResponse(message, status);
   }
