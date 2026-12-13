@@ -47,8 +47,34 @@ Deno.serve(async (request) => {
     }
 
     let stripeAccountId = existing?.stripe_account_id as string | undefined;
+
+    // The seller's Stripe account must be in the country they ship from (Canada or the US).
+    const { data: settings, error: settingsError } = await supabaseAdmin
+      .from('seller_settings')
+      .select('ship_from')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (settingsError) throw settingsError;
+    const shipFromCountry = String(settings?.ship_from?.country ?? '').toUpperCase();
+    const country: 'US' | 'CA' | null = shipFromCountry === 'CA' ? 'CA' : shipFromCountry === 'US' ? 'US' : null;
+
+    // An unfinished account made for the wrong country is replaced with a new one.
+    if (
+      stripeAccountId && country && action === 'start' &&
+      String(existing?.country ?? 'US').toUpperCase() !== country &&
+      !existing?.details_submitted && !existing?.charges_enabled
+    ) {
+      await supabaseAdmin.from('seller_onboarding_sessions').delete().eq('user_id', user.id);
+      const { error: deleteError } = await supabaseAdmin.from('seller_accounts').delete().eq('user_id', user.id);
+      if (deleteError) throw deleteError;
+      stripeAccountId = undefined;
+    }
+
     if (!stripeAccountId) {
-      const state = await createSellerAccount(user);
+      if (!country) {
+        return errorResponse('First add your ship-from address (Sell › Add your ship-from address), then tap Start again.', 400);
+      }
+      const state = await createSellerAccount(user, country);
       stripeAccountId = state.stripe_account_id;
 
       const { error: insertError } = await supabaseAdmin.from('seller_accounts').insert({

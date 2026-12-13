@@ -74,10 +74,13 @@ const V2_INCLUDES =
   'include=configuration.merchant&include=configuration.recipient&include=requirements&include=identity&include=defaults';
 
 /** Creates the Stripe account for a new seller and returns its current state. */
-export async function createSellerAccount(user: { id: string; email?: string | null }): Promise<SellerState> {
+export async function createSellerAccount(
+  user: { id: string; email?: string | null },
+  country: 'US' | 'CA' = 'US',
+): Promise<SellerState> {
   const account = await stripeV2('POST', '/v2/core/accounts', {
     ...(user.email ? { contact_email: user.email } : {}),
-    identity: { country: 'us' },
+    identity: { country: country.toLowerCase() },
     configuration: {
       // Lets buyers' card payments be made on the seller's behalf.
       merchant: { capabilities: { card_payments: { requested: true } } },
@@ -85,7 +88,7 @@ export async function createSellerAccount(user: { id: string; email?: string | n
       recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
     },
     defaults: {
-      currency: 'usd',
+      currency: country === 'CA' ? 'cad' : 'usd',
       // Required pairing for destination charges and for the Express dashboard.
       responsibilities: { fees_collector: 'application', losses_collector: 'application' },
     },
