@@ -164,7 +164,7 @@ export default function SellerShippingScreen() {
           <View style={styles.infoCard}>
             <Ionicons name="print-outline" size={24} color={Colors.primary} />
             <View style={styles.infoCopy}>
-              <Text style={styles.infoTitle}>Prepaid labels, like Vinted</Text>
+              <Text style={styles.infoTitle}>Prepaid shipping labels</Text>
               <Text style={styles.infoText}>
                 When something sells, a prepaid label appears in My Sales. Print it (or show it at the post office), pack the item, and drop it off. The buyer already paid for shipping.
               </Text>
