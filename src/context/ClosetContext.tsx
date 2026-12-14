@@ -22,6 +22,7 @@ export interface ClothingItem {
   price?: number;
   image?: string;       // local URI (before upload) or remote URL
   image_url?: string;   // persisted Supabase Storage URL
+  wornImage?: string | null; // optional photo of the owner wearing it
   tags: string[];
   isFavorite: boolean;
   forSale?: boolean;
@@ -80,6 +81,7 @@ function rowToItem(row: any): ClothingItem {
     price: row.price,
     image: row.image_url,
     image_url: row.image_url,
+    wornImage: row.worn_image_url ?? null,
     tags: row.tags ?? [],
     isFavorite: row.is_favorite ?? false,
     forSale: row.for_sale ?? false,
@@ -203,7 +205,18 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
         return null;
       }
 
-      const newItem = rowToItem(data);
+      let newItem = rowToItem(data);
+      // Saved separately so adding a piece still works before the worn-photo SQL has run.
+      if (item.wornImage) {
+        const { data: withPhoto, error: wornError } = await supabase
+          .from('closet_items')
+          .update({ worn_image_url: item.wornImage })
+          .eq('id', newItem.id)
+          .select()
+          .single();
+        if (wornError) console.warn('Could not save worn photo:', wornError.message);
+        else if (withPhoto) newItem = rowToItem(withPhoto);
+      }
       setItems((prev) => [newItem, ...prev]);
       return newItem;
     },
@@ -221,6 +234,7 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
         salePrice: 'sale_price',
         listingType: 'listing_type',
         image: 'image_url',
+        wornImage: 'worn_image_url',
       };
       const updatePayload: Record<string, unknown> = {};
       Object.entries(changes).forEach(([key, value]) => {

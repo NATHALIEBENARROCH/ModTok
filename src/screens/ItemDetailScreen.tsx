@@ -14,7 +14,10 @@ import {
   Modal,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { uploadImageToSupabase } from '../lib/uploadImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useCloset } from '../context/ClosetContext';
@@ -80,6 +83,100 @@ export default function ItemDetailScreen() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showCategoryAlert, setShowCategoryAlert] = useState(false);
   const [showTryOn, setShowTryOn] = useState(false);
+
+  // Main photo and "me wearing it" photo, both changeable here.
+  const [mainImage, setMainImage] = useState<string | undefined>(item?.image);
+  const [wornImage, setWornImage] = useState<string | null>(item?.wornImage ?? null);
+  const [feedPhoto, setFeedPhoto] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState<'main' | 'worn' | null>(null);
+
+  // If there's no worn photo yet, show the photo from your own Feed post of this piece.
+  useEffect(() => {
+    if (!item?.id || item?.wornImage) return;
+    let active = true;
+    supabase.auth.getUser().then(async ({ data }) => {
+      const userId = data.user?.id;
+      if (!userId) return;
+      const { data: posts } = await supabase
+        .from('feed_posts')
+        .select('image_urls')
+        .eq('user_id', userId)
+        .eq('closet_item_id', item.id)
+        .order('created_at', { ascending: false })
+        .limit(1);
+      const url = (posts?.[0] as any)?.image_urls?.[0];
+      if (active && url) setFeedPhoto(url);
+    });
+    return () => { active = false; };
+  }, [item?.id, item?.wornImage]);
+
+  const pickPhoto = (onPicked: (uri: string) => void) => {
+    const fromLibrary = async () => {
+      if (Platform.OS !== 'web') {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert('Permission needed', 'Photo library access is required.');
+          return;
+        }
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.9 });
+      if (!result.canceled && result.assets.length > 0) onPicked(result.assets[0].uri);
+    };
+    const fromCamera = async () => {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Camera access is required.');
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({ quality: 0.9 });
+      if (!result.canceled && result.assets.length > 0) onPicked(result.assets[0].uri);
+    };
+    if (Platform.OS === 'web') {
+      void fromLibrary();
+      return;
+    }
+    Alert.alert('Add a photo', undefined, [
+      { text: 'Choose from Library', onPress: () => void fromLibrary() },
+      { text: 'Take a Photo', onPress: () => void fromCamera() },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
+  const savePhoto = async (kind: 'main' | 'worn', uri: string) => {
+    setPhotoBusy(kind);
+    try {
+      const url = await uploadImageToSupabase(uri, kind === 'main' ? 'item' : 'worn');
+      if (!url) throw new Error('The photo could not be uploaded.');
+      const updated = await updateItem(item.id, kind === 'main' ? { image: url } : { wornImage: url });
+      if (!updated) {
+        throw new Error(kind === 'worn'
+          ? 'The photo could not be saved. (Supabase step: run item-worn-photo.sql.)'
+          : 'The photo could not be saved.');
+      }
+      if (kind === 'main') setMainImage(url);
+      else setWornImage(url);
+    } catch (error: any) {
+      Alert.alert('Photo not saved', error?.message ?? 'Please try again.');
+    } finally {
+      setPhotoBusy(null);
+    }
+  };
+
+  const removeWornPhoto = () => {
+    Alert.alert('Remove this photo?', 'The piece stays in your closet.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          const updated = await updateItem(item.id, { wornImage: null });
+          if (updated) setWornImage(null);
+          else Alert.alert('Could not remove the photo', 'Please try again.');
+        },
+      },
+    ]);
+  };
+  const shownWorn = wornImage ?? feedPhoto;
 
   // Editable fields
   const [name, setName] = useState(item?.name || '');
@@ -353,11 +450,36 @@ export default function ItemDetailScreen() {
 
         {/* Item Image */}
         <View style={styles.imageContainer}>
-          <Image source={{ uri: item.image }} style={styles.image} resizeMode="contain" />
-          <TouchableOpacity style={styles.changePhotoOverlay}>
-            <Ionicons name="camera" size={18} color={Colors.white} />
-            <Text style={styles.changePhotoText}>Change Photo</Text>
+          <Image source={{ uri: mainImage }} style={styles.image} resizeMode="contain" />
+          <TouchableOpacity style={styles.changePhotoOverlay} onPress={() => pickPhoto((uri) => void savePhoto('main', uri))} disabled={!!photoBusy}>
+            {photoBusy === 'main' ? <ActivityIndicator color={Colors.white} size="small" /> : <Ionicons name="camera" size={18} color={Colors.white} />}
+            <Text style={styles.changePhotoText}>{photoBusy === 'main' ? 'Saving...' : 'Change Photo'}</Text>
           </TouchableOpacity>
+        </View>
+
+        {/* Me wearing it */}
+        <View style={styles.wornCard}>
+          <View style={styles.wornHeader}>
+            <Ionicons name="person-outline" size={16} color={Colors.textPrimary} />
+            <Text style={styles.wornTitle}>Me wearing it</Text>
+            {!wornImage && !!feedPhoto && <Text style={styles.wornHint}>from your Feed</Text>}
+          </View>
+          {shownWorn ? (
+            <Image source={{ uri: shownWorn }} style={styles.wornImage} resizeMode="contain" />
+          ) : null}
+          <View style={styles.wornActions}>
+            <TouchableOpacity style={styles.wornButton} onPress={() => pickPhoto((uri) => void savePhoto('worn', uri))} disabled={!!photoBusy}>
+              {photoBusy === 'worn'
+                ? <ActivityIndicator color={Colors.primary} size="small" />
+                : <Ionicons name={shownWorn ? 'camera-outline' : 'add-circle-outline'} size={18} color={Colors.primary} />}
+              <Text style={styles.wornButtonText}>{photoBusy === 'worn' ? 'Saving...' : shownWorn ? 'Change photo' : 'Add a photo of me wearing it'}</Text>
+            </TouchableOpacity>
+            {!!wornImage && (
+              <TouchableOpacity style={styles.wornRemove} onPress={removeWornPhoto} accessibilityLabel="Remove photo">
+                <Ionicons name="trash-outline" size={18} color={Colors.primaryDark} />
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
         {!!item.image && !!tryOnCategory(item.category) && (
@@ -804,7 +926,7 @@ export default function ItemDetailScreen() {
         <TryOnSheet
           visible={showTryOn}
           onClose={() => setShowTryOn(false)}
-          garmentImage={item.image_url ?? item.image}
+          garmentImage={mainImage ?? item.image_url ?? item.image}
           category={tryOnCategory(item.category)!}
           title={item.name}
         />
@@ -902,6 +1024,32 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   changePhotoText: { color: Colors.white, fontWeight: '600', fontSize: Typography.fontSize.sm },
+  wornCard: {
+    backgroundColor: Colors.white,
+    borderRadius: BorderRadius.xl,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    padding: Spacing.base,
+    marginBottom: Spacing.base,
+  },
+  wornHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing.sm },
+  wornTitle: { fontSize: Typography.fontSize.base, fontWeight: '800', color: Colors.textPrimary },
+  wornHint: { fontSize: Typography.fontSize.xs, color: Colors.textSecondary, fontWeight: '600' },
+  wornImage: { width: '100%', height: 360, borderRadius: BorderRadius.md, backgroundColor: '#FFFDF9', marginBottom: Spacing.sm },
+  wornActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  wornButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+  },
+  wornButtonText: { color: Colors.primary, fontWeight: '800', fontSize: Typography.fontSize.sm },
+  wornRemove: { padding: Spacing.sm },
   tryOnButton: {
     minHeight: 50,
     flexDirection: 'row',

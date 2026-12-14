@@ -113,7 +113,7 @@ function StepPickPhoto({
   onNext,
   onCancel,
 }: {
-  onNext: (uri: string) => void;
+  onNext: (uri: string, wornUri: string | null) => void;
   onCancel: () => void;
 }) {
   const [selectedUri, setSelectedUri] = useState<string | null>(null);
@@ -185,7 +185,7 @@ function StepPickPhoto({
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Add a photo</Text>
         <TouchableOpacity
-          onPress={() => selectedUri && !cleaning && onNext(selectedUri)}
+          onPress={() => selectedUri && !cleaning && onNext(selectedUri, isCleaned ? originalUri : null)}
           disabled={!selectedUri || cleaning}
         >
           <Text style={[styles.nextText, (!selectedUri || cleaning) && styles.nextTextDisabled]}>Next</Text>
@@ -725,11 +725,14 @@ export default function AddItemScreen() {
   const { addItem } = useCloset();
   const [step, setStep] = useState<1 | 2>(1);
   const [imageUri, setImageUri] = useState<string | null>(null);
+  // When the background is cleaned up, the original photo (often you wearing it) is kept too.
+  const [wornUri, setWornUri] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const handleNext = (uri: string) => {
+  const handleNext = (uri: string, originalUri: string | null) => {
     setImageUri(uri);
+    setWornUri(originalUri);
     setStep(2);
   };
 
@@ -741,6 +744,7 @@ export default function AddItemScreen() {
       if (!imageUrl) {
         throw new Error('The photo could not be uploaded. The item was not saved.');
       }
+      const wornImage = wornUri ? await uploadImageToSupabase(wornUri) : null;
       // Save item to database via context
       const savedItem = await addItem({
         name: itemData.name,
@@ -752,6 +756,7 @@ export default function AddItemScreen() {
         price: itemData.price ? parseFloat(itemData.price) : undefined,
         image: imageUrl,
         image_url: imageUrl,
+        wornImage,
         tags: itemData.tags,
         isFavorite: false,
       });
@@ -762,6 +767,7 @@ export default function AddItemScreen() {
       setTimeout(() => {
         setSaved(false);
         setImageUri(null);
+        setWornUri(null);
         setStep(1);
       }, 1200);
     } catch (err) {
