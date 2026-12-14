@@ -7,7 +7,7 @@ import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 
 const ICON_SIZE: Record<PackageSize, number> = { small: 18, medium: 23, large: 28 };
 
-/** Vinted-style Small / Medium / Large choice. The buyer pays the shown price; ModTok sends the label. */
+/** Small / Medium / Large choice. The buyer pays the shown price; ModTok sends the label. */
 export default function PackageSizePicker({ value, onChange, compact = false }: {
   value: PackageSize;
   onChange: (size: PackageSize) => void;
