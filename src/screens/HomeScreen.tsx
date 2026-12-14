@@ -8,6 +8,7 @@ import {
   Image,
   StyleSheet,
   ImageStyle,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -50,7 +51,18 @@ const iconFor = (category: string) => CATEGORY_ICONS[category.toLowerCase()] ?? 
 export default function HomeScreen() {
   const navigation = useNavigation<any>();
   const { items } = useCloset();
-  const { visibleCategories, categoriesWithItems, isHidden } = useCategories();
+  const { visibleCategories, categoriesWithItems, isHidden, setHidden } = useCategories();
+
+  const removeFromList = (category: string) => {
+    Alert.alert(
+      `Remove ${category}?`,
+      'It disappears from your Sort tab. Your pieces stay in your closet, and you can bring it back with Edit categories.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => setHidden(category, true) },
+      ],
+    );
+  };
   const [editing, setEditing] = useState(false);
 
   const hasItems = (category: string) => categoriesWithItems.some((c) => c.toLowerCase() === category.toLowerCase());
@@ -69,7 +81,9 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <View style={styles.headerSpacer} />
+        <TouchableOpacity style={styles.notificationButton} onPress={() => setEditing(true)} activeOpacity={0.8} accessibilityLabel="Edit categories">
+          <Ionicons name="create-outline" size={20} color={Colors.black} />
+        </TouchableOpacity>
         <ModTokLogo size="small" />
         <TouchableOpacity style={styles.notificationButton} activeOpacity={0.8}>
           <Ionicons name="notifications-outline" size={22} color={Colors.black} />
@@ -111,6 +125,16 @@ export default function HomeScreen() {
                     <Ionicons name={iconFor(category)} size={54} color={Colors.primary} />
                   </View>
                 )}
+                {category !== 'All' && (
+                  <TouchableOpacity
+                    style={styles.removeBadge}
+                    onPress={() => removeFromList(category)}
+                    hitSlop={10}
+                    accessibilityLabel={`Remove ${category}`}
+                  >
+                    <Ionicons name="close" size={18} color={Colors.textPrimary} />
+                  </TouchableOpacity>
+                )}
               </View>
 
               <View style={styles.cardFooter}>
@@ -127,6 +151,11 @@ export default function HomeScreen() {
             </TouchableOpacity>
           );
         })}
+
+        <TouchableOpacity style={styles.addCard} onPress={() => setEditing(true)} activeOpacity={0.86}>
+          <Ionicons name="add-circle-outline" size={26} color={Colors.primary} />
+          <Text style={styles.addCardText}>Add or remove categories</Text>
+        </TouchableOpacity>
 
         <View style={{ height: 108 }} />
       </ScrollView>
@@ -189,6 +218,37 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: Typography.fontSize.sm,
     lineHeight: 19,
+  },
+  removeBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.lg,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: Colors.primary,
+    backgroundColor: Colors.white,
+    marginBottom: Spacing.md,
+  },
+  addCardText: {
+    fontSize: Typography.fontSize.md,
+    fontWeight: '800',
+    color: Colors.primary,
   },
   editButton: {
     marginTop: Spacing.md,
