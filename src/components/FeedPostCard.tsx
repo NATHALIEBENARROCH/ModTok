@@ -19,6 +19,7 @@ import { FeedPost, avatarFor, personName, timeAgo, useSocial } from '../context/
 import { useMarketplace } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
 import OutfitMosaic from './OutfitMosaic';
+import FollowButton from './FollowButton';
 import { formatUsd } from '../types/marketplace';
 
 const MAX_APP_WIDTH = 430;
@@ -41,6 +42,13 @@ export default function FeedPostCard({ post, onChange }: Props) {
   const [heartVisible, setHeartVisible] = useState(false);
   const lastTap = useRef(0);
   const own = current.user_id === myUserId;
+  // Like Instagram: a Follow button next to people you don't follow yet. It stays after you tap
+  // it (showing "Following") so the post doesn't jump.
+  const [offerFollow, setOfferFollow] = useState(false);
+  React.useEffect(() => {
+    if (myUserId && !own && !isFollowing(current.user_id)) setOfferFollow(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myUserId, own, current.user_id]);
 
   React.useEffect(() => setCurrent(post), [post]);
 
@@ -175,6 +183,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
             <Text style={styles.meta}>{timeAgo(current.created_at)}</Text>
           </View>
         </TouchableOpacity>
+        {offerFollow && !own && <FollowButton userId={current.user_id} compact style={styles.followButton} />}
         <TouchableOpacity style={styles.iconButton} onPress={showOptions} accessibilityLabel="Post options">
           <Ionicons name="ellipsis-horizontal" size={20} color={Colors.textPrimary} />
         </TouchableOpacity>
@@ -271,6 +280,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
+  followButton: { minWidth: 84, minHeight: 30, marginRight: Spacing.xs },
   card: { backgroundColor: Colors.white, borderBottomWidth: 1, borderBottomColor: Colors.cardBorder, paddingBottom: Spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },

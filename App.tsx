@@ -14,6 +14,7 @@ import { MarketplaceProvider } from "./src/context/MarketplaceContext";
 import { AccountProvider } from "./src/context/AccountContext";
 import { SocialProvider } from "./src/context/SocialContext";
 import { PortalProvider } from "./src/context/PortalContext";
+import { CategoryProvider } from "./src/context/CategoryContext";
 import { Colors } from "./src/theme";
 import ModTokLogo from "./src/components/ModTokLogo";
 import { supabase } from "./src/lib/supabase";
@@ -124,8 +125,10 @@ export default function App() {
           <OutfitProvider>
             <MarketplaceProvider>
               <SocialProvider>
-                <StatusBar style="dark" backgroundColor={Colors.background} />
-                <AppContent />
+                <CategoryProvider>
+                  <StatusBar style="dark" backgroundColor={Colors.background} />
+                  <AppContent />
+                </CategoryProvider>
               </SocialProvider>
             </MarketplaceProvider>
           </OutfitProvider>

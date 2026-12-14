@@ -19,6 +19,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { ShareStory, useOutfit } from '../context/OutfitContext';
+import FollowButton from '../components/FollowButton';
 import { useCloset } from '../context/ClosetContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { formatUsd } from '../types/marketplace';
@@ -57,10 +58,11 @@ export default function ShareScreen({ route }: { route?: any }) {
   const [suggestions, setSuggestions] = useState<PersonSummary[]>([]);
   const [storyPeople, setStoryPeople] = useState<Record<string, { display_name: string | null; username: string | null }>>({});
 
-  // Refresh the feed each time the tab opens.
+  // Refresh the feed and stories each time the tab opens.
   useFocusEffect(useCallback(() => {
     void refreshFeed();
     void refreshUnread();
+    void loadShareStories();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []));
 
@@ -284,6 +286,14 @@ export default function ShareScreen({ route }: { route?: any }) {
               <Text style={styles.storyLabel} numberOfLines={1}>{storyName(story)}</Text>
             </TouchableOpacity>
           ))}
+
+          {/* Follow more people to see their stories here. */}
+          <TouchableOpacity style={styles.storyItem} onPress={() => navigation.navigate('FindPeople')} activeOpacity={0.82} accessibilityLabel="Find people to follow">
+            <View style={[styles.storyRing, styles.storyRingEmpty]}>
+              <Ionicons name="person-add-outline" size={24} color={Colors.primary} />
+            </View>
+            <Text style={styles.storyLabel} numberOfLines={1}>Find people</Text>
+          </TouchableOpacity>
         </ScrollView>
       </View>
       <View style={styles.feedTabs}>
@@ -475,6 +485,9 @@ export default function ShareScreen({ route }: { route?: any }) {
                   <Text style={styles.viewerName}>{viewerStory ? storyName(viewerStory) : ''}</Text>
                 </TouchableOpacity>
               </View>
+              {viewerStory && viewerStory.user_id !== currentUserId && !followingIds.has(viewerStory.user_id) && (
+                <FollowButton userId={viewerStory.user_id} compact style={styles.viewerFollow} />
+              )}
               {viewerStory && viewerStory.user_id !== currentUserId ? (
                 <TouchableOpacity style={styles.viewerOptionsButton} onPress={() => showStoryOptions(viewerStory)}>
                   <Ionicons name="ellipsis-horizontal" size={22} color={Colors.white} />
@@ -531,6 +544,7 @@ const styles = StyleSheet.create({
   feedTabText: { color: Colors.textSecondary, fontSize: Typography.fontSize.base, fontWeight: '600' },
   feedTabTextActive: { color: Colors.textPrimary, fontWeight: '800' },
   storySection: { borderBottomWidth: 1, borderBottomColor: Colors.cardBorder, backgroundColor: Colors.background },
+  viewerFollow: { minWidth: 84, minHeight: 30, marginRight: Spacing.xs },
   storyRow: { paddingHorizontal: Spacing.base, paddingBottom: Spacing.md, gap: Spacing.md },
   ownStoryWrap: { width: 66, alignItems: 'center' },
   storyItem: { alignItems: 'center', width: 66 },
@@ -593,7 +607,7 @@ const styles = StyleSheet.create({
   viewerRoot: { flex: 1, backgroundColor: Colors.black },
   viewerSafeArea: { flex: 1 },
   viewerTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.base, paddingTop: Spacing.sm },
-  viewerIdentity: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  viewerIdentity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   viewerMiniRing: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: Colors.primary, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   viewerMiniAvatar: { width: '100%', height: '100%' },
   viewerName: { color: Colors.white, fontSize: Typography.fontSize.sm, fontWeight: '800' },

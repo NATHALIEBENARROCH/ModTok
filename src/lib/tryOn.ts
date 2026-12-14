@@ -15,6 +15,7 @@ const CATEGORY_MAP: Record<string, TryOnCategory> = {
   sweaters: 'tops',
   tops: 'tops',
   blouses: 'tops',
+  shirts: 'tops',
   't shirts': 'tops',
   activewear: 'tops',
   pants: 'bottoms',

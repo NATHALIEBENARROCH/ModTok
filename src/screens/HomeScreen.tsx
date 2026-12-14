@@ -1,5 +1,5 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -15,36 +15,55 @@ import ModTokLogo from '../components/ModTokLogo';
 import PortalSwitcher from '../components/PortalSwitcher';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { useCloset } from '../context/ClosetContext';
+import { useCategories } from '../context/CategoryContext';
+import EditCategoriesSheet from '../components/EditCategoriesSheet';
 
-type SortCategory = {
-  category: string;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  all: 'apps-outline',
+  dresses: 'woman-outline',
+  jackets: 'shirt-outline',
+  coats: 'shirt-outline',
+  suits: 'briefcase-outline',
+  sweaters: 'layers-outline',
+  cardigans: 'layers-outline',
+  tops: 'shirt-outline',
+  shirts: 'shirt-outline',
+  blouses: 'shirt-outline',
+  't shirts': 'shirt-outline',
+  pants: 'color-palette-outline',
+  shorts: 'color-palette-outline',
+  skirts: 'sparkles-outline',
+  shoes: 'footsteps-outline',
+  boots: 'walk-outline',
+  sneakers: 'footsteps-outline',
+  bags: 'bag-handle-outline',
+  jewelry: 'diamond-outline',
+  accessories: 'watch-outline',
+  activewear: 'bicycle-outline',
 };
 
-const SORT_CATEGORIES: SortCategory[] = [
-  { category: 'All', label: 'Browse everything', icon: 'apps-outline' },
-  { category: 'Dresses', label: 'Browse your Dresses', icon: 'woman-outline' },
-  { category: 'Jackets', label: 'Browse your Jackets', icon: 'shirt-outline' },
-  { category: 'Sweaters', label: 'Browse your Sweaters', icon: 'layers-outline' },
-  { category: 'Tops', label: 'Browse your Tops', icon: 'shirt-outline' },
-  { category: 'Pants', label: 'Browse your Pants', icon: 'color-palette-outline' },
-  { category: 'Skirts', label: 'Browse your Skirts', icon: 'sparkles-outline' },
-  { category: 'Shoes', label: 'Browse your Shoes', icon: 'footsteps-outline' },
-  { category: 'Boots', label: 'Browse your Boots', icon: 'walk-outline' },
-  { category: 'Sneakers', label: 'Browse your Sneakers', icon: 'footsteps-outline' },
-  { category: 'Bags', label: 'Browse your Bags', icon: 'bag-handle-outline' },
-  { category: 'Jewelry', label: 'Browse your Jewelry', icon: 'diamond-outline' },
-  { category: 'Accessories', label: 'Browse your Accessories', icon: 'watch-outline' },
-];
+// These built-in categories only get a card once they hold a piece, so the Sort tab stays short.
+const SHOW_WHEN_FILLED = ['coats', 'cardigans', 'blouses', 't shirts', 'shorts', 'activewear'];
+
+const iconFor = (category: string) => CATEGORY_ICONS[category.toLowerCase()] ?? 'pricetag-outline';
 
 export default function HomeScreen() {
   const navigation = useNavigation<any>();
   const { items } = useCloset();
+  const { visibleCategories, categoriesWithItems, isHidden } = useCategories();
+  const [editing, setEditing] = useState(false);
+
+  const hasItems = (category: string) => categoriesWithItems.some((c) => c.toLowerCase() === category.toLowerCase());
+  const sortCategories = [
+    'All',
+    ...visibleCategories.filter((c) => !SHOW_WHEN_FILLED.includes(c.toLowerCase()) || hasItems(c)),
+    // Pieces saved under a category that is no longer in the list still get a card.
+    ...categoriesWithItems.filter((c) => !isHidden(c) && !visibleCategories.some((v) => v.toLowerCase() === c.toLowerCase())),
+  ];
 
   function getCategoryItems(category: string) {
     if (category === 'All') return items;
-    return items.filter((item) => item.category.toLowerCase() === category.toLowerCase());
+    return items.filter((item) => (item.category ?? '').toLowerCase() === category.toLowerCase());
   }
 
   return (
@@ -66,18 +85,22 @@ export default function HomeScreen() {
         <View style={styles.titleBlock}>
           <Text style={styles.title}>Sort your wardrobe</Text>
           <Text style={styles.subtitle}>Choose a category to browse, edit, or delete pieces.</Text>
+          <TouchableOpacity style={styles.editButton} onPress={() => setEditing(true)} activeOpacity={0.8} accessibilityRole="button">
+            <Ionicons name="options-outline" size={16} color={Colors.textPrimary} />
+            <Text style={styles.editButtonText}>Edit categories</Text>
+          </TouchableOpacity>
         </View>
 
-        {SORT_CATEGORIES.map((sortCategory) => {
-          const categoryItems = getCategoryItems(sortCategory.category);
+        {sortCategories.map((category) => {
+          const categoryItems = getCategoryItems(category);
           const featuredItem = categoryItems[0];
           const itemCount = categoryItems.length;
 
           return (
             <TouchableOpacity
-              key={sortCategory.category}
+              key={category}
               style={styles.categoryCard}
-              onPress={() => navigation.navigate('ClosetBrowse', { category: sortCategory.category })}
+              onPress={() => navigation.navigate('ClosetBrowse', { category })}
               activeOpacity={0.86}
             >
               <View style={styles.cardArtwork}>
@@ -85,14 +108,14 @@ export default function HomeScreen() {
                   <Image source={{ uri: featuredItem.image }} style={styles.categoryImage} resizeMode="contain" />
                 ) : (
                   <View style={styles.emptyArtwork}>
-                    <Ionicons name={sortCategory.icon} size={54} color={Colors.primary} />
+                    <Ionicons name={iconFor(category)} size={54} color={Colors.primary} />
                   </View>
                 )}
               </View>
 
               <View style={styles.cardFooter}>
                 <View>
-                  <Text style={styles.categoryLabel}>{sortCategory.label}</Text>
+                  <Text style={styles.categoryLabel}>{category === 'All' ? 'Browse everything' : `Browse your ${category}`}</Text>
                   <Text style={styles.itemCount}>
                     {itemCount === 0 ? 'No pieces yet' : `${itemCount} ${itemCount === 1 ? 'piece' : 'pieces'}`}
                   </Text>
@@ -107,6 +130,7 @@ export default function HomeScreen() {
 
         <View style={{ height: 108 }} />
       </ScrollView>
+      <EditCategoriesSheet visible={editing} onClose={() => setEditing(false)} />
     </SafeAreaView>
   );
 }
@@ -165,6 +189,23 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: Typography.fontSize.sm,
     lineHeight: 19,
+  },
+  editButton: {
+    marginTop: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: Spacing.base,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1.5,
+    borderColor: Colors.textPrimary,
+    backgroundColor: Colors.white,
+  },
+  editButtonText: {
+    fontSize: Typography.fontSize.sm,
+    fontWeight: '800',
+    color: Colors.textPrimary,
   },
   categoryCard: {
     backgroundColor: Colors.white,
