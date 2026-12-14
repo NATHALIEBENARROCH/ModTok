@@ -27,7 +27,7 @@ import { useCloset } from '../context/ClosetContext';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 import { useOutfit } from '../context/OutfitContext';
 import { cleanUpPhoto } from '../lib/cleanPhoto';
-import { CLOTHING_CATEGORIES } from '../data/categories';
+import { pickerCategories, useCategories } from '../context/CategoryContext';
 
 // Upload a local image URI to Supabase Storage and return the public URL
 async function uploadImageToSupabase(localUri: string): Promise<string | null> {
@@ -266,6 +266,8 @@ function StepDetails({
 
   const [caption, setCaption] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const { visibleCategories } = useCategories();
+  const categoryChoices = pickerCategories(visibleCategories, selectedCategories);
   const [selectedStyleTags, setSelectedStyleTags] = useState<string[]>([]);
   const [customTag, setCustomTag] = useState('');
   const [selectedSeason, setSelectedSeason] = useState('');
@@ -470,10 +472,10 @@ function StepDetails({
         {/* Choose Category */}
         <Text style={styles.sectionLabel}>Choose category</Text>
         <View style={styles.listCard}>
-          {CLOTHING_CATEGORIES.map((cat, i) => (
+          {categoryChoices.map((cat, i) => (
             <View
               key={cat}
-              style={[styles.listRow, i < CLOTHING_CATEGORIES.length - 1 && styles.listRowBorder]}
+              style={[styles.listRow, i < categoryChoices.length - 1 && styles.listRowBorder]}
             >
               <Switch
                 value={selectedCategories.includes(cat)}

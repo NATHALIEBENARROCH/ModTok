@@ -17,11 +17,8 @@ import { Ionicons } from "@expo/vector-icons";
 import CategoryPill from "../components/CategoryPill";
 import { Colors, Spacing, BorderRadius, Typography } from "../theme";
 import { useCloset } from "../context/ClosetContext";
+import { pickerCategories, useCategories } from "../context/CategoryContext";
 
-const CATEGORIES = [
-  'All', 'Coats', 'Jackets', 'Cardigans', 'Sweaters', 'Tops', 'Blouses',
-  'T shirts', 'Dresses', 'Pants', 'Skirts', 'Shorts', 'Shoes', 'Boots', 'Sneakers', 'Bags', 'Jewelry', 'Accessories', 'Activewear',
-];
 
 export default function ClosetBrowseScreen() {
   const navigation = useNavigation<any>();
@@ -31,6 +28,12 @@ export default function ClosetBrowseScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const { items, removeItem, searchItems, loading } = useCloset();
+  const { visibleCategories, categoriesWithItems, isHidden } = useCategories();
+  // Your categories, plus any that still hold pieces, plus the one you opened.
+  const CATEGORIES = ['All', ...pickerCategories(
+    visibleCategories,
+    [...categoriesWithItems.filter((c) => !isHidden(c)), initialCategory === 'All' ? '' : initialCategory],
+  )];
   const { width } = useWindowDimensions();
 
   // Delete confirmation modal state

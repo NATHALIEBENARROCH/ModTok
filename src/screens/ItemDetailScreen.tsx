@@ -25,11 +25,8 @@ import { supabase } from '../lib/supabase';
 import { Occasion, useOutfit } from '../context/OutfitContext';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
+import { pickerCategories, useCategories } from '../context/CategoryContext';
 
-const CLOTHING_CATEGORIES = [
-  'Coats', 'Jackets', 'Cardigans', 'Sweaters', 'Tops', 'Blouses',
-  'T shirts', 'Dresses', 'Pants', 'Skirts', 'Shorts', 'Shoes', 'Boots', 'Sneakers', 'Bags', 'Jewelry', 'Accessories', 'Activewear',
-];
 
 const DEFAULT_STYLE_TAGS = [
   'Casual', 'Chic', 'Career', 'Sexy', 'Chill', 'Boho', 'Sporty',
@@ -92,6 +89,8 @@ export default function ItemDetailScreen() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     item?.category ? [item.category] : []
   );
+  const { visibleCategories } = useCategories();
+  const categoryChoices = pickerCategories(visibleCategories, selectedCategories);
 
   // Style tags — preset + custom
   const [selectedStyleTags, setSelectedStyleTags] = useState<string[]>(item?.tags || []);
@@ -421,10 +420,10 @@ export default function ItemDetailScreen() {
         {/* Category */}
         <Text style={styles.sectionLabel}>Category</Text>
         <View style={styles.listCard}>
-          {CLOTHING_CATEGORIES.map((cat, i) => (
+          {categoryChoices.map((cat, i) => (
             <View
               key={cat}
-              style={[styles.listRow, i < CLOTHING_CATEGORIES.length - 1 && styles.listRowBorder]}
+              style={[styles.listRow, i < categoryChoices.length - 1 && styles.listRowBorder]}
             >
               <Switch
                 value={selectedCategories.includes(cat)}
