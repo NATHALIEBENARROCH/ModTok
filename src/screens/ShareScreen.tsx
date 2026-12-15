@@ -20,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { ShareStory, useOutfit } from '../context/OutfitContext';
 import FollowButton from '../components/FollowButton';
+import OutfitMosaic, { markLook } from '../components/OutfitMosaic';
 import { useCloset } from '../context/ClosetContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { formatUsd } from '../types/marketplace';
@@ -53,8 +54,10 @@ export default function ShareScreen({ route }: { route?: any }) {
   const [sharing, setSharing] = useState(false);
   const {
     feed, feedLoading, feedRefreshing, followingIds, setupMissing, feedMode, setFeedMode,
-    refreshFeed, loadMoreFeed, searchPeople, unreadCount, refreshUnread,
+    refreshFeed, loadMoreFeed, searchPeople, unreadCount, refreshUnread, createPost,
   } = useSocial();
+  // A story disappears after 24 hours; also posting it keeps it on your profile and in the Feed.
+  const [alsoPost, setAlsoPost] = useState(true);
   const [suggestions, setSuggestions] = useState<PersonSummary[]>([]);
   const [storyPeople, setStoryPeople] = useState<Record<string, { display_name: string | null; username: string | null }>>({});
 
@@ -131,8 +134,8 @@ export default function ShareScreen({ route }: { route?: any }) {
     setCaption('');
   };
 
-  const openCreator = () => {
-    setSelectedOutfitId(outfits[0]?.id ?? null);
+  const openCreator = (outfitId?: string) => {
+    setSelectedOutfitId(outfitId ?? outfits[0]?.id ?? null);
     setTaggedItemId(null);
     setCaption('');
     setCreatorVisible(true);
@@ -191,8 +194,8 @@ export default function ShareScreen({ route }: { route?: any }) {
 
   useEffect(() => {
     if (route?.params?.openStoryCreator) {
-      openCreator();
-      navigation.setParams({ openStoryCreator: undefined });
+      openCreator(route?.params?.storyOutfitId);
+      navigation.setParams({ openStoryCreator: undefined, storyOutfitId: undefined });
     }
   }, [route?.params?.openStoryCreator]);
 
@@ -201,11 +204,13 @@ export default function ShareScreen({ route }: { route?: any }) {
       Alert.alert('Choose a saved outfit', 'Save an outfit in Style first, then come back to share it as a story.');
       return;
     }
+    // You wearing it first (if there's a photo), then every piece of the outfit.
+    const pieceUrls = selectedOutfitItems
+      .map((item) => item?.image_url ?? item?.image)
+      .filter((url): url is string => Boolean(url));
     const imageUrls = selectedOutfit.look_image_url
-      ? [selectedOutfit.look_image_url]
-      : selectedOutfitItems
-          .map((item) => item?.image_url ?? item?.image)
-          .filter((url): url is string => Boolean(url));
+      ? [markLook(selectedOutfit.look_image_url), ...pieceUrls]
+      : pieceUrls;
     if (imageUrls.length === 0) {
       Alert.alert('No outfit photos', 'This outfit needs at least one wardrobe photo before it can become a story.');
       return;
@@ -225,6 +230,20 @@ export default function ShareScreen({ route }: { route?: any }) {
       if (!created) {
         Alert.alert('Could not share story', 'Please sign in and try again.');
         return;
+      }
+      if (alsoPost) {
+        try {
+          await createPost({
+            kind: 'outfit',
+            caption: caption.trim(),
+            image_urls: imageUrls.slice(0, 10),
+            outfit_id: selectedOutfit.id,
+            tagged_listing_id: taggedItem?.id ?? null,
+          });
+          void refreshFeed();
+        } catch (postError: any) {
+          Alert.alert('Story shared', `But it could not be posted to your Feed: ${postError?.message ?? 'please try again.'}`);
+        }
       }
       resetCreator();
       setViewerStory(created);
@@ -269,7 +288,7 @@ export default function ShareScreen({ route }: { route?: any }) {
               </View>
               <Text style={styles.storyLabel}>Your Story</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.addStoryBadge} onPress={openCreator} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.addStoryBadge} onPress={() => openCreator()} activeOpacity={0.8}>
               <Ionicons name="add" size={16} color={Colors.white} />
             </TouchableOpacity>
           </View>
@@ -412,10 +431,12 @@ export default function ShareScreen({ route }: { route?: any }) {
                 outfits.map((outfit) => {
                   const active = selectedOutfitId === outfit.id;
                   const outfitItems = outfit.item_ids.map((id) => items.find((item) => item.id === id)).filter(Boolean);
-                  const cover = outfit.look_image_url ?? outfitItems[0]?.image_url ?? outfitItems[0]?.image;
+                  // Show the whole outfit (your look photo + every piece), not just one piece.
+                  const pieceUrls = outfitItems.map((item) => item?.image_url ?? item?.image).filter((u): u is string => !!u);
+                  const coverUrls = outfit.look_image_url ? [markLook(outfit.look_image_url), ...pieceUrls] : pieceUrls;
                   return (
                     <TouchableOpacity key={outfit.id} style={[styles.outfitChoice, active && styles.outfitChoiceActive]} onPress={() => setSelectedOutfitId(outfit.id)}>
-                      {cover ? <Image source={{ uri: cover }} style={styles.outfitChoiceImage} resizeMode="contain" /> : <View style={styles.outfitChoiceFallback}><Ionicons name="shirt-outline" size={24} color={Colors.primary} /></View>}
+                      {coverUrls.length > 0 ? <View style={styles.outfitChoiceImage}><OutfitMosaic urls={coverUrls} compact /></View> : <View style={styles.outfitChoiceFallback}><Ionicons name="shirt-outline" size={24} color={Colors.primary} /></View>}
                       <View style={styles.outfitChoiceCopy}>
                         <Text style={styles.outfitChoiceName}>{outfit.name}</Text>
                         <Text style={styles.outfitChoiceMeta}>{outfitItems.length} item{outfitItems.length === 1 ? '' : 's'}</Text>
@@ -452,6 +473,10 @@ export default function ShareScreen({ route }: { route?: any }) {
               {listedItems.length === 0 && <Text style={styles.helperText}>You have no listed items yet. Stories can still be shared without a shop tag.</Text>}
               <View style={{ height: Spacing.md }} />
             </ScrollView>
+            <TouchableOpacity style={styles.alsoPostRow} onPress={() => setAlsoPost((v) => !v)} activeOpacity={0.8}>
+              <Ionicons name={alsoPost ? 'checkbox' : 'square-outline'} size={22} color={Colors.primary} />
+              <Text style={styles.alsoPostText}>Also post it to my Feed and profile (stories disappear after 24 hours)</Text>
+            </TouchableOpacity>
             <View style={styles.creatorFooter}>
               <TouchableOpacity style={styles.cancelButton} onPress={resetCreator} disabled={sharing}>
                 <Text style={styles.cancelButtonText}>Cancel</Text>
@@ -496,7 +521,11 @@ export default function ShareScreen({ route }: { route?: any }) {
             </View>
             <View style={styles.viewerContent}>
               <View style={styles.viewerGrid}>
-                {viewerStory?.image_urls.slice(0, 4).map((url, index) => <Image key={`${viewerStory.id}-${index}`} source={{ uri: url }} style={styles.viewerImage} resizeMode="contain" />)}
+                {viewerStory && viewerStory.image_urls.length === 1 ? (
+                  <Image source={{ uri: viewerStory.image_urls[0] }} style={styles.viewerSingle} resizeMode="contain" />
+                ) : viewerStory ? (
+                  <OutfitMosaic urls={viewerStory.image_urls} />
+                ) : null}
               </View>
               {!!viewerStory?.caption && <Text style={styles.viewerCaption}>{viewerStory.caption}</Text>}
               {!!viewerStory?.tagged_item_name && (
@@ -545,6 +574,8 @@ const styles = StyleSheet.create({
   feedTabTextActive: { color: Colors.textPrimary, fontWeight: '800' },
   storySection: { borderBottomWidth: 1, borderBottomColor: Colors.cardBorder, backgroundColor: Colors.background },
   viewerFollow: { minWidth: 84, minHeight: 30, marginRight: Spacing.xs },
+  alsoPostRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.base, paddingVertical: Spacing.sm },
+  alsoPostText: { flex: 1, fontSize: Typography.fontSize.sm, fontWeight: '700', color: Colors.textPrimary },
   storyRow: { paddingHorizontal: Spacing.base, paddingBottom: Spacing.md, gap: Spacing.md },
   ownStoryWrap: { width: 66, alignItems: 'center' },
   storyItem: { alignItems: 'center', width: 66 },
@@ -587,7 +618,7 @@ const styles = StyleSheet.create({
   noOutfitsText: { color: Colors.textSecondary, fontSize: Typography.fontSize.sm, textAlign: 'center' },
   outfitChoice: { minHeight: 74, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.cardBorder, borderRadius: BorderRadius.md, padding: Spacing.sm, marginBottom: Spacing.sm },
   outfitChoiceActive: { borderWidth: 1.5, borderColor: Colors.primary, backgroundColor: '#FFF6F4' },
-  outfitChoiceImage: { width: 52, height: 58, borderRadius: BorderRadius.sm, backgroundColor: '#FFFDF9' },
+  outfitChoiceImage: { width: 110, height: 130, borderRadius: BorderRadius.sm, overflow: 'hidden', backgroundColor: '#FFFDF9' },
   outfitChoiceFallback: { width: 52, height: 58, borderRadius: BorderRadius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F9E5E1' },
   outfitChoiceCopy: { flex: 1 },
   outfitChoiceName: { color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '800' },
@@ -616,7 +647,8 @@ const styles = StyleSheet.create({
   viewerCloseButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs, backgroundColor: Colors.primary, borderRadius: BorderRadius.pill },
   viewerCloseButtonText: { color: Colors.white, fontSize: Typography.fontSize.base, fontWeight: '800' },
   viewerContent: { flex: 1, justifyContent: 'center', padding: Spacing.base },
-  viewerGrid: { minHeight: 310, flexDirection: 'row', flexWrap: 'wrap', borderRadius: BorderRadius.lg, overflow: 'hidden', backgroundColor: '#1D1D1D' },
+  viewerGrid: { width: '100%', aspectRatio: 0.75, borderRadius: BorderRadius.lg, overflow: 'hidden', backgroundColor: '#1D1D1D' },
+  viewerSingle: { width: '100%', height: '100%' },
   viewerImage: { width: '50%', height: 170, backgroundColor: '#F5F0EB' },
   viewerCaption: { marginTop: Spacing.base, color: Colors.white, fontSize: Typography.fontSize.base, lineHeight: 22, fontWeight: '600' },
   storyTag: { alignSelf: 'flex-start', marginTop: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, backgroundColor: Colors.white, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.pill },

@@ -4,6 +4,12 @@ import { Colors } from '../theme';
 
 const GAP = 3;
 
+// A post or story made from an outfit with a "wearing this look" photo stores that photo first,
+// marked with #look, followed by the photos of every piece.
+const LOOK_MARK = '#look';
+export const markLook = (url: string) => (url.endsWith(LOOK_MARK) ? url : `${url}${LOOK_MARK}`);
+export const isLook = (url?: string | null) => !!url && url.endsWith(LOOK_MARK);
+
 type Props = {
   urls: string[];
   /** Fills its parent unless a size is given. */
@@ -26,7 +32,22 @@ export default function OutfitMosaic({ urls, style, compact }: Props) {
   );
 
   let body: React.ReactNode;
-  if (urls.length <= 2) {
+  if (isLook(urls[0]) && urls.length > 1) {
+    // You wearing the look, big on the left; the pieces stacked on the right.
+    const pieces = urls.slice(1);
+    const shown = pieces.slice(0, 4);
+    const extra = pieces.length - shown.length;
+    body = (
+      <View style={styles.row}>
+        <View style={[styles.tile, { flex: 1.7 }]}>
+          <Image source={{ uri: urls[0] }} style={styles.image} resizeMode="cover" />
+        </View>
+        <View style={styles.column}>
+          {shown.map((u, i) => tile(u, `p${i}`, i === shown.length - 1 ? extra : 0))}
+        </View>
+      </View>
+    );
+  } else if (urls.length <= 2) {
     body = <View style={styles.row}>{urls.map((u, i) => tile(u, `m${i}`))}</View>;
   } else if (urls.length === 3) {
     body = (

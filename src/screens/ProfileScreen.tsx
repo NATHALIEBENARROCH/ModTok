@@ -12,6 +12,7 @@ import {
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows } from '../theme';
 import OutfitMosaic from '../components/OutfitMosaic';
+import { SafeAreaView as SafeAreaContextView } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
 import { ShareStory, useOutfit } from '../context/OutfitContext';
@@ -283,7 +284,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
 
       <Modal visible={Boolean(viewerStory)} animationType="fade" onRequestClose={() => setViewerStory(null)}>
         <View style={styles.storyViewerRoot}>
-          <SafeAreaView style={styles.storyViewerSafeArea}>
+          <SafeAreaContextView style={styles.storyViewerSafeArea} edges={['top', 'bottom']}>
             <View style={styles.storyViewerIdentity}>
               <View style={styles.storyMiniRing}>
                 <Image source={{ uri: avatarUri }} style={styles.storyMiniAvatar} />
@@ -292,9 +293,11 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
             </View>
             <View style={styles.storyViewerContent}>
               <View style={styles.storyGrid}>
-                {viewerStory?.image_urls.slice(0, 4).map((url, index) => (
-                  <Image key={`${viewerStory.id}-${index}`} source={{ uri: url }} style={styles.storyImage} resizeMode="contain" />
-                ))}
+                {viewerStory && viewerStory.image_urls.length === 1 ? (
+                  <Image source={{ uri: viewerStory.image_urls[0] }} style={styles.storyImage} resizeMode="contain" />
+                ) : viewerStory ? (
+                  <OutfitMosaic urls={viewerStory.image_urls} />
+                ) : null}
               </View>
               {!!viewerStory?.caption && <Text style={styles.storyCaption}>{viewerStory.caption}</Text>}
               {!!viewerStory?.tagged_item_name && (
@@ -320,7 +323,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
                 <Text style={styles.closeStoryText}>Close</Text>
               </TouchableOpacity>
             </View>
-          </SafeAreaView>
+          </SafeAreaContextView>
         </View>
       </Modal>
     </SafeAreaView>
@@ -405,8 +408,8 @@ const styles = StyleSheet.create({
   storyMiniAvatar: { width: '100%', height: '100%' },
   storyViewerName: { color: Colors.white, fontSize: Typography.fontSize.sm, fontWeight: '800' },
   storyViewerContent: { flex: 1, justifyContent: 'center', padding: Spacing.base },
-  storyGrid: { minHeight: 310, flexDirection: 'row', flexWrap: 'wrap', borderRadius: BorderRadius.lg, overflow: 'hidden', backgroundColor: '#1D1D1D' },
-  storyImage: { width: '50%', height: 170, backgroundColor: '#F5F0EB' },
+  storyGrid: { width: '100%', aspectRatio: 0.75, borderRadius: BorderRadius.lg, overflow: 'hidden', backgroundColor: '#1D1D1D' },
+  storyImage: { width: '100%', height: '100%' },
   storyCaption: { marginTop: Spacing.base, color: Colors.white, fontSize: Typography.fontSize.base, lineHeight: 22, fontWeight: '600' },
   storyTag: { alignSelf: 'flex-start', marginTop: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, backgroundColor: Colors.white, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.pill },
   storyTagText: { color: Colors.textPrimary, fontSize: Typography.fontSize.sm, fontWeight: '800' },
