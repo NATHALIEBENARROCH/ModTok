@@ -169,6 +169,7 @@ export default function OutfitDetailScreen() {
     return groups;
   }, [items]);
   const categories = useMemo(() => Object.keys(itemsByCategory), [itemsByCategory]);
+  const { myUserId } = useSocial();
 
   if (!outfit) {
     return (
@@ -191,7 +192,6 @@ export default function OutfitDetailScreen() {
 
   const selectedOccasion = occasions.find((occasion) => occasion.id === outfit.occasion_id);
 
-  const { myUserId } = useSocial();
   const shareThis = () => {
     if (!outfit) return;
     shareOutfitMenu(navigation, outfit, (outfit as any).look_image_url ?? tryOnImages[0], myUserId);
