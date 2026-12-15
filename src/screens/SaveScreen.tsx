@@ -10,12 +10,16 @@ import {
   TextInput,
   Alert,
   Image,
+  Share,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { Colors, Spacing, BorderRadius, Typography } from "../theme";
 import { useOutfit, Outfit, Occasion } from "../context/OutfitContext";
 import { useCloset } from "../context/ClosetContext";
+import OutfitMosaic from "../components/OutfitMosaic";
+import { useSocial } from "../context/SocialContext";
+import { profileLink } from "../lib/proClients";
 
 // ─── Outfit Card ─────────────────────────────────────────────────────────────
 function OutfitCard({
@@ -31,26 +35,46 @@ function OutfitCard({
 }) {
   const photos = outfit.item_ids
     .map((itemId) => itemImages[itemId])
-    .filter((photo): photo is string => Boolean(photo))
-    .slice(0, 3);
+    .filter((photo): photo is string => Boolean(photo));
+  // If the look photo can't load, show the pieces instead of a blank card.
+  const [lookFailed, setLookFailed] = useState(false);
+  const navigation = useNavigation<any>();
+  const { myUserId } = useSocial();
+
+  const share = () => {
+    Alert.alert(`Share “${outfit.name}”`, undefined, [
+      {
+        text: 'Post to my Feed',
+        onPress: () => navigation.navigate('NewPost', { kind: 'outfit', outfitId: outfit.id }),
+      },
+      {
+        text: 'Send to a friend',
+        onPress: () => {
+          const picture = outfit.look_image_url ?? photos[0];
+          const link = myUserId ? `\n${profileLink(myUserId)}` : '';
+          void Share.share({
+            message: `My look “${outfit.name}” on ModTok${link}`,
+            ...(picture ? { url: picture } : {}),
+          });
+        },
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
 
   return (
     <View style={styles.outfitCard}>
       <TouchableOpacity onPress={onOpen} activeOpacity={0.82}>
         <View style={styles.outfitPreview}>
-          {outfit.look_image_url ? (
-            <Image source={{ uri: outfit.look_image_url }} style={styles.outfitLookPhoto} resizeMode="contain" />
+          {outfit.look_image_url && !lookFailed ? (
+            <Image
+              source={{ uri: outfit.look_image_url }}
+              style={styles.outfitLookPhoto}
+              resizeMode="contain"
+              onError={() => setLookFailed(true)}
+            />
           ) : photos.length > 0 ? (
-            <View style={styles.outfitCollage}>
-              {photos.map((photo, index) => (
-                <Image
-                  key={`${outfit.id}-${index}`}
-                  source={{ uri: photo }}
-                  style={[styles.outfitCollageImage, photos.length === 1 && styles.outfitCollageImageSingle]}
-                  resizeMode="contain"
-                />
-              ))}
-            </View>
+            <OutfitMosaic urls={photos} />
           ) : (
             <Ionicons name="image-outline" size={48} color={Colors.lightGray} />
           )}
@@ -63,6 +87,10 @@ function OutfitCard({
             {outfit.from_stylist ? 'From your stylist · ' : 'Tap to view or edit · '}{outfit.item_ids.length} items
           </Text>
         </View>
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.shareOutfitBtn} onPress={share} accessibilityLabel="Share outfit">
+        <Ionicons name="share-outline" size={15} color={Colors.white} />
+        <Text style={styles.shareOutfitText}>Share</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.deleteOutfitBtn}
@@ -595,6 +623,20 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: Spacing.base,
   },
+  shareOutfitBtn: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: Colors.primary,
+    borderRadius: BorderRadius.pill,
+    paddingHorizontal: 12,
+    height: 30,
+    zIndex: 20,
+  },
+  shareOutfitText: { color: Colors.white, fontWeight: "800", fontSize: Typography.fontSize.sm },
   deleteOutfitBtn: {
     position: "absolute",
     top: 8,
