@@ -1,5 +1,5 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -191,6 +191,17 @@ export default function ShareScreen({ route }: { route?: any }) {
       { text: 'Cancel', style: 'cancel' },
     ]);
   };
+
+  // Just posted: show the For you feed from the top, where the new post is.
+  const feedListRef = useRef<FlatList<any>>(null);
+  useEffect(() => {
+    if (!route?.params?.justPosted) return;
+    setFeedMode('forYou');
+    void refreshFeed();
+    requestAnimationFrame(() => feedListRef.current?.scrollToOffset({ offset: 0, animated: true }));
+    navigation.setParams({ justPosted: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route?.params?.justPosted]);
 
   useEffect(() => {
     if (route?.params?.openStoryCreator) {
@@ -396,6 +407,7 @@ export default function ShareScreen({ route }: { route?: any }) {
       </View>
 
       <FlatList
+        ref={feedListRef}
         data={feed}
         keyExtractor={(post) => post.id}
         ListHeaderComponent={storiesHeader}

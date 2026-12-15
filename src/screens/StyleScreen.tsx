@@ -260,6 +260,8 @@ export default function StyleScreen() {
       setShareModalVisible(false);
       setSharedOutfit(where);
       setTimeout(() => setSharedOutfit(false), 3000);
+      // Go see it: the Feed (stories are in the row at the top).
+      navigation.navigate('Main', { screen: 'Share', params: { justPosted: Date.now() } });
     } catch (error: any) {
       Alert.alert('Could not share', error?.message ?? 'Please try again.');
     } finally {
