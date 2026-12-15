@@ -386,6 +386,13 @@ export default function OutfitDetailScreen() {
           category="outfit"
           outfitImages={tryOnImages}
           title={outfit?.name}
+          useLabel="Save to this outfit"
+          onUseResult={async (uri) => {
+            if (!outfit) return;
+            const url = await uploadImageToSupabase(uri, 'worn-look');
+            if (!url) throw new Error('The photo could not be uploaded.');
+            await updateOutfit(outfit.id, { look_image_url: url });
+          }}
         />
       )}
 
