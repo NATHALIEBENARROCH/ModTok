@@ -283,10 +283,18 @@ function StepDetails({
   const [pickerColorHex, setPickerColorHex] = useState('#D4AF37');
   const { occasions, addOccasion } = useOutfit();
 
+  // One category per piece (the first one is what gets saved), so picking one replaces the last.
   const toggleCategory = (cat: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
-    );
+    setSelectedCategories((prev) => (prev[0] === cat ? [] : [cat]));
+  };
+
+  // Typing your own style and tapping Add turns it into a selected chip.
+  const addCustomTag = () => {
+    const tag = customTag.trim().replace(/\s+/g, ' ');
+    if (!tag) return;
+    const pretty = tag.charAt(0).toUpperCase() + tag.slice(1);
+    setSelectedStyleTags((prev) => (prev.some((t) => t.toLowerCase() === pretty.toLowerCase()) ? prev : [...prev, pretty]));
+    setCustomTag('');
   };
 
   const toggleStyleTag = (tag: string) => {
@@ -471,29 +479,28 @@ function StepDetails({
 
         {/* Choose Category */}
         <Text style={styles.sectionLabel}>Choose category</Text>
-        <View style={styles.listCard}>
-          {categoryChoices.map((cat, i) => (
-            <View
-              key={cat}
-              style={[styles.listRow, i < categoryChoices.length - 1 && styles.listRowBorder]}
-            >
-              <Switch
-                value={selectedCategories.includes(cat)}
-                onValueChange={() => toggleCategory(cat)}
-                trackColor={{ false: Colors.lightGray, true: Colors.primary }}
-                thumbColor={Colors.white}
-                ios_backgroundColor={Colors.lightGray}
-              />
-              <Text style={styles.listRowText}>{cat}</Text>
-            </View>
-          ))}
+        <Text style={styles.sectionSub}>Tap one. Change which categories you see in Sort, Edit categories.</Text>
+        <View style={styles.tagGrid}>
+          {categoryChoices.map((cat) => {
+            const isActive = selectedCategories[0] === cat;
+            return (
+              <TouchableOpacity
+                key={cat}
+                style={[styles.tagPill, isActive && styles.tagPillActive]}
+                onPress={() => toggleCategory(cat)}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.tagPillText, isActive && styles.tagPillTextActive]}>{cat}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Style Tags */}
         <Text style={styles.sectionLabel}>Style</Text>
         <Text style={styles.sectionSub}>Tag the vibe of this piece</Text>
         <View style={styles.tagGrid}>
-          {STYLE_TAGS.map((tag) => {
+          {Array.from(new Set([...STYLE_TAGS, ...selectedStyleTags])).map((tag) => {
             const isActive = selectedStyleTags.includes(tag);
             return (
               <TouchableOpacity
@@ -509,14 +516,25 @@ function StepDetails({
             );
           })}
         </View>
-        <TextInput
-          style={styles.customFieldInput}
-          placeholder="Add your own tag (e.g. Vacation, Beach, Work)"
-          placeholderTextColor={Colors.mediumGray}
-          value={customTag}
-          onChangeText={setCustomTag}
-          returnKeyType="done"
-        />
+        <View style={styles.customTagRow}>
+          <TextInput
+            style={[styles.customFieldInput, { flex: 1, marginTop: 0 }]}
+            placeholder="Add your own style (e.g. Sporting)"
+            placeholderTextColor={Colors.mediumGray}
+            value={customTag}
+            onChangeText={setCustomTag}
+            onSubmitEditing={addCustomTag}
+            returnKeyType="done"
+          />
+          <TouchableOpacity
+            style={[styles.customTagAdd, !customTag.trim() && { opacity: 0.4 }]}
+            onPress={addCustomTag}
+            disabled={!customTag.trim()}
+          >
+            <Ionicons name="add" size={18} color={Colors.white} />
+            <Text style={styles.customTagAddText}>Add</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Season */}
         <Text style={styles.sectionLabel}>Season</Text>
@@ -812,6 +830,9 @@ export default function AddItemScreen() {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
+  customTagRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.md },
+  customTagAdd: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Colors.primary, borderRadius: BorderRadius.pill, paddingHorizontal: Spacing.base, paddingVertical: Spacing.md },
+  customTagAddText: { color: Colors.white, fontWeight: '800', fontSize: Typography.fontSize.sm },
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,

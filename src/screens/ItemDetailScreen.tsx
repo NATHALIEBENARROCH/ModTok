@@ -252,10 +252,9 @@ export default function ItemDetailScreen() {
     ? [...savedColors, currentCustomColor]
     : savedColors;
 
+  // One category per piece (the first one is what gets saved), so picking one replaces the last.
   const toggleCategory = (cat: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
-    );
+    setSelectedCategories((prev) => (prev[0] === cat ? [] : [cat]));
   };
 
   const toggleStyleTag = (tag: string) => {
@@ -541,22 +540,21 @@ export default function ItemDetailScreen() {
 
         {/* Category */}
         <Text style={styles.sectionLabel}>Category</Text>
-        <View style={styles.listCard}>
-          {categoryChoices.map((cat, i) => (
-            <View
-              key={cat}
-              style={[styles.listRow, i < categoryChoices.length - 1 && styles.listRowBorder]}
-            >
-              <Switch
-                value={selectedCategories.includes(cat)}
-                onValueChange={() => toggleCategory(cat)}
-                trackColor={{ false: Colors.lightGray, true: Colors.primary }}
-                thumbColor={Colors.white}
-                ios_backgroundColor={Colors.lightGray}
-              />
-              <Text style={styles.listRowText}>{cat}</Text>
-            </View>
-          ))}
+        <Text style={styles.sectionSub}>Tap one. Change which categories you see in Sort, Edit categories.</Text>
+        <View style={styles.tagGrid}>
+          {categoryChoices.map((cat) => {
+            const isActive = selectedCategories[0] === cat;
+            return (
+              <TouchableOpacity
+                key={cat}
+                style={[styles.tagPill, isActive && styles.tagPillActive]}
+                onPress={() => toggleCategory(cat)}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.tagPillText, isActive && styles.tagPillTextActive]}>{cat}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Style Tags */}
