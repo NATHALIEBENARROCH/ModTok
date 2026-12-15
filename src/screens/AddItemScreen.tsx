@@ -309,6 +309,16 @@ function StepDetails({
     setCustomTag('');
   };
 
+  // Adds a new occasion, or just selects it if that word is already there.
+  const addNewOccasion = async () => {
+    const label = newOccasion.trim().replace(/\s+/g, ' ');
+    if (!label) return;
+    const existing = occasions.find((occasion) => occasion.name.trim().toLowerCase() === label.toLowerCase());
+    if (!existing) await addOccasion(label);
+    const name = existing?.name ?? label;
+    setSelectedOccasions((previous) => (previous.includes(name) ? previous : [...previous, name]));
+  };
+
   const toggleStyleTag = (tag: string) => {
     setSelectedStyleTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
@@ -569,7 +579,7 @@ function StepDetails({
         <Text style={styles.sectionLabel}>Occasions</Text>
         <Text style={styles.sectionSub}>Optional — select every occasion this piece can work for.</Text>
         <View style={styles.seasonRow}>
-          {occasions.map((occasion) => {
+          {occasions.filter((occasion, index, all) => all.findIndex((o) => o.name.trim().toLowerCase() === occasion.name.trim().toLowerCase()) === index).map((occasion) => {
             const isSelected = selectedOccasions.includes(occasion.name);
             return (
               <TouchableOpacity
@@ -597,8 +607,7 @@ function StepDetails({
               autoFocus
               returnKeyType="done"
               onSubmitEditing={async () => {
-                if (newOccasion.trim()) await addOccasion(newOccasion.trim());
-                setSelectedOccasions((previous) => newOccasion.trim() ? [...previous, newOccasion.trim()] : previous);
+                await addNewOccasion();
                 setNewOccasion('');
                 setShowOccasionInput(false);
               }}
@@ -606,8 +615,7 @@ function StepDetails({
             <TouchableOpacity
               style={styles.choiceAddButton}
               onPress={async () => {
-                if (newOccasion.trim()) await addOccasion(newOccasion.trim());
-                setSelectedOccasions((previous) => newOccasion.trim() ? [...previous, newOccasion.trim()] : previous);
+                await addNewOccasion();
                 setNewOccasion('');
                 setShowOccasionInput(false);
               }}

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
 export interface Outfit {
@@ -79,6 +79,8 @@ async function getCurrentUserId(): Promise<string | null> {
 
 export const OutfitProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const occasionsRef = useRef<Occasion[]>([]);
+  occasionsRef.current = occasions;
   const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
   const [shareStories, setShareStories] = useState<ShareStory[]>([]);
@@ -189,6 +191,9 @@ export const OutfitProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const addOccasion = useCallback(async (name: string) => {
     const userId = await getCurrentUserId();
     if (!userId) return;
+    // The same word (any capitals) is never added twice.
+    const wanted = name.trim().toLowerCase();
+    if (!wanted || occasionsRef.current.some((occasion) => occasion.name.trim().toLowerCase() === wanted)) return;
     const { data, error } = await supabase
       .from('occasions')
       .insert({ user_id: userId, name })
