@@ -94,6 +94,17 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
 
   const sections: SettingsSection[] = [
     {
+      title: 'Help',
+      items: [
+        {
+          icon: 'bug-outline',
+          label: 'Report a problem',
+          subtitle: 'Tell us what went wrong, add a screenshot',
+          onPress: () => navigation.navigate('ReportProblem'),
+        },
+      ],
+    },
+    {
       title: 'How you use ModTok',
       items: [
         {

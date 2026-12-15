@@ -23,6 +23,7 @@ import ClosetBrowseScreen from "../screens/ClosetBrowseScreen";
 import ItemDetailScreen from "../screens/ItemDetailScreen";
 import OutfitDetailScreen from "../screens/OutfitDetailScreen";
 import SettingsScreen from "../screens/SettingsScreen";
+import ReportProblemScreen from "../screens/ReportProblemScreen";
 import EditProfileScreen from "../screens/EditProfileScreen";
 import MarketplaceScreen from "../screens/MarketplaceScreen";
 import ProductDetailScreen from "../screens/ProductDetailScreen";
@@ -225,6 +226,7 @@ export default function AppNavigator() {
         <Stack.Screen name="SellOutfit" component={SellOutfitGated} />
         <Stack.Screen name="SellerShipping" component={SellerShippingGated} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="ReportProblem" component={ReportProblemScreen} />
         <Stack.Screen name="EditProfile" component={EditProfileGated} />
         <Stack.Screen name="Marketplace" component={MarketplaceScreen} />
         <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
