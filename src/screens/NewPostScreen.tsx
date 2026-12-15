@@ -139,7 +139,8 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
         Alert.alert('Could not post', 'Please sign in and try again.');
         return;
       }
-      navigation.goBack();
+      // Take you to the Feed so you see your new post at the top.
+      navigation.navigate('Main', { screen: 'Share', params: { justPosted: Date.now() } });
     } catch (error: any) {
       console.error('create post error:', error);
       Alert.alert('Could not post', error?.message ?? 'Please try again.');

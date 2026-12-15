@@ -929,6 +929,14 @@ export default function ItemDetailScreen() {
           garmentImage={mainImage ?? item.image_url ?? item.image}
           category={tryOnCategory(item.category)!}
           title={item.name}
+          useLabel="Save as “Me wearing it”"
+          onUseResult={async (uri) => {
+            const url = await uploadImageToSupabase(uri, 'worn');
+            if (!url) throw new Error('The photo could not be uploaded.');
+            const updated = await updateItem(item.id, { wornImage: url });
+            if (!updated) throw new Error('The photo could not be saved.');
+            setWornImage(url);
+          }}
         />
       )}
 

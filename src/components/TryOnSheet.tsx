@@ -35,11 +35,14 @@ type Props = {
   /** Photos of every piece in an outfit (shoes and bags too), tried on together. */
   outfitImages?: string[];
   /** When given, a "Use this photo" button appears under the result (e.g. as a look's photo). */
-  onUseResult?: (uri: string) => void;
+  onUseResult?: (uri: string) => void | Promise<void>;
+  /** Text on that button. */
+  useLabel?: string;
 };
 
 /** "Try it on" sheet: put a piece of clothing on your own photo or on a model, using AI. */
-export default function TryOnSheet({ visible, onClose, garmentImage, category, title, outfitImages, onUseResult }: Props) {
+export default function TryOnSheet({ visible, onClose, garmentImage, category, title, outfitImages, onUseResult, useLabel }: Props) {
+  const [usingResult, setUsingResult] = useState(false);
   const navigation = useNavigation<any>();
   const { isGuest } = useAccount();
   const [loading, setLoading] = useState<TryOnPerson | null>(null);
@@ -163,9 +166,24 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
           ) : (
             <>
               {!!result && !loading && !!onUseResult && (
-                <TouchableOpacity style={[styles.primaryButton, styles.useButton]} onPress={() => { onUseResult(result); close(); }}>
-                  <Ionicons name="checkmark-circle-outline" size={21} color={Colors.white} />
-                  <Text style={styles.primaryButtonText}>Use this as my look photo</Text>
+                <TouchableOpacity
+                  style={[styles.primaryButton, styles.useButton, usingResult && styles.disabled]}
+                  disabled={usingResult}
+                  onPress={async () => {
+                    setUsingResult(true);
+                    try {
+                      await onUseResult(result);
+                      setResult(null);
+                      onClose();
+                    } catch (error: any) {
+                      Alert.alert('Not saved', error?.message ?? 'Please try again.');
+                    } finally {
+                      setUsingResult(false);
+                    }
+                  }}
+                >
+                  {usingResult ? <ActivityIndicator color={Colors.white} /> : <Ionicons name="checkmark-circle-outline" size={21} color={Colors.white} />}
+                  <Text style={styles.primaryButtonText}>{usingResult ? 'Saving...' : useLabel ?? 'Use this as my look photo'}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={[styles.primaryButton, !!loading && styles.disabled]} onPress={onTryOnYou} disabled={!!loading}>
