@@ -5,6 +5,7 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollView,
+  Modal,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -18,7 +19,7 @@ import { Colors, Spacing, Typography, BorderRadius } from '../theme';
 import { FeedPost, avatarFor, personName, timeAgo, useSocial } from '../context/SocialContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
-import OutfitMosaic from './OutfitMosaic';
+import OutfitMosaic, { isLook } from './OutfitMosaic';
 import FollowButton from './FollowButton';
 import { formatUsd } from '../types/marketplace';
 
@@ -69,12 +70,32 @@ export default function FeedPostCard({ post, onChange }: Props) {
     }
   };
 
+  // Outfit posts: one tap shows what the look is made of; two taps like it.
+  const [piecesVisible, setPiecesVisible] = useState(false);
+  const singleTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pieceUrls = current.image_urls.filter((url) => !isLook(url));
+  const isOutfitPost = current.kind === 'outfit' && (!!current.outfit_id || pieceUrls.length > 0);
+  const openPieces = () => {
+    if (own && current.outfit_id) {
+      navigation.navigate('OutfitDetail', { outfitId: current.outfit_id });
+    } else if (pieceUrls.length > 0) {
+      setPiecesVisible(true);
+    }
+  };
+
   const onImageTap = () => {
     const now = Date.now();
     if (now - lastTap.current < 280) {
+      if (singleTapTimer.current) clearTimeout(singleTapTimer.current);
+      singleTapTimer.current = null;
       setHeartVisible(true);
       setTimeout(() => setHeartVisible(false), 650);
       void like(true);
+    } else if (isOutfitPost) {
+      singleTapTimer.current = setTimeout(() => {
+        singleTapTimer.current = null;
+        openPieces();
+      }, 300);
     }
     lastTap.current = now;
   };
@@ -225,6 +246,34 @@ export default function FeedPostCard({ post, onChange }: Props) {
         </View>
       </TouchableWithoutFeedback>
 
+      {isOutfitPost && (own && current.outfit_id || pieceUrls.length > 0) && (
+        <TouchableOpacity style={styles.piecesChip} onPress={openPieces} activeOpacity={0.85}>
+          <Ionicons name="shirt-outline" size={16} color={Colors.primary} />
+          <Text style={styles.piecesChipText}>
+            {own && current.outfit_id ? 'See the whole outfit' : `See the ${pieceUrls.length} piece${pieceUrls.length === 1 ? '' : 's'}`}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={Colors.primary} />
+        </TouchableOpacity>
+      )}
+
+      <Modal visible={piecesVisible} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPiecesVisible(false)}>
+        <View style={styles.piecesSheet}>
+          <View style={styles.piecesHeader}>
+            <Text style={styles.piecesTitle}>What {personName(current)} is wearing</Text>
+            <TouchableOpacity onPress={() => setPiecesVisible(false)} style={styles.iconButton} accessibilityLabel="Close">
+              <Ionicons name="close" size={24} color={Colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+          <ScrollView contentContainerStyle={styles.piecesGrid}>
+            {pieceUrls.map((url, index) => (
+              <View key={`${current.id}-piece-${index}`} style={styles.pieceTile}>
+                <Image source={{ uri: url }} style={styles.pieceImage} resizeMode="contain" />
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
+
       <View style={styles.actions}>
         <TouchableOpacity onPress={() => like()} style={styles.iconButton} accessibilityLabel={current.liked_by_me ? 'Unlike' : 'Like'}>
           <Ionicons name={current.liked_by_me ? 'heart' : 'heart-outline'} size={27} color={current.liked_by_me ? Colors.primary : Colors.textPrimary} />
@@ -280,6 +329,14 @@ export default function FeedPostCard({ post, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
+  piecesChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: Spacing.sm, marginLeft: Spacing.base, paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: BorderRadius.pill, borderWidth: 1.5, borderColor: Colors.primary },
+  piecesChipText: { color: Colors.primary, fontWeight: '800', fontSize: Typography.fontSize.sm },
+  piecesSheet: { flex: 1, backgroundColor: Colors.background },
+  piecesHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.base, paddingVertical: Spacing.md },
+  piecesTitle: { flex: 1, fontSize: Typography.fontSize.md, fontWeight: '800', color: Colors.textPrimary },
+  piecesGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: Spacing.sm, paddingBottom: Spacing.xxl },
+  pieceTile: { width: '50%', aspectRatio: 0.8, padding: Spacing.xs },
+  pieceImage: { width: '100%', height: '100%', backgroundColor: Colors.white, borderRadius: BorderRadius.md },
   followButton: { minWidth: 84, minHeight: 30, marginRight: Spacing.xs },
   card: { backgroundColor: Colors.white, borderBottomWidth: 1, borderBottomColor: Colors.cardBorder, paddingBottom: Spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },

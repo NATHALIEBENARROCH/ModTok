@@ -1,3 +1,4 @@
+import { markLook } from '../components/OutfitMosaic';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useMemo, useState } from 'react';
 import {
@@ -56,12 +57,15 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
 
   const previewImages = useMemo(() => {
     if (kind === 'outfit' && selectedOutfit) {
-      if (isShareable(selectedOutfit.look_image_url)) return [selectedOutfit.look_image_url];
-      return selectedOutfit.item_ids
+      const pieces = selectedOutfit.item_ids
         .map((id) => items.find((item) => item.id === id))
         .map((item) => item?.image_url ?? item?.image)
-        .filter(isShareable)
-        .slice(0, MAX_PHOTOS);
+        .filter(isShareable);
+      // You wearing it first, then every piece, shown together in one picture.
+      if (isShareable(selectedOutfit.look_image_url)) {
+        return [markLook(selectedOutfit.look_image_url), ...pieces].slice(0, MAX_PHOTOS);
+      }
+      return pieces.slice(0, MAX_PHOTOS);
     }
     if (kind === 'item' && selectedItem) {
       const url = selectedItem.image_url ?? selectedItem.image;

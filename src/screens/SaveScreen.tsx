@@ -10,7 +10,6 @@ import {
   TextInput,
   Alert,
   Image,
-  Share,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -19,7 +18,7 @@ import { useOutfit, Outfit, Occasion } from "../context/OutfitContext";
 import { useCloset } from "../context/ClosetContext";
 import OutfitMosaic from "../components/OutfitMosaic";
 import { useSocial } from "../context/SocialContext";
-import { profileLink } from "../lib/proClients";
+import { shareOutfitMenu } from "../lib/shareOutfit";
 
 // ─── Outfit Card ─────────────────────────────────────────────────────────────
 function OutfitCard({
@@ -41,26 +40,7 @@ function OutfitCard({
   const navigation = useNavigation<any>();
   const { myUserId } = useSocial();
 
-  const share = () => {
-    Alert.alert(`Share “${outfit.name}”`, undefined, [
-      {
-        text: 'Post to my Feed',
-        onPress: () => navigation.navigate('NewPost', { kind: 'outfit', outfitId: outfit.id }),
-      },
-      {
-        text: 'Send to a friend',
-        onPress: () => {
-          const picture = outfit.look_image_url ?? photos[0];
-          const link = myUserId ? `\n${profileLink(myUserId)}` : '';
-          void Share.share({
-            message: `My look “${outfit.name}” on ModTok${link}`,
-            ...(picture ? { url: picture } : {}),
-          });
-        },
-      },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
-  };
+  const share = () => shareOutfitMenu(navigation, outfit, outfit.look_image_url ?? photos[0], myUserId);
 
   return (
     <View style={styles.outfitCard}>

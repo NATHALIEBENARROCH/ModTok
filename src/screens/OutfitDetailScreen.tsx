@@ -23,6 +23,8 @@ import { ClothingItem, useCloset } from '../context/ClosetContext';
 import { Outfit, useOutfit } from '../context/OutfitContext';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import TryOnSheet from '../components/TryOnSheet';
+import { shareOutfitMenu } from '../lib/shareOutfit';
+import { useSocial } from '../context/SocialContext';
 import { tryOnCategory } from '../lib/tryOn';
 
 const PAGE_WIDTH = Dimensions.get('window').width - Spacing.base * 2;
@@ -189,6 +191,12 @@ export default function OutfitDetailScreen() {
 
   const selectedOccasion = occasions.find((occasion) => occasion.id === outfit.occasion_id);
 
+  const { myUserId } = useSocial();
+  const shareThis = () => {
+    if (!outfit) return;
+    shareOutfitMenu(navigation, outfit, (outfit as any).look_image_url ?? tryOnImages[0], myUserId);
+  };
+
   const openEditor = () => {
     setNameDraft(outfit.name);
     setOccasionDraft(outfit.occasion_id ?? '');
@@ -283,6 +291,9 @@ export default function OutfitDetailScreen() {
           <Ionicons name="chevron-back" size={24} color={Colors.black} />
         </TouchableOpacity>
         <Text style={styles.title} numberOfLines={1}>{outfit.name}</Text>
+        <TouchableOpacity style={styles.headerEditButton} onPress={shareThis} accessibilityLabel="Share outfit">
+          <Ionicons name="share-outline" size={21} color={Colors.primary} />
+        </TouchableOpacity>
         <TouchableOpacity style={styles.headerEditButton} onPress={openEditor}>
           <Ionicons name="create-outline" size={21} color={Colors.primary} />
         </TouchableOpacity>
@@ -357,6 +368,10 @@ export default function OutfitDetailScreen() {
             <Text style={styles.editButtonText}>Try on the whole outfit</Text>
           </TouchableOpacity>
         )}
+        <TouchableOpacity style={[styles.editButton, { backgroundColor: Colors.primary }]} onPress={shareThis}>
+          <Ionicons name="share-outline" size={18} color={Colors.white} />
+          <Text style={styles.editButtonText}>Share Outfit</Text>
+        </TouchableOpacity>
         <TouchableOpacity style={styles.editButton} onPress={openEditor}>
           <Ionicons name="create-outline" size={18} color={Colors.white} />
           <Text style={styles.editButtonText}>Edit Outfit</Text>

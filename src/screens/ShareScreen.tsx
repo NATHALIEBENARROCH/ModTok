@@ -20,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { ShareStory, useOutfit } from '../context/OutfitContext';
 import FollowButton from '../components/FollowButton';
+import OutfitMosaic, { markLook } from '../components/OutfitMosaic';
 import { useCloset } from '../context/ClosetContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { formatUsd } from '../types/marketplace';
@@ -201,11 +202,13 @@ export default function ShareScreen({ route }: { route?: any }) {
       Alert.alert('Choose a saved outfit', 'Save an outfit in Style first, then come back to share it as a story.');
       return;
     }
+    // You wearing it first (if there's a photo), then every piece of the outfit.
+    const pieceUrls = selectedOutfitItems
+      .map((item) => item?.image_url ?? item?.image)
+      .filter((url): url is string => Boolean(url));
     const imageUrls = selectedOutfit.look_image_url
-      ? [selectedOutfit.look_image_url]
-      : selectedOutfitItems
-          .map((item) => item?.image_url ?? item?.image)
-          .filter((url): url is string => Boolean(url));
+      ? [markLook(selectedOutfit.look_image_url), ...pieceUrls]
+      : pieceUrls;
     if (imageUrls.length === 0) {
       Alert.alert('No outfit photos', 'This outfit needs at least one wardrobe photo before it can become a story.');
       return;
@@ -496,7 +499,11 @@ export default function ShareScreen({ route }: { route?: any }) {
             </View>
             <View style={styles.viewerContent}>
               <View style={styles.viewerGrid}>
-                {viewerStory?.image_urls.slice(0, 4).map((url, index) => <Image key={`${viewerStory.id}-${index}`} source={{ uri: url }} style={styles.viewerImage} resizeMode="contain" />)}
+                {viewerStory && viewerStory.image_urls.length === 1 ? (
+                  <Image source={{ uri: viewerStory.image_urls[0] }} style={styles.viewerSingle} resizeMode="contain" />
+                ) : viewerStory ? (
+                  <OutfitMosaic urls={viewerStory.image_urls} />
+                ) : null}
               </View>
               {!!viewerStory?.caption && <Text style={styles.viewerCaption}>{viewerStory.caption}</Text>}
               {!!viewerStory?.tagged_item_name && (
@@ -616,7 +623,8 @@ const styles = StyleSheet.create({
   viewerCloseButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs, backgroundColor: Colors.primary, borderRadius: BorderRadius.pill },
   viewerCloseButtonText: { color: Colors.white, fontSize: Typography.fontSize.base, fontWeight: '800' },
   viewerContent: { flex: 1, justifyContent: 'center', padding: Spacing.base },
-  viewerGrid: { minHeight: 310, flexDirection: 'row', flexWrap: 'wrap', borderRadius: BorderRadius.lg, overflow: 'hidden', backgroundColor: '#1D1D1D' },
+  viewerGrid: { width: '100%', aspectRatio: 0.75, borderRadius: BorderRadius.lg, overflow: 'hidden', backgroundColor: '#1D1D1D' },
+  viewerSingle: { width: '100%', height: '100%' },
   viewerImage: { width: '50%', height: 170, backgroundColor: '#F5F0EB' },
   viewerCaption: { marginTop: Spacing.base, color: Colors.white, fontSize: Typography.fontSize.base, lineHeight: 22, fontWeight: '600' },
   storyTag: { alignSelf: 'flex-start', marginTop: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, backgroundColor: Colors.white, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.pill },
