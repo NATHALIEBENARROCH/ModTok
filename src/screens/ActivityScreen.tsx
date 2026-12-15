@@ -12,6 +12,7 @@ const ICONS: Record<string, any> = {
   shipped: 'cube',
   delivered: 'checkmark-circle',
   live: 'radio',
+  report: 'bug',
 };
 
 export default function ActivityScreen({ navigation }: { navigation: any }) {
