@@ -132,8 +132,8 @@ export default function ShareScreen({ route }: { route?: any }) {
     setCaption('');
   };
 
-  const openCreator = () => {
-    setSelectedOutfitId(outfits[0]?.id ?? null);
+  const openCreator = (outfitId?: string) => {
+    setSelectedOutfitId(outfitId ?? outfits[0]?.id ?? null);
     setTaggedItemId(null);
     setCaption('');
     setCreatorVisible(true);
@@ -192,8 +192,8 @@ export default function ShareScreen({ route }: { route?: any }) {
 
   useEffect(() => {
     if (route?.params?.openStoryCreator) {
-      openCreator();
-      navigation.setParams({ openStoryCreator: undefined });
+      openCreator(route?.params?.storyOutfitId);
+      navigation.setParams({ openStoryCreator: undefined, storyOutfitId: undefined });
     }
   }, [route?.params?.openStoryCreator]);
 
@@ -272,7 +272,7 @@ export default function ShareScreen({ route }: { route?: any }) {
               </View>
               <Text style={styles.storyLabel}>Your Story</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.addStoryBadge} onPress={openCreator} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.addStoryBadge} onPress={() => openCreator()} activeOpacity={0.8}>
               <Ionicons name="add" size={16} color={Colors.white} />
             </TouchableOpacity>
           </View>

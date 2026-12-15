@@ -14,6 +14,10 @@ export function shareOutfitMenu(
       onPress: () => navigation.navigate('NewPost', { kind: 'outfit', outfitId: outfit.id }),
     },
     {
+      text: 'Post to my Story',
+      onPress: () => navigation.navigate('Main', { screen: 'Share', params: { openStoryCreator: true, storyOutfitId: outfit.id } }),
+    },
+    {
       text: 'Send to a friend',
       onPress: () => {
         const link = myUserId ? `\n${profileLink(myUserId)}` : '';

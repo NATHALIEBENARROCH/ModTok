@@ -9,6 +9,7 @@ import {
   ScrollView,
   useWindowDimensions,
   Modal,
+  Share,
   FlatList,
   PanResponder,
   Animated,
@@ -24,6 +25,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Colors, Spacing, BorderRadius, Typography } from "../theme";
 import { ClothingItem, useCloset } from "../context/ClosetContext";
 import { useOutfits } from "../context/OutfitContext";
+import { useSocial } from '../context/SocialContext';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
@@ -106,12 +108,14 @@ export default function StyleScreen() {
   const [savingOutfit, setSavingOutfit] = useState(false);
   const [showTryOn, setShowTryOn] = useState(false);
 
-  const { saveOutfit, updateOutfit, categories, occasions, addOccasion, renameOccasion, deleteOccasion, sharePost } = useOutfits();
+  const { saveOutfit, updateOutfit, categories, occasions, addOccasion, renameOccasion, deleteOccasion, createShareStory } = useOutfits();
 
   // Share popup state
   const [shareModalVisible, setShareModalVisible] = useState(false);
   const [shareCaption, setShareCaption] = useState("");
-  const [sharedOutfit, setSharedOutfit] = useState(false);
+  const [sharedOutfit, setSharedOutfit] = useState<false | 'feed' | 'story'>(false);
+  const [postingShare, setPostingShare] = useState(false);
+  const { createPost } = useSocial();
 
   // Add new category slot
   const [addPickerVisible, setAddPickerVisible] = useState(false);
@@ -224,6 +228,44 @@ export default function StyleScreen() {
     .filter((uri): uri is string => !!uri);
   const canTryOn = tryOnImages.length > 0 && currentPieces.some((item) => !!(item.image_url ?? item.image) && !!tryOnCategory(item.category));
   const singlePiece = currentPieces.length === 1 ? currentPieces[0] : null;
+
+  // Share the outfit on screen (it doesn't need to be saved first): to the Feed, as a Story, or by text.
+  const sharePieceUrls = () => [...currentPieces]
+    .sort((a, b) => rankPiece(a) - rankPiece(b))
+    .map((item) => item.image_url ?? item.image)
+    .filter((url): url is string => !!url && /^https?:\/\//.test(url));
+
+  const postShare = async (where: 'feed' | 'story') => {
+    const urls = sharePieceUrls();
+    if (urls.length === 0) {
+      Alert.alert('No photos yet', 'Add pieces with photos to this outfit first.');
+      return;
+    }
+    setPostingShare(true);
+    try {
+      const caption = shareCaption.trim();
+      if (where === 'feed') {
+        await createPost({ kind: 'outfit', caption, image_urls: urls.slice(0, 10) });
+      } else {
+        const created = await createShareStory({
+          outfit_id: null,
+          caption,
+          image_urls: urls,
+          tagged_item_id: null,
+          tagged_item_name: null,
+          tagged_item_price: null,
+        });
+        if (!created) throw new Error('The story could not be posted.');
+      }
+      setShareModalVisible(false);
+      setSharedOutfit(where);
+      setTimeout(() => setSharedOutfit(false), 3000);
+    } catch (error: any) {
+      Alert.alert('Could not share', error?.message ?? 'Please try again.');
+    } finally {
+      setPostingShare(false);
+    }
+  };
 
   const confirmSave = async () => {
     if (!outfitName.trim() || savingOutfit) return;
@@ -366,7 +408,7 @@ export default function StyleScreen() {
       {sharedOutfit && (
         <View style={[styles.savedBanner, { backgroundColor: "#4A90D9" }]}>
           <Ionicons name="share-social" size={16} color={Colors.white} />
-          <Text style={styles.savedBannerText}>Posted to Share feed ✓</Text>
+          <Text style={styles.savedBannerText}>{sharedOutfit === 'story' ? 'Posted to your Story ✓' : 'Posted to your Feed ✓'}</Text>
         </View>
       )}
 
@@ -815,44 +857,33 @@ export default function StyleScreen() {
               autoFocus
             />
             <TouchableOpacity
-              style={styles.confirmSaveBtn}
+              style={[styles.confirmSaveBtn, postingShare && { opacity: 0.5 }]}
+              onPress={() => void postShare('feed')}
+              disabled={postingShare}
+            >
+              <Ionicons name="people-outline" size={16} color={Colors.white} />
+              <Text style={styles.confirmSaveBtnText}>Post to my Feed</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.confirmSaveBtn, { marginTop: Spacing.sm, backgroundColor: Colors.textPrimary }, postingShare && { opacity: 0.5 }]}
+              onPress={() => void postShare('story')}
+              disabled={postingShare}
+            >
+              <Ionicons name="add-circle-outline" size={16} color={Colors.white} />
+              <Text style={styles.confirmSaveBtnText}>Post to my Story</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.confirmSaveBtn, { marginTop: Spacing.sm, backgroundColor: Colors.white, borderWidth: 1.5, borderColor: Colors.primary }]}
               onPress={() => {
-                const selectedItems = slots
-                  .filter((s) => s.items.length > 0)
-                  .map((s) => s.items[s.currentIndex]);
-                sharePost({
-                  id: `post-${Date.now()}`,
-                  userId: "me",
-                  username: "@you",
-                  userAvatar:
-                    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&h=60&fit=crop&crop=face",
-                  outfit: {
-                    id: `outfit-${Date.now()}`,
-                    name: "My Outfit",
-                    items: selectedItems,
-                    occasion: "",
-                    season: "All Season",
-                    createdDate: new Date().toISOString().split("T")[0],
-                    isShared: true,
-                    likes: 0,
-                  },
-                  caption: shareCaption.trim() || "Check out my outfit! 👗",
-                  likes: 0,
-                  comments: 0,
-                  isLiked: false,
-                  timestamp: "Just now",
-                });
                 setShareModalVisible(false);
-                setSharedOutfit(true);
-                setTimeout(() => setSharedOutfit(false), 3000);
+                void Share.share({
+                  message: shareCaption.trim() || 'My ModTok look',
+                  ...(sharePieceUrls()[0] ? { url: sharePieceUrls()[0] } : {}),
+                });
               }}
             >
-              <Ionicons
-                name="share-social-outline"
-                size={16}
-                color={Colors.white}
-              />
-              <Text style={styles.confirmSaveBtnText}>Post to Share Feed</Text>
+              <Ionicons name="share-outline" size={16} color={Colors.primary} />
+              <Text style={[styles.confirmSaveBtnText, { color: Colors.primary }]}>Send to a friend</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
