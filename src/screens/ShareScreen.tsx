@@ -54,8 +54,10 @@ export default function ShareScreen({ route }: { route?: any }) {
   const [sharing, setSharing] = useState(false);
   const {
     feed, feedLoading, feedRefreshing, followingIds, setupMissing, feedMode, setFeedMode,
-    refreshFeed, loadMoreFeed, searchPeople, unreadCount, refreshUnread,
+    refreshFeed, loadMoreFeed, searchPeople, unreadCount, refreshUnread, createPost,
   } = useSocial();
+  // A story disappears after 24 hours; also posting it keeps it on your profile and in the Feed.
+  const [alsoPost, setAlsoPost] = useState(true);
   const [suggestions, setSuggestions] = useState<PersonSummary[]>([]);
   const [storyPeople, setStoryPeople] = useState<Record<string, { display_name: string | null; username: string | null }>>({});
 
@@ -228,6 +230,20 @@ export default function ShareScreen({ route }: { route?: any }) {
       if (!created) {
         Alert.alert('Could not share story', 'Please sign in and try again.');
         return;
+      }
+      if (alsoPost) {
+        try {
+          await createPost({
+            kind: 'outfit',
+            caption: caption.trim(),
+            image_urls: imageUrls.slice(0, 10),
+            outfit_id: selectedOutfit.id,
+            tagged_listing_id: taggedItem?.id ?? null,
+          });
+          void refreshFeed();
+        } catch (postError: any) {
+          Alert.alert('Story shared', `But it could not be posted to your Feed: ${postError?.message ?? 'please try again.'}`);
+        }
       }
       resetCreator();
       setViewerStory(created);
@@ -455,6 +471,10 @@ export default function ShareScreen({ route }: { route?: any }) {
               {listedItems.length === 0 && <Text style={styles.helperText}>You have no listed items yet. Stories can still be shared without a shop tag.</Text>}
               <View style={{ height: Spacing.md }} />
             </ScrollView>
+            <TouchableOpacity style={styles.alsoPostRow} onPress={() => setAlsoPost((v) => !v)} activeOpacity={0.8}>
+              <Ionicons name={alsoPost ? 'checkbox' : 'square-outline'} size={22} color={Colors.primary} />
+              <Text style={styles.alsoPostText}>Also post it to my Feed and profile (stories disappear after 24 hours)</Text>
+            </TouchableOpacity>
             <View style={styles.creatorFooter}>
               <TouchableOpacity style={styles.cancelButton} onPress={resetCreator} disabled={sharing}>
                 <Text style={styles.cancelButtonText}>Cancel</Text>
@@ -552,6 +572,8 @@ const styles = StyleSheet.create({
   feedTabTextActive: { color: Colors.textPrimary, fontWeight: '800' },
   storySection: { borderBottomWidth: 1, borderBottomColor: Colors.cardBorder, backgroundColor: Colors.background },
   viewerFollow: { minWidth: 84, minHeight: 30, marginRight: Spacing.xs },
+  alsoPostRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.base, paddingVertical: Spacing.sm },
+  alsoPostText: { flex: 1, fontSize: Typography.fontSize.sm, fontWeight: '700', color: Colors.textPrimary },
   storyRow: { paddingHorizontal: Spacing.base, paddingBottom: Spacing.md, gap: Spacing.md },
   ownStoryWrap: { width: 66, alignItems: 'center' },
   storyItem: { alignItems: 'center', width: 66 },
