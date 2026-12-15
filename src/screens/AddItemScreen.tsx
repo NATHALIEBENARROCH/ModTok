@@ -30,10 +30,13 @@ import { cleanUpPhoto } from '../lib/cleanPhoto';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
 
 // Upload a local image URI to Supabase Storage and return the public URL
-async function uploadImageToSupabase(localUri: string): Promise<string | null> {
+// Throws with the real reason when the upload fails, so the person sees it.
+async function uploadImageToSupabase(localUri: string): Promise<string> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return null;
+    // getSession reads the saved sign-in on the phone (refreshing it if needed) instead of asking the server first.
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    const user = session?.user;
+    if (!user) throw new Error(`You are signed out (${sessionError?.message ?? 'no session'}). Please sign in again.`);
     // A photo cleaned up on the server is already saved in storage, so use it as it is.
     if (localUri.startsWith('https://')) return localUri;
     const response = await fetch(localUri);
@@ -42,17 +45,26 @@ async function uploadImageToSupabase(localUri: string): Promise<string | null> {
     if (arrayBuffer.byteLength === 0) throw new Error('The selected photo was empty.');
 
     const ext = localUri.match(/\.([a-zA-Z0-9]+)(?:\?.*)?$/)?.[1] ?? 'jpg';
-    const filePath = `${user.id}/${Date.now()}.${ext}`;
+    let filePath = `${user.id}/${Date.now()}.${ext}`;
     const contentType = response.headers.get('content-type') || 'image/jpeg';
-    const { error: uploadError } = await supabase.storage
+    const send = () => supabase.storage
       .from('clothing-photos')
       .upload(filePath, arrayBuffer, { contentType, upsert: false });
-    if (uploadError) { console.error('Upload error:', uploadError); return null; }
+    // One retry under a new name: a weak phone connection often fails only the first time.
+    let { error: uploadError } = await send();
+    if (uploadError) {
+      filePath = `${user.id}/${Date.now()}-retry.${ext}`;
+      ({ error: uploadError } = await send());
+    }
+    if (uploadError) {
+      console.error('Upload error:', uploadError);
+      throw new Error(`Photo upload: ${uploadError.message} (${contentType}, ${Math.round(arrayBuffer.byteLength / 1024)} KB)`);
+    }
     const { data } = supabase.storage.from('clothing-photos').getPublicUrl(filePath);
     return data.publicUrl;
-  } catch (err) {
+  } catch (err: any) {
     console.error('uploadImageToSupabase error:', err);
-    return null;
+    throw new Error(err?.message ?? String(err));
   }
 }
 
@@ -295,6 +307,16 @@ function StepDetails({
     const pretty = tag.charAt(0).toUpperCase() + tag.slice(1);
     setSelectedStyleTags((prev) => (prev.some((t) => t.toLowerCase() === pretty.toLowerCase()) ? prev : [...prev, pretty]));
     setCustomTag('');
+  };
+
+  // Adds a new occasion, or just selects it if that word is already there.
+  const addNewOccasion = async () => {
+    const label = newOccasion.trim().replace(/\s+/g, ' ');
+    if (!label) return;
+    const existing = occasions.find((occasion) => occasion.name.trim().toLowerCase() === label.toLowerCase());
+    if (!existing) await addOccasion(label);
+    const name = existing?.name ?? label;
+    setSelectedOccasions((previous) => (previous.includes(name) ? previous : [...previous, name]));
   };
 
   const toggleStyleTag = (tag: string) => {
@@ -557,7 +579,7 @@ function StepDetails({
         <Text style={styles.sectionLabel}>Occasions</Text>
         <Text style={styles.sectionSub}>Optional — select every occasion this piece can work for.</Text>
         <View style={styles.seasonRow}>
-          {occasions.map((occasion) => {
+          {occasions.filter((occasion, index, all) => all.findIndex((o) => o.name.trim().toLowerCase() === occasion.name.trim().toLowerCase()) === index).map((occasion) => {
             const isSelected = selectedOccasions.includes(occasion.name);
             return (
               <TouchableOpacity
@@ -585,8 +607,7 @@ function StepDetails({
               autoFocus
               returnKeyType="done"
               onSubmitEditing={async () => {
-                if (newOccasion.trim()) await addOccasion(newOccasion.trim());
-                setSelectedOccasions((previous) => newOccasion.trim() ? [...previous, newOccasion.trim()] : previous);
+                await addNewOccasion();
                 setNewOccasion('');
                 setShowOccasionInput(false);
               }}
@@ -594,8 +615,7 @@ function StepDetails({
             <TouchableOpacity
               style={styles.choiceAddButton}
               onPress={async () => {
-                if (newOccasion.trim()) await addOccasion(newOccasion.trim());
-                setSelectedOccasions((previous) => newOccasion.trim() ? [...previous, newOccasion.trim()] : previous);
+                await addNewOccasion();
                 setNewOccasion('');
                 setShowOccasionInput(false);
               }}
@@ -759,10 +779,8 @@ export default function AddItemScreen() {
     try {
       // Upload photo to Supabase Storage
       const imageUrl = await uploadImageToSupabase(itemData.imageUri);
-      if (!imageUrl) {
-        throw new Error('The photo could not be uploaded. The item was not saved.');
-      }
-      const wornImage = wornUri ? await uploadImageToSupabase(wornUri) : null;
+      // The "Me wearing it" photo is extra: if it fails, still save the piece.
+      const wornImage = wornUri ? await uploadImageToSupabase(wornUri).catch(() => null) : null;
       // Save item to database via context
       const savedItem = await addItem({
         name: itemData.name,
@@ -788,8 +806,8 @@ export default function AddItemScreen() {
         setWornUri(null);
         setStep(1);
       }, 1200);
-    } catch (err) {
-      Alert.alert('Error', 'Could not save item. Please try again.');
+    } catch (err: any) {
+      Alert.alert('Could not save item', `${err?.message ?? String(err)}\n\nPlease take a screenshot of this message.`);
       console.error('handleSave error:', err);
     } finally {
       setSaving(false);

@@ -628,7 +628,7 @@ export default function ItemDetailScreen() {
         <Text style={styles.sectionLabel}>Occasions</Text>
         <Text style={styles.sectionSub}>Optional — select every occasion this item works for.</Text>
         <View style={styles.seasonRow}>
-          {occasions.map((occasion) => {
+          {occasions.filter((occasion, index, all) => all.findIndex((o) => o.name.trim().toLowerCase() === occasion.name.trim().toLowerCase()) === index).map((occasion) => {
             const isSelected = selectedOccasions.includes(occasion.name);
             return (
               <TouchableOpacity
