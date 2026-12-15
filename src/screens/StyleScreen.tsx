@@ -25,6 +25,8 @@ import { Colors, Spacing, BorderRadius, Typography } from "../theme";
 import { ClothingItem, useCloset } from "../context/ClosetContext";
 import { useOutfits } from "../context/OutfitContext";
 import { uploadImageToSupabase } from '../lib/uploadImage';
+import TryOnSheet from '../components/TryOnSheet';
+import { tryOnCategory } from '../lib/tryOn';
 
 
 const ALL_CATEGORIES = [
@@ -102,6 +104,7 @@ export default function StyleScreen() {
   const [occasionNameDraft, setOccasionNameDraft] = useState("");
   const [lookPhotoUri, setLookPhotoUri] = useState<string | null>(null);
   const [savingOutfit, setSavingOutfit] = useState(false);
+  const [showTryOn, setShowTryOn] = useState(false);
 
   const { saveOutfit, updateOutfit, categories, occasions, addOccasion, renameOccasion, deleteOccasion, sharePost } = useOutfits();
 
@@ -205,6 +208,22 @@ export default function StyleScreen() {
       // The list remains unchanged when deletion is not permitted.
     }
   };
+
+  // Whole-outfit try-on from the Save sheet: every piece showing right now, top to toe.
+  const currentPieces = slots
+    .filter((s) => s.items.length > 0)
+    .map((s) => s.items[s.currentIndex])
+    .filter(Boolean);
+  const rankPiece = (item: ClothingItem) => {
+    const kind = tryOnCategory(item.category);
+    return kind === 'tops' || kind === 'one-pieces' ? 0 : kind === 'bottoms' ? 1 : 2;
+  };
+  const tryOnImages = [...currentPieces]
+    .sort((a, b) => rankPiece(a) - rankPiece(b))
+    .map((item) => item.image_url ?? item.image)
+    .filter((uri): uri is string => !!uri);
+  const canTryOn = tryOnImages.length > 0 && currentPieces.some((item) => !!(item.image_url ?? item.image) && !!tryOnCategory(item.category));
+  const singlePiece = currentPieces.length === 1 ? currentPieces[0] : null;
 
   const confirmSave = async () => {
     if (!outfitName.trim() || savingOutfit) return;
@@ -672,6 +691,13 @@ export default function StyleScreen() {
                 )}
               </TouchableOpacity>
 
+              {canTryOn && (
+                <TouchableOpacity style={styles.tryOnLookBtn} onPress={() => setShowTryOn(true)} activeOpacity={0.85}>
+                  <Ionicons name="sparkles-outline" size={18} color={Colors.primary} />
+                  <Text style={styles.tryOnLookText}>Try it on</Text>
+                </TouchableOpacity>
+              )}
+
               <TouchableOpacity
                 style={[styles.confirmSaveBtn, (!outfitName.trim() || savingOutfit) && { opacity: 0.4 }]}
                 onPress={confirmSave}
@@ -682,6 +708,17 @@ export default function StyleScreen() {
               </TouchableOpacity>
             </View>
           </KeyboardAvoidingView>
+          {canTryOn && (
+            <TryOnSheet
+              visible={showTryOn}
+              onClose={() => setShowTryOn(false)}
+              category={singlePiece ? tryOnCategory(singlePiece.category)! : 'outfit'}
+              garmentImage={singlePiece ? (singlePiece.image_url ?? singlePiece.image) : undefined}
+              outfitImages={singlePiece ? undefined : tryOnImages}
+              title={outfitName.trim() || undefined}
+              onUseResult={(uri) => setLookPhotoUri(uri)}
+            />
+          )}
         </View>
       </Modal>
 
@@ -1148,6 +1185,19 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSize.sm,
     fontWeight: "600",
   },
+  tryOnLookBtn: {
+    marginTop: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.xs,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    backgroundColor: Colors.white,
+  },
+  tryOnLookText: { color: Colors.primary, fontWeight: '800', fontSize: Typography.fontSize.base },
   lookPhotoCard: {
     minHeight: 74,
     flexDirection: 'row',

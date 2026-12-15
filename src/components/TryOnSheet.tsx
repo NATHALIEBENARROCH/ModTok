@@ -34,10 +34,12 @@ type Props = {
   title?: string;
   /** Photos of every piece in an outfit (shoes and bags too), tried on together. */
   outfitImages?: string[];
+  /** When given, a "Use this photo" button appears under the result (e.g. as a look's photo). */
+  onUseResult?: (uri: string) => void;
 };
 
 /** "Try it on" sheet: put a piece of clothing on your own photo or on a model, using AI. */
-export default function TryOnSheet({ visible, onClose, garmentImage, category, title, outfitImages }: Props) {
+export default function TryOnSheet({ visible, onClose, garmentImage, category, title, outfitImages, onUseResult }: Props) {
   const navigation = useNavigation<any>();
   const { isGuest } = useAccount();
   const [loading, setLoading] = useState<TryOnPerson | null>(null);
@@ -160,6 +162,12 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
             </>
           ) : (
             <>
+              {!!result && !loading && !!onUseResult && (
+                <TouchableOpacity style={[styles.primaryButton, styles.useButton]} onPress={() => { onUseResult(result); close(); }}>
+                  <Ionicons name="checkmark-circle-outline" size={21} color={Colors.white} />
+                  <Text style={styles.primaryButtonText}>Use this as my look photo</Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity style={[styles.primaryButton, !!loading && styles.disabled]} onPress={onTryOnYou} disabled={!!loading}>
                 <Ionicons name="camera-outline" size={21} color={Colors.white} />
                 <Text style={styles.primaryButtonText}>Try on you</Text>
@@ -195,6 +203,7 @@ const styles = StyleSheet.create({
   imageFrame: { width: '100%', aspectRatio: 0.72, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.white, borderRadius: BorderRadius.xl, borderWidth: 1, borderColor: Colors.cardBorder, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   result: { backgroundColor: Colors.white },
+  useButton: { backgroundColor: Colors.textPrimary },
   loadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(26,26,26,0.55)' },
   loadingText: { marginTop: Spacing.md, color: Colors.white, fontSize: Typography.fontSize.md, fontWeight: '800' },
   loadingSub: { marginTop: 4, color: Colors.white, fontSize: Typography.fontSize.sm },
