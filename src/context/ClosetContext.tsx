@@ -175,7 +175,7 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
   const addItem = useCallback(
     async (item: Omit<ClothingItem, 'id' | 'addedDate'>): Promise<ClothingItem | null> => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return null;
+      if (!user) throw new Error('You are signed out. Please sign in again.');
 
       const { data, error } = await supabase
         .from('closet_items')
@@ -202,7 +202,8 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
 
       if (error) {
         console.error('addItem error:', error);
-        return null;
+        // Shown to the person so the real reason is visible (e.g. a database rule).
+        throw new Error(`Database: ${error.message}${error.details ? ` (${error.details})` : ''}${error.code ? ` [${error.code}]` : ''}`);
       }
 
       let newItem = rowToItem(data);

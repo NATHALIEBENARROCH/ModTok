@@ -30,10 +30,11 @@ import { cleanUpPhoto } from '../lib/cleanPhoto';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
 
 // Upload a local image URI to Supabase Storage and return the public URL
-async function uploadImageToSupabase(localUri: string): Promise<string | null> {
+// Throws with the real reason when the upload fails, so the person sees it.
+async function uploadImageToSupabase(localUri: string): Promise<string> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return null;
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (!user) throw new Error(`You are signed out (${userError?.message ?? 'no session'}). Please sign in again.`);
     // A photo cleaned up on the server is already saved in storage, so use it as it is.
     if (localUri.startsWith('https://')) return localUri;
     const response = await fetch(localUri);
@@ -47,12 +48,15 @@ async function uploadImageToSupabase(localUri: string): Promise<string | null> {
     const { error: uploadError } = await supabase.storage
       .from('clothing-photos')
       .upload(filePath, arrayBuffer, { contentType, upsert: false });
-    if (uploadError) { console.error('Upload error:', uploadError); return null; }
+    if (uploadError) {
+      console.error('Upload error:', uploadError);
+      throw new Error(`Photo upload: ${uploadError.message} (${contentType}, ${Math.round(arrayBuffer.byteLength / 1024)} KB)`);
+    }
     const { data } = supabase.storage.from('clothing-photos').getPublicUrl(filePath);
     return data.publicUrl;
-  } catch (err) {
+  } catch (err: any) {
     console.error('uploadImageToSupabase error:', err);
-    return null;
+    throw new Error(err?.message ?? String(err));
   }
 }
 
@@ -759,10 +763,8 @@ export default function AddItemScreen() {
     try {
       // Upload photo to Supabase Storage
       const imageUrl = await uploadImageToSupabase(itemData.imageUri);
-      if (!imageUrl) {
-        throw new Error('The photo could not be uploaded. The item was not saved.');
-      }
-      const wornImage = wornUri ? await uploadImageToSupabase(wornUri) : null;
+      // The "Me wearing it" photo is extra: if it fails, still save the piece.
+      const wornImage = wornUri ? await uploadImageToSupabase(wornUri).catch(() => null) : null;
       // Save item to database via context
       const savedItem = await addItem({
         name: itemData.name,
@@ -788,8 +790,8 @@ export default function AddItemScreen() {
         setWornUri(null);
         setStep(1);
       }, 1200);
-    } catch (err) {
-      Alert.alert('Error', 'Could not save item. Please try again.');
+    } catch (err: any) {
+      Alert.alert('Could not save item', `${err?.message ?? String(err)}\n\nPlease take a screenshot of this message.`);
       console.error('handleSave error:', err);
     } finally {
       setSaving(false);
