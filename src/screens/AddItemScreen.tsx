@@ -33,8 +33,10 @@ import { pickerCategories, useCategories } from '../context/CategoryContext';
 // Throws with the real reason when the upload fails, so the person sees it.
 async function uploadImageToSupabase(localUri: string): Promise<string> {
   try {
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (!user) throw new Error(`You are signed out (${userError?.message ?? 'no session'}). Please sign in again.`);
+    // getSession reads the saved sign-in on the phone (refreshing it if needed) instead of asking the server first.
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    const user = session?.user;
+    if (!user) throw new Error(`You are signed out (${sessionError?.message ?? 'no session'}). Please sign in again.`);
     // A photo cleaned up on the server is already saved in storage, so use it as it is.
     if (localUri.startsWith('https://')) return localUri;
     const response = await fetch(localUri);
@@ -43,11 +45,17 @@ async function uploadImageToSupabase(localUri: string): Promise<string> {
     if (arrayBuffer.byteLength === 0) throw new Error('The selected photo was empty.');
 
     const ext = localUri.match(/\.([a-zA-Z0-9]+)(?:\?.*)?$/)?.[1] ?? 'jpg';
-    const filePath = `${user.id}/${Date.now()}.${ext}`;
+    let filePath = `${user.id}/${Date.now()}.${ext}`;
     const contentType = response.headers.get('content-type') || 'image/jpeg';
-    const { error: uploadError } = await supabase.storage
+    const send = () => supabase.storage
       .from('clothing-photos')
       .upload(filePath, arrayBuffer, { contentType, upsert: false });
+    // One retry under a new name: a weak phone connection often fails only the first time.
+    let { error: uploadError } = await send();
+    if (uploadError) {
+      filePath = `${user.id}/${Date.now()}-retry.${ext}`;
+      ({ error: uploadError } = await send());
+    }
     if (uploadError) {
       console.error('Upload error:', uploadError);
       throw new Error(`Photo upload: ${uploadError.message} (${contentType}, ${Math.round(arrayBuffer.byteLength / 1024)} KB)`);

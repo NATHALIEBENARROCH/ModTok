@@ -174,7 +174,8 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
 
   const addItem = useCallback(
     async (item: Omit<ClothingItem, 'id' | 'addedDate'>): Promise<ClothingItem | null> => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) throw new Error('You are signed out. Please sign in again.');
 
       const { data, error } = await supabase
