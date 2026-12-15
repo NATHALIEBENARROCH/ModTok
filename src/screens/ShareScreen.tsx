@@ -431,10 +431,12 @@ export default function ShareScreen({ route }: { route?: any }) {
                 outfits.map((outfit) => {
                   const active = selectedOutfitId === outfit.id;
                   const outfitItems = outfit.item_ids.map((id) => items.find((item) => item.id === id)).filter(Boolean);
-                  const cover = outfit.look_image_url ?? outfitItems[0]?.image_url ?? outfitItems[0]?.image;
+                  // Show the whole outfit (your look photo + every piece), not just one piece.
+                  const pieceUrls = outfitItems.map((item) => item?.image_url ?? item?.image).filter((u): u is string => !!u);
+                  const coverUrls = outfit.look_image_url ? [markLook(outfit.look_image_url), ...pieceUrls] : pieceUrls;
                   return (
                     <TouchableOpacity key={outfit.id} style={[styles.outfitChoice, active && styles.outfitChoiceActive]} onPress={() => setSelectedOutfitId(outfit.id)}>
-                      {cover ? <Image source={{ uri: cover }} style={styles.outfitChoiceImage} resizeMode="contain" /> : <View style={styles.outfitChoiceFallback}><Ionicons name="shirt-outline" size={24} color={Colors.primary} /></View>}
+                      {coverUrls.length > 0 ? <View style={styles.outfitChoiceImage}><OutfitMosaic urls={coverUrls} compact /></View> : <View style={styles.outfitChoiceFallback}><Ionicons name="shirt-outline" size={24} color={Colors.primary} /></View>}
                       <View style={styles.outfitChoiceCopy}>
                         <Text style={styles.outfitChoiceName}>{outfit.name}</Text>
                         <Text style={styles.outfitChoiceMeta}>{outfitItems.length} item{outfitItems.length === 1 ? '' : 's'}</Text>
@@ -616,7 +618,7 @@ const styles = StyleSheet.create({
   noOutfitsText: { color: Colors.textSecondary, fontSize: Typography.fontSize.sm, textAlign: 'center' },
   outfitChoice: { minHeight: 74, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.cardBorder, borderRadius: BorderRadius.md, padding: Spacing.sm, marginBottom: Spacing.sm },
   outfitChoiceActive: { borderWidth: 1.5, borderColor: Colors.primary, backgroundColor: '#FFF6F4' },
-  outfitChoiceImage: { width: 52, height: 58, borderRadius: BorderRadius.sm, backgroundColor: '#FFFDF9' },
+  outfitChoiceImage: { width: 110, height: 130, borderRadius: BorderRadius.sm, overflow: 'hidden', backgroundColor: '#FFFDF9' },
   outfitChoiceFallback: { width: 52, height: 58, borderRadius: BorderRadius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F9E5E1' },
   outfitChoiceCopy: { flex: 1 },
   outfitChoiceName: { color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '800' },

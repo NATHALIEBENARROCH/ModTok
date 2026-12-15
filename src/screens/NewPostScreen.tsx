@@ -1,4 +1,4 @@
-import { markLook } from '../components/OutfitMosaic';
+import OutfitMosaic, { markLook } from '../components/OutfitMosaic';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useMemo, useState } from 'react';
 import {
@@ -207,11 +207,14 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbRow}>
                   {outfits.map((outfit) => {
                     const active = outfit.id === outfitId;
-                    const first = items.find((item) => outfit.item_ids.includes(item.id));
-                    const cover = outfit.look_image_url ?? first?.image_url ?? first?.image;
+                    const pieceUrls = outfit.item_ids
+                      .map((id) => items.find((item) => item.id === id))
+                      .map((item) => item?.image_url ?? item?.image)
+                      .filter((u): u is string => !!u);
+                    const coverUrls = outfit.look_image_url ? [markLook(outfit.look_image_url), ...pieceUrls] : pieceUrls;
                     return (
                       <TouchableOpacity key={outfit.id} style={[styles.thumb, active && styles.thumbActive]} onPress={() => setOutfitId(outfit.id)}>
-                        {cover ? <Image source={{ uri: cover }} style={styles.thumbImage} resizeMode="contain" /> : <Ionicons name="shirt-outline" size={24} color={Colors.primary} />}
+                        {coverUrls.length > 0 ? <View style={styles.thumbImage}><OutfitMosaic urls={coverUrls} compact /></View> : <Ionicons name="shirt-outline" size={24} color={Colors.primary} />}
                         <Text style={styles.thumbLabel} numberOfLines={1}>{outfit.name}</Text>
                       </TouchableOpacity>
                     );
@@ -314,9 +317,9 @@ const styles = StyleSheet.create({
   optionalLabel: { fontWeight: '500', letterSpacing: 0 },
   helperText: { marginTop: Spacing.sm, color: Colors.textSecondary, fontSize: Typography.fontSize.xs, lineHeight: 18 },
   thumbRow: { gap: Spacing.sm },
-  thumb: { width: 96, padding: 6, alignItems: 'center', borderRadius: BorderRadius.md, borderWidth: 1, borderColor: Colors.cardBorder, backgroundColor: Colors.white },
+  thumb: { width: 140, padding: 6, alignItems: 'center', borderRadius: BorderRadius.md, borderWidth: 1, borderColor: Colors.cardBorder, backgroundColor: Colors.white },
   thumbActive: { borderWidth: 2, borderColor: Colors.primary },
-  thumbImage: { width: 80, height: 92, backgroundColor: '#FFFDF9' },
+  thumbImage: { width: 124, height: 150, overflow: 'hidden', backgroundColor: '#FFFDF9' },
   thumbLabel: { marginTop: 4, color: Colors.textPrimary, fontSize: Typography.fontSize.xs, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   gridCell: { width: '31%' as any, aspectRatio: 0.85, padding: 4, borderRadius: BorderRadius.md, borderWidth: 1, borderColor: Colors.cardBorder, backgroundColor: Colors.white },
