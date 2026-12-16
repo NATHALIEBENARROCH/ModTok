@@ -23,13 +23,14 @@ import FollowButton from '../components/FollowButton';
 import OutfitMosaic, { markLook } from '../components/OutfitMosaic';
 import { useCloset } from '../context/ClosetContext';
 import { useMarketplace } from '../context/MarketplaceContext';
-import { formatUsd } from '../types/marketplace';
+import { formatMoney } from '../types/marketplace';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
 import { askForPushIfNeeded } from '../lib/pushNotifications';
 import { PersonSummary, personName, useSocial } from '../context/SocialContext';
 import FeedPostCard from '../components/FeedPostCard';
 import PersonRow from '../components/PersonRow';
+import { t, tn } from '../i18n';
 
 function storyCover(story: ShareStory) {
   return story.image_urls?.[0] ?? '';
@@ -37,14 +38,14 @@ function storyCover(story: ShareStory) {
 
 function displayName(story: ShareStory, own: boolean) {
   if (own) return 'Your Story';
-  return 'Style story';
+  return t('Style story');
 }
 
 export default function ShareScreen({ route }: { route?: any }) {
   const navigation = useNavigation<any>();
   const { outfits, shareStories, createShareStory, loadShareStories } = useOutfit();
   const { items } = useCloset();
-  const { myListings, blockSeller } = useMarketplace();
+  const { myListings, blockSeller, listings } = useMarketplace();
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [creatorVisible, setCreatorVisible] = useState(false);
   const [viewerStory, setViewerStory] = useState<ShareStory | null>(null);
@@ -152,29 +153,29 @@ export default function ShareScreen({ route }: { route?: any }) {
           reason,
         });
         if (error) throw error;
-        Alert.alert('Report received', 'Thank you. ModTok will review this story.');
+        Alert.alert(t('Report received'), t('Thank you. ModTok will review this story.'));
       } catch (error: any) {
-        Alert.alert('Could not report story', error?.message ?? 'Please try again.');
+        Alert.alert(t('Could not report story'), error?.message ?? t('Please try again.'));
       }
     };
-    Alert.alert('Report this story', 'Why are you reporting it?', [
-      { text: 'Spam', onPress: () => submit('spam') },
-      { text: 'Harassment', onPress: () => submit('harassment') },
-      { text: 'Inappropriate', onPress: () => submit('inappropriate') },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Report this story'), t('Why are you reporting it?'), [
+      { text: t('Spam'), onPress: () => submit('spam') },
+      { text: t('Harassment'), onPress: () => submit('harassment') },
+      { text: t('Inappropriate'), onPress: () => submit('inappropriate') },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   };
 
   const showStoryOptions = (story: ShareStory) => {
-    Alert.alert('Story options', undefined, [
-      { text: 'Report story', onPress: () => reportStory(story) },
+    Alert.alert(t('Story options'), undefined, [
+      { text: t('Report story'), onPress: () => reportStory(story) },
       {
-        text: 'Block this user',
+        text: t('Block this user'),
         style: 'destructive',
-        onPress: () => Alert.alert('Block this user?', 'Their stories and listings will no longer appear for you.', [
-          { text: 'Cancel', style: 'cancel' },
+        onPress: () => Alert.alert(t('Block this user?'), t('Their stories and listings will no longer appear for you.'), [
+          { text: t('Cancel'), style: 'cancel' },
           {
-            text: 'Block',
+            text: t('Block'),
             style: 'destructive',
             onPress: async () => {
               try {
@@ -182,13 +183,13 @@ export default function ShareScreen({ route }: { route?: any }) {
                 setViewerStory(null);
                 await loadShareStories();
               } catch (error: any) {
-                Alert.alert('Could not block user', error?.message ?? 'Please try again.');
+                Alert.alert(t('Could not block user'), error?.message ?? t('Please try again.'));
               }
             },
           },
         ]),
       },
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   };
 
@@ -212,7 +213,7 @@ export default function ShareScreen({ route }: { route?: any }) {
 
   const shareStory = async () => {
     if (!selectedOutfit) {
-      Alert.alert('Choose a saved outfit', 'Save an outfit in Style first, then come back to share it as a story.');
+      Alert.alert(t('Choose a saved outfit'), t('Save an outfit in Style first, then come back to share it as a story.'));
       return;
     }
     // You wearing it first (if there's a photo), then every piece of the outfit.
@@ -223,7 +224,7 @@ export default function ShareScreen({ route }: { route?: any }) {
       ? [markLook(selectedOutfit.look_image_url), ...pieceUrls]
       : pieceUrls;
     if (imageUrls.length === 0) {
-      Alert.alert('No outfit photos', 'This outfit needs at least one wardrobe photo before it can become a story.');
+      Alert.alert(t('No outfit photos'), t('This outfit needs at least one wardrobe photo before it can become a story.'));
       return;
     }
     const taggedItem = listedItems.find((item) => item.id === taggedItemId);
@@ -239,7 +240,7 @@ export default function ShareScreen({ route }: { route?: any }) {
         tagged_item_price: taggedItem ? taggedItem.price_cents / 100 : null,
       });
       if (!created) {
-        Alert.alert('Could not share story', 'Please sign in and try again.');
+        Alert.alert(t('Could not share story'), t('Please sign in and try again.'));
         return;
       }
       if (alsoPost) {
@@ -253,13 +254,13 @@ export default function ShareScreen({ route }: { route?: any }) {
           });
           void refreshFeed();
         } catch (postError: any) {
-          Alert.alert('Story shared', `But it could not be posted to your Feed: ${postError?.message ?? 'please try again.'}`);
+          Alert.alert(t('Story shared'), t('But it could not be posted to your Feed: {message}', { message: postError?.message ?? 'please try again.' }));
         }
       }
       resetCreator();
       setViewerStory(created);
     } catch (error) {
-      Alert.alert('Could not share story', 'Run the Share Stories setup in Supabase, then try again.');
+      Alert.alert(t('Could not share story'), t('Run the Share Stories setup in Supabase, then try again.'));
       console.error('share story error:', error);
     } finally {
       setSharing(false);
@@ -267,10 +268,10 @@ export default function ShareScreen({ route }: { route?: any }) {
   };
 
   const openNewMenu = () => {
-    Alert.alert('Create', undefined, [
-      { text: 'New post', onPress: () => navigation.navigate('NewPost') },
-      { text: 'Add to your story (24 hours)', onPress: openCreator },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Create'), undefined, [
+      { text: t('New post'), onPress: () => navigation.navigate('NewPost') },
+      { text: t('Add to your story (24 hours)'), onPress: openCreator },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   };
 
@@ -297,7 +298,7 @@ export default function ShareScreen({ route }: { route?: any }) {
                   <Ionicons name="person-outline" size={25} color={Colors.primary} />
                 )}
               </View>
-              <Text style={styles.storyLabel}>Your Story</Text>
+              <Text style={styles.storyLabel}>{t('Your Story')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.addStoryBadge} onPress={() => openCreator()} activeOpacity={0.8}>
               <Ionicons name="add" size={16} color={Colors.white} />
@@ -318,16 +319,16 @@ export default function ShareScreen({ route }: { route?: any }) {
           ))}
 
           {/* Follow more people to see their stories here. */}
-          <TouchableOpacity style={styles.storyItem} onPress={() => navigation.navigate('FindPeople')} activeOpacity={0.82} accessibilityLabel="Find people to follow">
+          <TouchableOpacity style={styles.storyItem} onPress={() => navigation.navigate('FindPeople')} activeOpacity={0.82} accessibilityLabel={t('Find people to follow')}>
             <View style={[styles.storyRing, styles.storyRingEmpty]}>
               <Ionicons name="person-add-outline" size={24} color={Colors.primary} />
             </View>
-            <Text style={styles.storyLabel} numberOfLines={1}>Find people</Text>
+            <Text style={styles.storyLabel} numberOfLines={1}>{t('Find people')}</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>
       <View style={styles.feedTabs}>
-        {([['forYou', 'For you'], ['following', 'Following']] as const).map(([mode, label]) => (
+        {([['forYou', t('For you')], ['following', t('Following')]] as const).map(([mode, label]) => (
           <TouchableOpacity
             key={mode}
             style={[styles.feedTab, feedMode === mode && styles.feedTabActive]}
@@ -342,7 +343,7 @@ export default function ShareScreen({ route }: { route?: any }) {
       {setupMissing && (
         <View style={styles.noticeCard}>
           <Ionicons name="construct-outline" size={20} color={Colors.primary} />
-          <Text style={styles.noticeText}>The feed is almost ready. Run supabase/v1_2_follow_and_feed.sql in Supabase to turn on following and posts.</Text>
+          <Text style={styles.noticeText}>{t('The feed is almost ready. Run supabase/v1_2_follow_and_feed.sql in Supabase to turn on following and posts.')}</Text>
         </View>
       )}
     </View>
@@ -355,27 +356,27 @@ export default function ShareScreen({ route }: { route?: any }) {
       <View style={styles.emptyIconCircle}>
         <Ionicons name="people-outline" size={36} color={Colors.primary} />
       </View>
-      <Text style={styles.emptyTitle}>{feedMode === 'following' && followingIds.size === 0 ? 'Follow people you love' : 'No posts yet'}</Text>
+      <Text style={styles.emptyTitle}>{feedMode === 'following' && followingIds.size === 0 ? t('Follow people you love') : t('No posts yet')}</Text>
       <Text style={styles.emptyText}>
         {feedMode === 'forYou'
-          ? 'Be the first to post: share an outfit or a closet find.'
+          ? t('Be the first to post: share an outfit or a closet find.')
           : followingIds.size === 0
-          ? 'When you follow people, their outfits and closet finds show up here. You can also post your own looks.'
-          : 'The people you follow haven’t posted yet. Be the first: share an outfit or a closet find.'}
+          ? t('When you follow people, their outfits and closet finds show up here. You can also post your own looks.')
+          : t('The people you follow haven’t posted yet. Be the first: share an outfit or a closet find.')}
       </Text>
       <View style={styles.emptyButtons}>
         <TouchableOpacity style={styles.createStoryButton} onPress={() => navigation.navigate('FindPeople')}>
           <Ionicons name="person-add-outline" size={18} color={Colors.white} />
-          <Text style={styles.createStoryText}>Find people</Text>
+          <Text style={styles.createStoryText}>{t('Find people')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.outlineButton} onPress={() => navigation.navigate('NewPost')}>
           <Ionicons name="add" size={19} color={Colors.textPrimary} />
-          <Text style={styles.outlineButtonText}>New post</Text>
+          <Text style={styles.outlineButtonText}>{t('New post')}</Text>
         </TouchableOpacity>
       </View>
       {suggestions.length > 0 && (
         <View style={styles.suggestions}>
-          <Text style={styles.suggestionsTitle}>Suggested for you</Text>
+          <Text style={styles.suggestionsTitle}>{t('Suggested for you')}</Text>
           {suggestions.slice(0, 5).map((person) => (
             <PersonRow key={person.id} person={person} onPress={() => navigation.navigate('UserProfile', { userId: person.id })} />
           ))}
@@ -387,12 +388,12 @@ export default function ShareScreen({ route }: { route?: any }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.navigate('FindPeople')} accessibilityLabel="Find people">
+        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.navigate('FindPeople')} accessibilityLabel={t('Find people')}>
           <Ionicons name="person-add-outline" size={22} color={Colors.black} />
         </TouchableOpacity>
-        <Text style={styles.title}>Feed</Text>
+        <Text style={styles.title}>{t('Feed')}</Text>
         <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.navigate('Activity')} accessibilityLabel={unreadCount > 0 ? `Activity, ${unreadCount} new` : 'Activity'}>
+          <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.navigate('Activity')} accessibilityLabel={unreadCount > 0 ? t('Activity, {unreadCount} new', { unreadCount: unreadCount }) : t('Activity')}>
             <Ionicons name="notifications-outline" size={23} color={Colors.black} />
             {unreadCount > 0 && (
               <View style={styles.bellBadge}>
@@ -400,7 +401,7 @@ export default function ShareScreen({ route }: { route?: any }) {
               </View>
             )}
           </TouchableOpacity>
-          <TouchableOpacity style={styles.headerBtn} onPress={openNewMenu} accessibilityLabel="Create a post or story">
+          <TouchableOpacity style={styles.headerBtn} onPress={openNewMenu} accessibilityLabel={t('Create a post or story')}>
             <Ionicons name="add-circle-outline" size={25} color={Colors.primary} />
           </TouchableOpacity>
         </View>
@@ -430,14 +431,14 @@ export default function ShareScreen({ route }: { route?: any }) {
         <SafeAreaView style={styles.modalSafeArea}>
           <KeyboardAvoidingView style={styles.creatorKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={styles.creatorHeader}>
-              <Text style={styles.creatorTitle}>Add Story</Text>
+              <Text style={styles.creatorTitle}>{t('Add Story')}</Text>
             </View>
             <ScrollView contentContainerStyle={styles.creatorContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-              <Text style={styles.fieldLabel}>CHOOSE A SAVED OUTFIT</Text>
+              <Text style={styles.fieldLabel}>{t('CHOOSE A SAVED OUTFIT')}</Text>
               {outfits.length === 0 ? (
                 <View style={styles.noOutfitsCard}>
                   <Ionicons name="bookmark-outline" size={32} color={Colors.mediumGray} />
-                  <Text style={styles.noOutfitsText}>Save an outfit in Style before creating a story.</Text>
+                  <Text style={styles.noOutfitsText}>{t('Save an outfit in Style before creating a story.')}</Text>
                 </View>
               ) : (
                 outfits.map((outfit) => {
@@ -451,7 +452,7 @@ export default function ShareScreen({ route }: { route?: any }) {
                       {coverUrls.length > 0 ? <View style={styles.outfitChoiceImage}><OutfitMosaic urls={coverUrls} compact /></View> : <View style={styles.outfitChoiceFallback}><Ionicons name="shirt-outline" size={24} color={Colors.primary} /></View>}
                       <View style={styles.outfitChoiceCopy}>
                         <Text style={styles.outfitChoiceName}>{outfit.name}</Text>
-                        <Text style={styles.outfitChoiceMeta}>{outfitItems.length} item{outfitItems.length === 1 ? '' : 's'}</Text>
+                        <Text style={styles.outfitChoiceMeta}>{tn(outfitItems.length, '{n} item', '{n} items')}</Text>
                       </View>
                       <Ionicons name={active ? 'checkmark-circle' : 'ellipse-outline'} size={23} color={active ? Colors.primary : Colors.mediumGray} />
                     </TouchableOpacity>
@@ -459,43 +460,43 @@ export default function ShareScreen({ route }: { route?: any }) {
                 })
               )}
 
-              <Text style={styles.fieldLabel}>CAPTION <Text style={styles.optionalLabel}>(OPTIONAL)</Text></Text>
+              <Text style={styles.fieldLabel}>{t('CAPTION')}{' '}<Text style={styles.optionalLabel}>{t('(OPTIONAL)')}</Text></Text>
               <TextInput
                 style={styles.captionInput}
-                placeholder="Say something about this look"
+                placeholder={t('Say something about this look')}
                 placeholderTextColor={Colors.mediumGray}
                 value={caption}
                 onChangeText={setCaption}
                 multiline
               />
 
-              <Text style={styles.fieldLabel}>TAG A LISTED ITEM <Text style={styles.optionalLabel}>(OPTIONAL)</Text></Text>
+              <Text style={styles.fieldLabel}>{t('TAG A LISTED ITEM')}{' '}<Text style={styles.optionalLabel}>{t('(OPTIONAL)')}</Text></Text>
               <TouchableOpacity style={[styles.tagChoice, taggedItemId === null && styles.tagChoiceActive]} onPress={() => setTaggedItemId(null)}>
-                <Text style={[styles.tagChoiceText, taggedItemId === null && styles.tagChoiceTextActive]}>No item tag</Text>
+                <Text style={[styles.tagChoiceText, taggedItemId === null && styles.tagChoiceTextActive]}>{t('No item tag')}</Text>
               </TouchableOpacity>
               {listedItems.map((item) => {
                 const active = taggedItemId === item.id;
                 return (
                   <TouchableOpacity key={item.id} style={[styles.tagChoice, active && styles.tagChoiceActive]} onPress={() => setTaggedItemId(item.id)}>
-                    <Text style={[styles.tagChoiceText, active && styles.tagChoiceTextActive]}>{item.title} · {formatUsd(item.price_cents)}</Text>
+                    <Text style={[styles.tagChoiceText, active && styles.tagChoiceTextActive]}>{item.title} · {formatMoney(item.price_cents, item.currency)}</Text>
                     {active && <Ionicons name="checkmark" size={16} color={Colors.white} />}
                   </TouchableOpacity>
                 );
               })}
-              {listedItems.length === 0 && <Text style={styles.helperText}>You have no listed items yet. Stories can still be shared without a shop tag.</Text>}
+              {listedItems.length === 0 && <Text style={styles.helperText}>{t('You have no listed items yet. Stories can still be shared without a shop tag.')}</Text>}
               <View style={{ height: Spacing.md }} />
             </ScrollView>
             <TouchableOpacity style={styles.alsoPostRow} onPress={() => setAlsoPost((v) => !v)} activeOpacity={0.8}>
               <Ionicons name={alsoPost ? 'checkbox' : 'square-outline'} size={22} color={Colors.primary} />
-              <Text style={styles.alsoPostText}>Also post it to my Feed and profile (stories disappear after 24 hours)</Text>
+              <Text style={styles.alsoPostText}>{t('Also post it to my Feed and profile (stories disappear after 24 hours)')}</Text>
             </TouchableOpacity>
             <View style={styles.creatorFooter}>
               <TouchableOpacity style={styles.cancelButton} onPress={resetCreator} disabled={sharing}>
-                <Text style={styles.cancelButtonText}>Cancel</Text>
+                <Text style={styles.cancelButtonText}>{t('Cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.shareButton, sharing && styles.shareButtonDisabled]} onPress={shareStory} disabled={sharing || outfits.length === 0}>
                 <Ionicons name="paper-plane-outline" size={18} color={Colors.white} />
-                <Text style={styles.shareButtonText}>{sharing ? 'Sharing...' : 'Share Story'}</Text>
+                <Text style={styles.shareButtonText}>{sharing ? t('Sharing...') : t('Share Story')}</Text>
               </TouchableOpacity>
             </View>
           </KeyboardAvoidingView>
@@ -552,7 +553,7 @@ export default function ShareScreen({ route }: { route?: any }) {
                   }}
                 >
                   <Ionicons name="pricetag" size={16} color={Colors.primary} />
-                  <Text style={styles.storyTagText}>{viewerStory.tagged_item_name}{viewerStory.tagged_item_price ? ` · $${viewerStory.tagged_item_price.toFixed(2)}` : ''}</Text>
+                  <Text style={styles.storyTagText}>{viewerStory.tagged_item_name}{viewerStory.tagged_item_price ? ` · ${formatMoney(Math.round(viewerStory.tagged_item_price * 100), [...listings, ...myListings].find((item) => item.id === viewerStory.tagged_listing_id)?.currency ?? 'usd')}` : ''}</Text>
                   {!!viewerStory.tagged_listing_id && <Ionicons name="chevron-forward" size={16} color={Colors.primary} />}
                 </TouchableOpacity>
               )}
@@ -560,7 +561,7 @@ export default function ShareScreen({ route }: { route?: any }) {
             <View style={styles.viewerFooter}>
               <TouchableOpacity style={styles.viewerCloseButton} onPress={() => setViewerStory(null)}>
                 <Ionicons name="close" size={19} color={Colors.white} />
-                <Text style={styles.viewerCloseButtonText}>Close</Text>
+                <Text style={styles.viewerCloseButtonText}>{t('Close')}</Text>
               </TouchableOpacity>
             </View>
           </SafeAreaView>

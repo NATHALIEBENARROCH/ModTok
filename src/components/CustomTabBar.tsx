@@ -11,6 +11,7 @@ import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import { Colors, Spacing, BorderRadius } from "../theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { t } from '../i18n';
 
 const TAB_ICONS: Record<
   string,
@@ -20,13 +21,13 @@ const TAB_ICONS: Record<
     label: string;
   }
 > = {
-  Home: { icon: "home", lib: "Ionicons", label: "Sort" },
-  Style: { icon: "color-wand", lib: "Ionicons", label: "Style" },
-  Share: { icon: "people", lib: "Ionicons", label: "Feed" },
-  Add: { icon: "plus", lib: "Feather", label: "Add" },
-  Save: { icon: "bookmark", lib: "Ionicons", label: "Saved" },
-  Sell: { icon: "pricetag", lib: "Ionicons", label: "Sell" },
-  Profile: { icon: "person-circle", lib: "Ionicons", label: "Profile" },
+  Home: { icon: "home", lib: "Ionicons", label: t('Sort') },
+  Style: { icon: "color-wand", lib: "Ionicons", label: t('Style') },
+  Share: { icon: "people", lib: "Ionicons", label: t('Feed') },
+  Add: { icon: "plus", lib: "Feather", label: t('Add') },
+  Save: { icon: "bookmark", lib: "Ionicons", label: t('Saved') },
+  Sell: { icon: "pricetag", lib: "Ionicons", label: t('Sell') },
+  Profile: { icon: "person-circle", lib: "Ionicons", label: t('Profile') },
 };
 
 function TabIcon({

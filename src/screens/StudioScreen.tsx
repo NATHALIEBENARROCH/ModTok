@@ -21,6 +21,7 @@ import { usePortal } from '../context/PortalContext';
 import { avatarFor, personName, useSocial } from '../context/SocialContext';
 import { ClientLink, createClientInvite, endClientLink, getMyClients, inviteLink, profileLink } from '../lib/proClients';
 import ShopMyLooks from '../components/ShopMyLooks';
+import { t, tn } from '../i18n';
 
 // The pro portal: Stylist studio (clients) or Influencer studio (shop-my-looks page).
 export default function StudioScreen() {
@@ -51,8 +52,8 @@ function StylistStudio() {
       setClients(await getMyClients());
     } catch (e: any) {
       setError(/does not exist|Could not find/i.test(e?.message ?? '')
-        ? 'The stylist setup for the database has not been run yet.'
-        : e?.message ?? 'Could not load your clients.');
+        ? t('The stylist setup for the database has not been run yet.')
+        : e?.message ?? t('Could not load your clients.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -64,7 +65,7 @@ function StylistStudio() {
   const shareInvite = async (code: string) => {
     const name = personName(myProfile);
     await Share.share({
-      message: `${name} invited you to ModTok to set up and style your closet. Tap this link to accept: ${inviteLink(code)}\n\nIf the link doesn't open, enter code ${code} in ModTok > Profile > Settings > My stylist.`,
+      message: t('{name} invited you to ModTok to set up and style your closet. Tap this link to accept: {inviteLink}\n\nIf the link doesn\'t open, enter code {code} in ModTok > Profile > Settings > My stylist.', { name: name, inviteLink: inviteLink(code), code: code }),
     });
   };
 
@@ -75,16 +76,16 @@ function StylistStudio() {
       await shareInvite(code);
       await load();
     } catch (e: any) {
-      Alert.alert('Invite not created', e?.message ?? 'Please try again.');
+      Alert.alert(t('Invite not created'), e?.message ?? t('Please try again.'));
     } finally {
       setInviting(false);
     }
   };
 
   const cancelInvite = (link: ClientLink) => {
-    Alert.alert('Cancel this invite?', 'The link will stop working.', [
-      { text: 'Keep it', style: 'cancel' },
-      { text: 'Cancel invite', style: 'destructive', onPress: async () => { await endClientLink(link.link_id); void load(); } },
+    Alert.alert(t('Cancel this invite?'), t('The link will stop working.'), [
+      { text: t('Keep it'), style: 'cancel' },
+      { text: t('Cancel invite'), style: 'destructive', onPress: async () => { await endClientLink(link.link_id); void load(); } },
     ]);
   };
 
@@ -96,14 +97,14 @@ function StylistStudio() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} />}
     >
-      <Text style={styles.title}>Your clients</Text>
-      <Text style={styles.subtitle}>Set up their closets, build outfits from their clothes, and send them looks.</Text>
+      <Text style={styles.title}>{t('Your clients')}</Text>
+      <Text style={styles.subtitle}>{t('Set up their closets, build outfits from their clothes, and send them looks.')}</Text>
 
       <TouchableOpacity style={[styles.primaryBtn, inviting && { opacity: 0.7 }]} onPress={invite} disabled={inviting}>
         {inviting ? <ActivityIndicator color={Colors.white} /> : (
           <>
             <Ionicons name="person-add-outline" size={18} color={Colors.white} />
-            <Text style={styles.primaryBtnText}>Invite a client</Text>
+            <Text style={styles.primaryBtnText}>{t('Invite a client')}</Text>
           </>
         )}
       </TouchableOpacity>
@@ -117,8 +118,8 @@ function StylistStudio() {
           {active.length === 0 && pending.length === 0 && (
             <View style={styles.emptyCard}>
               <Ionicons name="people-outline" size={36} color={Colors.primary} />
-              <Text style={styles.emptyTitle}>No clients yet</Text>
-              <Text style={styles.emptyText}>Tap “Invite a client” and send the link by text, email or Instagram. Once they accept, their closet shows up here.</Text>
+              <Text style={styles.emptyTitle}>{t('No clients yet')}</Text>
+              <Text style={styles.emptyText}>{t('Tap “Invite a client” and send the link by text, email or Instagram. Once they accept, their closet shows up here.')}</Text>
             </View>
           )}
 
@@ -132,28 +133,28 @@ function StylistStudio() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.clientName}>{personName(client)}</Text>
                 <Text style={styles.clientMeta}>
-                  {client.item_count} {client.item_count === 1 ? 'piece' : 'pieces'} in closet
-                  {client.can_edit_closet ? '' : ' · view only'}
+                  {tn(client.item_count, '{n} piece in closet', '{n} pieces in closet')}
+                  {client.can_edit_closet ? '' : t(' · view only')}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={Colors.mediumGray} />
             </TouchableOpacity>
           ))}
 
-          {pending.length > 0 && <Text style={styles.sectionTitle}>Invites waiting</Text>}
+          {pending.length > 0 && <Text style={styles.sectionTitle}>{t('Invites waiting')}</Text>}
           {pending.map((link) => (
             <View key={link.link_id} style={styles.clientRow}>
               <View style={[styles.avatar, styles.pendingAvatar]}>
                 <Ionicons name="mail-outline" size={18} color={Colors.darkGray} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.clientName}>{link.invite_name || `Invite ${link.invite_code}`}</Text>
-                <Text style={styles.clientMeta}>Not accepted yet</Text>
+                <Text style={styles.clientName}>{link.invite_name || t('Invite {invite_code}', { invite_code: link.invite_code })}</Text>
+                <Text style={styles.clientMeta}>{t('Not accepted yet')}</Text>
               </View>
               <TouchableOpacity onPress={() => shareInvite(link.invite_code)} style={styles.smallBtn}>
-                <Text style={styles.smallBtnText}>Send again</Text>
+                <Text style={styles.smallBtnText}>{t('Send again')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => cancelInvite(link)} style={styles.iconBtn} accessibilityLabel="Cancel invite">
+              <TouchableOpacity onPress={() => cancelInvite(link)} style={styles.iconBtn} accessibilityLabel={t('Cancel invite')}>
                 <Ionicons name="close" size={18} color={Colors.mediumGray} />
               </TouchableOpacity>
             </View>
@@ -162,8 +163,8 @@ function StylistStudio() {
           <TouchableOpacity style={styles.infoCard} onPress={() => navigation.navigate('StylistPrices')}>
             <Ionicons name="card-outline" size={22} color={Colors.primary} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.infoTitle}>Prices and payouts</Text>
-              <Text style={styles.infoText}>Set your closet setup fee and monthly plan. Clients pay you in ModTok.</Text>
+              <Text style={styles.infoTitle}>{t('Prices and payouts')}</Text>
+              <Text style={styles.infoText}>{t('Set your closet setup fee and monthly plan. Clients pay you in ModTok.')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={Colors.mediumGray} />
           </TouchableOpacity>
@@ -180,24 +181,24 @@ function InfluencerStudio() {
   const sharePage = async () => {
     if (!myUserId) return;
     await Share.share({
-      message: `Shop my looks on ModTok: ${profileLink(myUserId)}`,
+      message: t('Shop my looks on ModTok: {profileLink}', { profileLink: profileLink(myUserId) }),
     });
   };
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Your studio</Text>
-      <Text style={styles.subtitle}>Post your looks, tag the pieces you sell, and share one link with your followers.</Text>
+      <Text style={styles.title}>{t('Your studio')}</Text>
+      <Text style={styles.subtitle}>{t('Post your looks, tag the pieces you sell, and share one link with your followers.')}</Text>
 
       <TouchableOpacity style={styles.primaryBtn} onPress={sharePage}>
         <Ionicons name="share-outline" size={18} color={Colors.white} />
-        <Text style={styles.primaryBtnText}>Share my page</Text>
+        <Text style={styles.primaryBtnText}>{t('Share my page')}</Text>
       </TouchableOpacity>
 
       <View style={styles.quickRow}>
         {[
-          { icon: 'camera-outline', label: 'Post a look', go: () => navigation.navigate('NewPost') },
-          { icon: 'pricetag-outline', label: 'Sell a piece', go: () => navigation.navigate('Sell') },
-          { icon: 'eye-outline', label: 'View my page', go: () => myUserId && navigation.navigate('UserProfile', { userId: myUserId }) },
+          { icon: 'camera-outline', label: t('Post a look'), go: () => navigation.navigate('NewPost') },
+          { icon: 'pricetag-outline', label: t('Sell a piece'), go: () => navigation.navigate('Sell') },
+          { icon: 'eye-outline', label: t('View my page'), go: () => myUserId && navigation.navigate('UserProfile', { userId: myUserId }) },
         ].map((q) => (
           <TouchableOpacity key={q.label} style={styles.quickBtn} onPress={q.go}>
             <Ionicons name={q.icon as any} size={22} color={Colors.primary} />
@@ -210,8 +211,8 @@ function InfluencerStudio() {
         <View style={{ marginHorizontal: -Spacing.base }}>
           <ShopMyLooks
             sellerId={myUserId}
-            title="Your shop"
-            emptyText="Pieces you list for sale show here and on your page."
+            title={t('Your shop')}
+            emptyText={t('Pieces you list for sale show here and on your page.')}
           />
         </View>
       )}
@@ -219,8 +220,8 @@ function InfluencerStudio() {
       <View style={styles.infoCard}>
         <Ionicons name="people-outline" size={22} color={Colors.primary} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.infoTitle}>{myProfile?.followers ?? 0} followers</Text>
-          <Text style={styles.infoText}>Your Influencer badge shows on your profile and posts.</Text>
+          <Text style={styles.infoTitle}>{tn(myProfile?.followers ?? 0, '{n} follower', '{n} followers')}</Text>
+          <Text style={styles.infoText}>{t('Your Influencer badge shows on your profile and posts.')}</Text>
         </View>
       </View>
       <View style={{ height: 120 }} />

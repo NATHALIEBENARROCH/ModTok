@@ -19,6 +19,7 @@ import { useCloset } from "../context/ClosetContext";
 import OutfitMosaic from "../components/OutfitMosaic";
 import { useSocial } from "../context/SocialContext";
 import { shareOutfitMenu } from "../lib/shareOutfit";
+import { t, tn } from '../i18n';
 
 // ─── Outfit Card ─────────────────────────────────────────────────────────────
 function OutfitCard({
@@ -64,13 +65,13 @@ function OutfitCard({
             {outfit.name}
           </Text>
           <Text style={styles.outfitMeta}>
-            {outfit.from_stylist ? 'From your stylist · ' : 'Tap to view or edit · '}{outfit.item_ids.length} items
+            {outfit.from_stylist ? t('From your stylist · ') : t('Tap to view or edit · ')}{tn(outfit.item_ids.length, '{n} item', '{n} items')}
           </Text>
         </View>
       </TouchableOpacity>
-      <TouchableOpacity style={styles.shareOutfitBtn} onPress={share} accessibilityLabel="Share outfit">
+      <TouchableOpacity style={styles.shareOutfitBtn} onPress={share} accessibilityLabel={t('Share outfit')}>
         <Ionicons name="share-outline" size={15} color={Colors.white} />
-        <Text style={styles.shareOutfitText}>Share</Text>
+        <Text style={styles.shareOutfitText}>{t('Share')}</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.deleteOutfitBtn}
@@ -106,7 +107,7 @@ function OccasionRow({
       <View style={styles.categorySection}>
         <Text style={styles.categoryTitle}>{occasion.name}</Text>
         <View style={styles.emptyRow}>
-          <Text style={styles.emptyRowText}>No outfits yet</Text>
+          <Text style={styles.emptyRowText}>{t('No outfits yet')}</Text>
         </View>
       </View>
     );
@@ -184,7 +185,7 @@ export default function SaveScreen() {
     const trimmed = newOccasionName.trim();
     if (!trimmed) return;
     if (occasions.some((o) => o.name.toLowerCase() === trimmed.toLowerCase())) {
-      Alert.alert("Already exists", `"${trimmed}" is already an occasion.`);
+      Alert.alert(t('Already exists'), t('"{trimmed}" is already an occasion.', { trimmed: trimmed }));
       return;
     }
     try {
@@ -192,21 +193,21 @@ export default function SaveScreen() {
       setNewOccasionName("");
       setAddOccasionVisible(false);
     } catch (error) {
-      Alert.alert("Error", "Failed to add occasion. Please try again.");
+      Alert.alert(t('Error'), t('Failed to add occasion. Please try again.'));
     }
   };
 
   const handleDeleteOccasion = (occasionId: string, occasionName: string) => {
-    Alert.alert("Delete Occasion", `Delete "${occasionName}"?`, [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t('Delete Occasion'), t('Delete "{occasionName}"?', { occasionName: occasionName }), [
+      { text: t('Cancel'), style: "cancel" },
       {
-        text: "Delete",
+        text: t('Delete'),
         style: "destructive",
         onPress: async () => {
           try {
             await deleteOccasion(occasionId);
           } catch (error) {
-            Alert.alert("Error", "Failed to delete occasion.");
+            Alert.alert(t('Error'), t('Failed to delete occasion.'));
           }
         },
       },
@@ -214,16 +215,16 @@ export default function SaveScreen() {
   };
 
   const handleDeleteOutfit = (outfitId: string) => {
-    Alert.alert('Delete Outfit', 'Remove this saved outfit?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Delete Outfit'), t('Remove this saved outfit?'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: async () => {
           try {
             await deleteOutfit(outfitId);
           } catch {
-            Alert.alert('Error', 'Failed to delete outfit. Please try again.');
+            Alert.alert(t('Error'), t('Failed to delete outfit. Please try again.'));
           }
         },
       },
@@ -240,7 +241,7 @@ export default function SaveScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={{ width: 36 }} />
-        <Text style={styles.title}>Saved</Text>
+        <Text style={styles.title}>{t('Saved')}</Text>
         {activeTab === "Occasions" ? (
           <TouchableOpacity
             style={styles.addBtn}
@@ -282,15 +283,15 @@ export default function SaveScreen() {
           {outfits.length === 0 && occasions.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons name="bookmark-outline" size={48} color={Colors.lightGray} />
-              <Text style={styles.emptyStateText}>No saved outfits yet</Text>
+              <Text style={styles.emptyStateText}>{t('No saved outfits yet')}</Text>
               <Text style={styles.emptyStateSubtext}>
-                Build a look in Style and tap Save Outfit to see it here.
+                {t('Build a look in Style and tap Save Outfit to see it here.')}
               </Text>
             </View>
           ) : (
             <>
               <OccasionRow
-                occasion={{ id: 'all-saved-outfits', name: 'All saved outfits', created_at: '' }}
+                occasion={{ id: 'all-saved-outfits', name: t('All saved outfits'), created_at: '' }}
                 outfits={outfits}
                 onDeleteOutfit={handleDeleteOutfit}
                 onOpenOutfit={(outfit) => navigation.navigate('OutfitDetail', { outfitId: outfit.id })}
@@ -325,9 +326,9 @@ export default function SaveScreen() {
                 size={48}
                 color={Colors.lightGray}
               />
-              <Text style={styles.emptyStateText}>No occasions yet</Text>
+              <Text style={styles.emptyStateText}>{t('No occasions yet')}</Text>
               <Text style={styles.emptyStateSubtext}>
-                Tap the + button to create your first occasion
+                {t('Tap the + button to create your first occasion')}
               </Text>
             </View>
           ) : (
@@ -345,8 +346,7 @@ export default function SaveScreen() {
                     />
                     <Text style={styles.categoryItemText}>{occasion.name}</Text>
                     <Text style={styles.categoryItemCount}>
-                      {occasionOutfitCount} outfit
-                      {occasionOutfitCount !== 1 ? "s" : ""}
+                      {tn(occasionOutfitCount, '{n} outfit', '{n} outfits')}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -375,7 +375,7 @@ export default function SaveScreen() {
               size={20}
               color={Colors.primary}
             />
-            <Text style={styles.addCategoryText}>Add Occasion</Text>
+            <Text style={styles.addCategoryText}>{t('Add Occasion')}</Text>
           </TouchableOpacity>
 
           <View style={{ height: 100 }} />
@@ -396,10 +396,10 @@ export default function SaveScreen() {
         >
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>New Occasion</Text>
+            <Text style={styles.modalTitle}>{t('New Occasion')}</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="e.g. Evening, Vacation, Sport..."
+              placeholder={t('e.g. Evening, Vacation, Sport...')}
               placeholderTextColor={Colors.textSecondary}
               value={newOccasionName}
               onChangeText={setNewOccasionName}
@@ -415,7 +415,7 @@ export default function SaveScreen() {
               onPress={handleAddOccasion}
               disabled={!newOccasionName.trim()}
             >
-              <Text style={styles.createBtnText}>Create Occasion</Text>
+              <Text style={styles.createBtnText}>{t('Create Occasion')}</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>

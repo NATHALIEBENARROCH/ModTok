@@ -14,7 +14,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { LISTING_SELECT, useMarketplace } from '../context/MarketplaceContext';
 import { supabase } from '../lib/supabase';
-import { BUYER_PROTECTION_INFO, CONDITION_LABELS, MarketplaceListing, PACKAGE_SIZE_LABELS, buyerProtectionCents, formatUsd } from '../types/marketplace';
+import { BUYER_PROTECTION_INFO, CONDITION_LABELS, MarketplaceListing, PACKAGE_SIZE_LABELS, RETURN_DAYS, SellerPublicInfo, buyerProtectionCents, formatMoney, regionOfCurrency } from '../types/marketplace';
+import { t } from '../i18n';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
@@ -31,7 +32,10 @@ export default function ProductDetailScreen() {
     bundle,
     addToBundle,
     startBundleWith,
+    getSellerInfo,
+    shopRegion,
   } = useMarketplace();
+  const [sellerInfo, setSellerInfo] = useState<SellerPublicInfo | null>(null);
   const [listing, setListing] = useState<MarketplaceListing | null>(
     [...listings, ...myListings].find((item) => item.id === listingId) ?? null,
   );
@@ -86,6 +90,14 @@ export default function ProductDetailScreen() {
       });
   }, [listingId]));
 
+  useEffect(() => {
+    if (!listing?.seller_id) return;
+    getSellerInfo(listing.seller_id).then(setSellerInfo).catch(() => setSellerInfo(null));
+  }, [getSellerInfo, listing?.seller_id]);
+
+  const money = (cents: number) => formatMoney(cents, listing?.currency ?? 'usd');
+  const inFrance = regionOfCurrency(listing?.currency) === 'FR';
+  const otherMarket = Boolean(listing) && regionOfCurrency(listing?.currency) !== shopRegion;
   const protection = listing ? buyerProtectionCents(listing.price_cents) : 0;
   const total = useMemo(
     () => listing ? listing.price_cents + listing.shipping_price_cents + buyerProtectionCents(listing.price_cents) : 0,
@@ -94,36 +106,36 @@ export default function ProductDetailScreen() {
 
   const report = () => {
     if (!listing) return;
-    Alert.alert('Report this listing', 'Why are you reporting it?', [
-      { text: 'Counterfeit', onPress: () => submitReport('counterfeit') },
-      { text: 'Fraud or scam', onPress: () => submitReport('fraud') },
-      { text: 'Inappropriate', onPress: () => submitReport('inappropriate') },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Report this listing'), t('Why are you reporting it?'), [
+      { text: t('Counterfeit'), onPress: () => submitReport('counterfeit') },
+      { text: t('Fraud or scam'), onPress: () => submitReport('fraud') },
+      { text: t('Inappropriate'), onPress: () => submitReport('inappropriate') },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   };
 
   const submitReport = async (reason: string) => {
     try {
       await reportListing(listingId, reason);
-      Alert.alert('Report received', 'Thank you. ModTok will review this listing.');
+      Alert.alert(t('Report received'), t('Thank you. ModTok will review this listing.'));
     } catch (error: any) {
-      Alert.alert('Could not report', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not report'), error?.message ?? t('Please try again.'));
     }
   };
 
   const block = () => {
     if (!listing?.seller_id) return;
-    Alert.alert('Block this seller?', 'Their listings will no longer appear for you.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Block this seller?'), t('Their listings will no longer appear for you.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Block',
+        text: t('Block'),
         style: 'destructive',
         onPress: async () => {
           try {
             await blockSeller(listing.seller_id!);
             navigation.goBack();
           } catch (error: any) {
-            Alert.alert('Could not block seller', error?.message ?? 'Please try again.');
+            Alert.alert(t('Could not block seller'), error?.message ?? t('Please try again.'));
           }
         },
       },
@@ -138,8 +150,8 @@ export default function ProductDetailScreen() {
     return (
       <SafeAreaView style={styles.center}>
         <Ionicons name="bag-remove-outline" size={46} color={Colors.mediumGray} />
-        <Text style={styles.unavailableTitle}>Listing unavailable</Text>
-        <TouchableOpacity style={styles.secondaryButton} onPress={() => navigation.goBack()}><Text style={styles.secondaryButtonText}>Go back</Text></TouchableOpacity>
+        <Text style={styles.unavailableTitle}>{t('Listing unavailable')}</Text>
+        <TouchableOpacity style={styles.secondaryButton} onPress={() => navigation.goBack()}><Text style={styles.secondaryButtonText}>{t('Go back')}</Text></TouchableOpacity>
       </SafeAreaView>
     );
   }
@@ -152,25 +164,25 @@ export default function ProductDetailScreen() {
     const result = addToBundle(listing);
     if (result === 'other_seller') {
       Alert.alert(
-        'Start a new bundle?',
-        'A bundle holds items from one seller, so they ship together in one package. Your current bundle will be cleared.',
+        t('Start a new bundle?'),
+        t('A bundle holds items from one seller, so they ship together in one package. Your current bundle will be cleared.'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Start new bundle', onPress: () => startBundleWith(listing) },
+          { text: t('Cancel'), style: 'cancel' },
+          { text: t('Start new bundle'), onPress: () => startBundleWith(listing) },
         ],
       );
       return;
     }
     Alert.alert(
-      result === 'already' ? 'Already in your bundle' : 'Added to your bundle',
-      'Add more from this seller and pay one shipping for everything.',
+      result === 'already' ? t('Already in your bundle') : t('Added to your bundle'),
+      t('Add more from this seller and pay one shipping for everything.'),
       [
-        { text: 'Keep shopping', onPress: () => navigation.navigate('Marketplace', { sellerId: listing.seller_id }) },
-        { text: 'Review bundle', onPress: () => navigation.navigate('Checkout', { listingIds: (bundle?.listingIds.includes(listing.id) ? bundle.listingIds : [...(bundle?.listingIds ?? []), listing.id]) }) },
+        { text: t('Keep shopping'), onPress: () => navigation.navigate('Marketplace', { sellerId: listing.seller_id }) },
+        { text: t('Review bundle'), onPress: () => navigation.navigate('Checkout', { listingIds: (bundle?.listingIds.includes(listing.id) ? bundle.listingIds : [...(bundle?.listingIds ?? []), listing.id]) }) },
       ],
     );
   };
-  const sellerName = listing.seller?.display_name || listing.seller?.username || 'ModTok seller';
+  const sellerName = listing.seller?.display_name || listing.seller?.username || t('ModTok seller');
   const available = listing.status === 'active';
   // AI try-on works on single pieces (tops, bottoms, dresses), not whole outfits or accessories.
   const tryOnKind = !isOutfit && listing.image_urls?.[0] ? tryOnCategory(listing.category) : null;
@@ -181,12 +193,12 @@ export default function ProductDetailScreen() {
         <TouchableOpacity style={styles.iconButton} onPress={() => navigation.goBack()}>
           <Ionicons name="chevron-back" size={25} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Item details</Text>
+        <Text style={styles.headerTitle}>{t('Item details')}</Text>
         {!isOwner ? (
-          <TouchableOpacity style={styles.iconButton} onPress={() => Alert.alert('Listing options', undefined, [
-            { text: 'Report listing', onPress: report },
-            { text: 'Block seller', style: 'destructive', onPress: block },
-            { text: 'Cancel', style: 'cancel' },
+          <TouchableOpacity style={styles.iconButton} onPress={() => Alert.alert(t('Listing options'), undefined, [
+            { text: t('Report listing'), onPress: report },
+            { text: t('Block seller'), style: 'destructive', onPress: block },
+            { text: t('Cancel'), style: 'cancel' },
           ])}>
             <Ionicons name="ellipsis-horizontal" size={23} color={Colors.textPrimary} />
           </TouchableOpacity>
@@ -205,20 +217,20 @@ export default function ProductDetailScreen() {
         <View style={styles.titleRow}>
           <View style={styles.titleCopy}>
             <Text style={styles.title}>{listing.title}</Text>
-            <Text style={styles.subtitle}>{listing.brand || listing.category}{listing.size ? ` · Size ${listing.size}` : ''}</Text>
+            <Text style={styles.subtitle}>{listing.brand || t(listing.category)}{listing.size ? t(' · Size {size}', { size: listing.size }) : ''}</Text>
           </View>
-          <Text style={styles.price}>{formatUsd(listing.price_cents)}</Text>
+          <Text style={styles.price}>{money(listing.price_cents)}</Text>
         </View>
 
         <View style={styles.pillRow}>
           <View style={styles.pill}><Text style={styles.pillText}>{CONDITION_LABELS[listing.condition]}</Text></View>
-          <View style={styles.pill}><Text style={styles.pillText}>{listing.category}</Text></View>
+          <View style={styles.pill}><Text style={styles.pillText}>{t(listing.category)}</Text></View>
         </View>
 
         {tryOnKind && (
           <TouchableOpacity style={styles.tryOnButton} onPress={() => setShowTryOn(true)}>
             <Ionicons name="sparkles-outline" size={19} color={Colors.white} />
-            <Text style={styles.tryOnButtonText}>Try it on</Text>
+            <Text style={styles.tryOnButtonText}>{t('Try it on')}</Text>
           </TouchableOpacity>
         )}
 
@@ -226,9 +238,9 @@ export default function ProductDetailScreen() {
 
         {isOutfit && (listing.pieces?.length ?? 0) > 0 && (
           <View style={styles.piecesCard}>
-            <Text style={styles.piecesTitle}>In this outfit · {listing.pieces!.length} pieces</Text>
+            <Text style={styles.piecesTitle}>{t('In this outfit · {count} pieces', { count: listing.pieces!.length })}</Text>
             <Text style={styles.piecesNote}>
-              {listing.allow_separate_sale ? 'Get the whole look here, or tap a piece to buy it on its own.' : 'Sold together as one complete look.'}
+              {listing.allow_separate_sale ? t('Get the whole look here, or tap a piece to buy it on its own.') : t('Sold together as one complete look.')}
             </Text>
             {listing.pieces!.map((piece) => {
               const pieceListing = piece.piece_listing_id ? listings.find((item) => item.id === piece.piece_listing_id) : null;
@@ -248,7 +260,7 @@ export default function ProductDetailScreen() {
                   </View>
                   {pieceListing && (
                     <>
-                      <Text style={styles.piecePrice}>{formatUsd(pieceListing.price_cents)}</Text>
+                      <Text style={styles.piecePrice}>{money(pieceListing.price_cents)}</Text>
                       <Ionicons name="chevron-forward" size={17} color={Colors.textSecondary} />
                     </>
                   )}
@@ -262,8 +274,8 @@ export default function ProductDetailScreen() {
           <TouchableOpacity style={styles.parentOutfit} onPress={() => navigation.push('ProductDetail', { listingId: parentOutfit.id })}>
             <Ionicons name="albums-outline" size={22} color={Colors.primary} />
             <View style={styles.pieceCopy}>
-              <Text style={styles.pieceName}>Part of the outfit "{parentOutfit.title}"</Text>
-              <Text style={styles.pieceMeta}>Get the whole look for {formatUsd(parentOutfit.price_cents)}</Text>
+              <Text style={styles.pieceName}>{t('Part of the outfit "{title}"', { title: parentOutfit.title })}</Text>
+              <Text style={styles.pieceMeta}>{t('Get the whole look for {amount}', { amount: money(parentOutfit.price_cents) })}</Text>
             </View>
             <Ionicons name="chevron-forward" size={17} color={Colors.textSecondary} />
           </TouchableOpacity>
@@ -274,31 +286,57 @@ export default function ProductDetailScreen() {
             {listing.seller?.avatar_url ? <Image source={{ uri: listing.seller.avatar_url }} style={styles.avatarImage} /> : <Ionicons name="person" size={21} color={Colors.white} />}
           </View>
           <View style={styles.sellerCopy}>
-            <Text style={styles.sellerLabel}>SOLD BY</Text>
+            <Text style={styles.sellerLabel}>{t('SOLD BY')}</Text>
             <Text style={styles.sellerName}>{sellerName}</Text>
+            {inFrance && sellerInfo && (
+              <Text style={styles.sellerType}>
+                {sellerInfo.seller_type === 'professional'
+                  ? [t('Professional seller'), sellerInfo.business_name, sellerInfo.business_id ? `SIRET ${sellerInfo.business_id}` : null].filter(Boolean).join(' · ')
+                  : t('Private seller')}
+              </Text>
+            )}
           </View>
           <Ionicons name="shield-checkmark-outline" size={24} color={Colors.green} />
         </View>
 
+        {inFrance && sellerInfo && (
+          <View style={styles.rightsCard}>
+            <Ionicons name={sellerInfo.seller_type === 'professional' ? 'return-down-back-outline' : 'information-circle-outline'} size={18} color={Colors.textPrimary} />
+            <Text style={styles.rightsText}>
+              {sellerInfo.seller_type === 'professional'
+                ? t('You can return this item within {days} days of delivery for a refund (right of withdrawal). Return shipping is paid by you.', { days: RETURN_DAYS })
+                : t('Sold by a private person: EU consumer rights such as the 14-day right of withdrawal do not apply. Buyer Protection still covers items that never arrive or are not as described.')}
+            </Text>
+          </View>
+        )}
+
         <View style={styles.summaryCard}>
-          <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Item</Text><Text style={styles.summaryValue}>{formatUsd(listing.price_cents)}</Text></View>
-          <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Shipping · {PACKAGE_SIZE_LABELS[listing.package_size ?? 'medium']} package</Text><Text style={styles.summaryValue}>{formatUsd(listing.shipping_price_cents)}</Text></View>
-          <TouchableOpacity style={styles.summaryRow} onPress={() => Alert.alert('Buyer Protection', BUYER_PROTECTION_INFO)} accessibilityRole="button" accessibilityLabel="About Buyer Protection">
+          <View style={styles.summaryRow}><Text style={styles.summaryLabel}>{t('Item')}</Text><Text style={styles.summaryValue}>{money(listing.price_cents)}</Text></View>
+          <View style={styles.summaryRow}><Text style={styles.summaryLabel}>{t('Shipping · {size} package', { size: PACKAGE_SIZE_LABELS[listing.package_size ?? 'medium'] })}</Text><Text style={styles.summaryValue}>{money(listing.shipping_price_cents)}</Text></View>
+          <TouchableOpacity style={styles.summaryRow} onPress={() => Alert.alert(t('Buyer Protection'), BUYER_PROTECTION_INFO)} accessibilityRole="button" accessibilityLabel={t('About Buyer Protection')}>
             <View style={styles.protectionLabel}>
-              <Text style={styles.summaryLabel}>Buyer Protection</Text>
+              <Text style={styles.summaryLabel}>{t('Buyer Protection')}</Text>
               <Ionicons name="information-circle-outline" size={15} color={Colors.textSecondary} />
             </View>
-            <Text style={styles.summaryValue}>{formatUsd(protection)}</Text>
+            <Text style={styles.summaryValue}>{money(protection)}</Text>
           </TouchableOpacity>
           <View style={styles.divider} />
-          <View style={styles.summaryRow}><Text style={styles.totalLabel}>Total before tax</Text><Text style={styles.totalValue}>{formatUsd(total)}</Text></View>
+          <View style={styles.summaryRow}><Text style={styles.totalLabel}>{t('Total before tax')}</Text><Text style={styles.totalValue}>{money(total)}</Text></View>
         </View>
 
         <View style={styles.protectionCard}>
           <Ionicons name="lock-closed-outline" size={23} color={Colors.primary} />
           <View style={styles.protectionCopy}>
-            <Text style={styles.protectionTitle}>Secure ModTok checkout</Text>
-            <Text style={styles.protectionText}>Pay securely in USD. The seller gets a prepaid, tracked label after payment, and you can follow the package in My Purchases.</Text>
+            <Text style={styles.protectionTitle}>{t('Secure ModTok checkout')}</Text>
+            <Text style={styles.protectionText}>
+              {otherMarket
+                ? (inFrance
+                  ? t('This seller ships within France only. Pay securely in euros.')
+                  : t('This seller ships within Canada and the United States only. Pay securely in USD.'))
+                : (inFrance
+                  ? t('Pay securely in euros. The seller gets a prepaid, tracked Colissimo label after payment, and you can follow the package in My Purchases.')
+                  : t('Pay securely in USD. The seller gets a prepaid, tracked label after payment, and you can follow the package in My Purchases.'))}
+            </Text>
           </View>
         </View>
         <View style={{ height: 110 }} />
@@ -307,11 +345,11 @@ export default function ProductDetailScreen() {
       <View style={styles.footer}>
         {!isOwner && available ? (
           <TouchableOpacity style={styles.cancelButton} onPress={onAddToBundle}>
-            <Text style={styles.cancelButtonText}>{inBundle ? 'In bundle ✓' : 'Add to bundle'}</Text>
+            <Text style={styles.cancelButtonText}>{inBundle ? t('In bundle ✓') : t('Add to bundle')}</Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
-            <Text style={styles.cancelButtonText}>Back</Text>
+            <Text style={styles.cancelButtonText}>{t('Back')}</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity
@@ -319,7 +357,7 @@ export default function ProductDetailScreen() {
           disabled={!available || isOwner}
           onPress={() => navigation.navigate('Checkout', { listingIds: [listing.id] })}
         >
-          <Text style={styles.buyButtonText}>{isOwner ? 'Your listing' : available ? `Buy · ${formatUsd(total)}` : 'Unavailable'}</Text>
+          <Text style={styles.buyButtonText}>{isOwner ? t('Your listing') : available ? t('Buy · {amount}', { amount: money(total) }) : t('Unavailable')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -361,6 +399,9 @@ const styles = StyleSheet.create({
   avatarImage: { width: '100%', height: '100%' },
   sellerCopy: { flex: 1, marginLeft: Spacing.md },
   sellerLabel: { color: Colors.textSecondary, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  sellerType: { marginTop: 2, color: Colors.textSecondary, fontSize: Typography.fontSize.xs },
+  rightsCard: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginTop: Spacing.md, padding: Spacing.md, borderRadius: BorderRadius.lg, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.cardBorder },
+  rightsText: { flex: 1, color: Colors.textSecondary, fontSize: Typography.fontSize.xs, lineHeight: 18 },
   sellerName: { marginTop: 2, color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '800' },
   piecesCard: { marginTop: Spacing.lg, padding: Spacing.md, backgroundColor: Colors.white, borderRadius: BorderRadius.lg, borderWidth: 1, borderColor: Colors.cardBorder },
   piecesTitle: { color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '800' },

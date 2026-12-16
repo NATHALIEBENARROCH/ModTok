@@ -20,6 +20,7 @@ import { captureRef } from 'react-native-view-shot';
 import { runTryOn, TryOnCategory, TryOnPerson } from '../lib/tryOn';
 import OutfitCollage from './OutfitCollage';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
+import { t, tn } from '../i18n';
 
 // The shopper's own photo is kept in memory only while the app is open, so they can try on
 // several pieces without picking it again. It is never saved to the phone or to ModTok.
@@ -71,12 +72,12 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
     setLoading(person);
     try {
       const garment = isOutfit ? await outfitPicture() : garmentImage;
-      if (!garment) throw new Error('This piece has no photo yet.');
+      if (!garment) throw new Error(t('This piece has no photo yet.'));
       const { image, remainingToday } = await runTryOn({ garmentImage: garment, category, person, personPhotoUri });
       setResult(image);
       setRemaining(remainingToday);
     } catch (error: any) {
-      Alert.alert('Try-on', error?.message ?? 'Please try again.');
+      Alert.alert(t('Try-on'), error?.message ?? t('Please try again.'));
     } finally {
       setLoading(null);
     }
@@ -88,7 +89,7 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', source === 'camera' ? 'Camera access is required.' : 'Photo library access is required.');
+        Alert.alert(t('Permission needed'), source === 'camera' ? t('Camera access is required.') : t('Photo library access is required.'));
         return;
       }
     }
@@ -103,16 +104,16 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
 
   const onTryOnYou = () => {
     const choices: any[] = [
-      { text: 'Take a photo', onPress: () => pickPhoto('camera') },
-      { text: 'Choose from library', onPress: () => pickPhoto('library') },
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('Take a photo'), onPress: () => pickPhoto('camera') },
+      { text: t('Choose from library'), onPress: () => pickPhoto('library') },
+      { text: t('Cancel'), style: 'cancel' },
     ];
     if (rememberedSelfPhoto) {
-      choices.unshift({ text: 'Use my last photo', onPress: () => tryOn('self', rememberedSelfPhoto!) });
+      choices.unshift({ text: t('Use my last photo'), onPress: () => tryOn('self', rememberedSelfPhoto!) });
     }
     Alert.alert(
-      'Try on you',
-      'For the best result, use a well-lit, full-body photo of yourself standing and facing the camera.',
+      t('Try on you'),
+      t('For the best result, use a well-lit, full-body photo of yourself standing and facing the camera.'),
       choices,
     );
   };
@@ -129,7 +130,7 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
           <TouchableOpacity style={styles.iconButton} onPress={close} disabled={!!loading}>
             <Ionicons name="chevron-down" size={24} color={Colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle} numberOfLines={1}>{title ? `Try on ${title}` : 'Try it on'}</Text>
+          <Text style={styles.headerTitle} numberOfLines={1}>{title ? t('Try on {title}', { title: title }) : t('Try it on')}</Text>
           <View style={styles.iconButton} />
         </View>
 
@@ -144,23 +145,23 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
             {loading && (
               <View style={styles.loadingOverlay}>
                 <ActivityIndicator size="large" color={Colors.white} />
-                <Text style={styles.loadingText}>Dressing {loading === 'self' ? 'you' : 'the model'} up…</Text>
-                <Text style={styles.loadingSub}>{isOutfit ? 'A whole outfit takes about 30 seconds' : 'This takes about 15 seconds'}</Text>
+                <Text style={styles.loadingText}>{loading === 'self' ? t('Dressing you up…') : t('Dressing the model up…')}</Text>
+                <Text style={styles.loadingSub}>{isOutfit ? t('A whole outfit takes about 30 seconds') : t('This takes about 15 seconds')}</Text>
               </View>
             )}
             {result && !loading && (
               <View style={styles.aiBadge}>
                 <Ionicons name="sparkles" size={12} color={Colors.white} />
-                <Text style={styles.aiBadgeText}>AI preview</Text>
+                <Text style={styles.aiBadgeText}>{t('AI preview')}</Text>
               </View>
             )}
           </View>
 
           {isGuest ? (
             <>
-              <Text style={styles.guestText}>Create a free account to see how clothes look on you.</Text>
+              <Text style={styles.guestText}>{t('Create a free account to see how clothes look on you.')}</Text>
               <TouchableOpacity style={styles.primaryButton} onPress={createAccount}>
-                <Text style={styles.primaryButtonText}>Create free account</Text>
+                <Text style={styles.primaryButtonText}>{t('Create free account')}</Text>
               </TouchableOpacity>
             </>
           ) : (
@@ -176,35 +177,34 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
                       setResult(null);
                       onClose();
                     } catch (error: any) {
-                      Alert.alert('Not saved', error?.message ?? 'Please try again.');
+                      Alert.alert(t('Not saved'), error?.message ?? t('Please try again.'));
                     } finally {
                       setUsingResult(false);
                     }
                   }}
                 >
                   {usingResult ? <ActivityIndicator color={Colors.white} /> : <Ionicons name="checkmark-circle-outline" size={21} color={Colors.white} />}
-                  <Text style={styles.primaryButtonText}>{usingResult ? 'Saving...' : useLabel ?? 'Use this as my look photo'}</Text>
+                  <Text style={styles.primaryButtonText}>{usingResult ? t('Saving...') : useLabel ?? t('Use this as my look photo')}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={[styles.primaryButton, !!loading && styles.disabled]} onPress={onTryOnYou} disabled={!!loading}>
                 <Ionicons name="camera-outline" size={21} color={Colors.white} />
-                <Text style={styles.primaryButtonText}>Try on you</Text>
+                <Text style={styles.primaryButtonText}>{t('Try on you')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.secondaryButton, !!loading && styles.disabled]} onPress={() => tryOn('female')} disabled={!!loading}>
-                <Text style={styles.secondaryButtonText}>Try on a female model</Text>
+                <Text style={styles.secondaryButtonText}>{t('Try on a female model')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.secondaryButton, !!loading && styles.disabled]} onPress={() => tryOn('male')} disabled={!!loading}>
-                <Text style={styles.secondaryButtonText}>Try on a male model</Text>
+                <Text style={styles.secondaryButtonText}>{t('Try on a male model')}</Text>
               </TouchableOpacity>
               {remaining !== undefined && (
-                <Text style={styles.remaining}>{remaining} try-on{remaining === 1 ? '' : 's'} left today</Text>
+                <Text style={styles.remaining}>{tn(remaining, '{n} try-on left today', '{n} try-ons left today')}</Text>
               )}
             </>
           )}
 
           <Text style={styles.disclaimer}>
-            Only upload a photo of yourself. Your photo is used for this try-on only and is never saved by ModTok.
-            Results are created by AI and may include mistakes, so fit and color can differ from the real piece.
+            {t('Only upload a photo of yourself. Your photo is used for this try-on only and is never saved by ModTok. Results are created by AI and may include mistakes, so fit and color can differ from the real piece.')}
           </Text>
         </ScrollView>
       </SafeAreaView>

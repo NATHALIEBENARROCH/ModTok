@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'rea
 import { useNavigation } from '@react-navigation/native';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
+import { t } from '../i18n';
 
 type ShopPiece = { id: string; title: string; price_cents: number; image_urls: string[] | null };
 
@@ -18,7 +19,7 @@ export async function getShopPieces(sellerId: string): Promise<ShopPiece[]> {
 }
 
 /** A row of the pieces a stylist or influencer is selling, shown on their profile. */
-export default function ShopMyLooks({ sellerId, title = 'Shop my closet', emptyText }: { sellerId: string; title?: string; emptyText?: string }) {
+export default function ShopMyLooks({ sellerId, title = t('Shop my closet'), emptyText }: { sellerId: string; title?: string; emptyText?: string }) {
   const navigation = useNavigation<any>();
   const [pieces, setPieces] = useState<ShopPiece[] | null>(null);
 

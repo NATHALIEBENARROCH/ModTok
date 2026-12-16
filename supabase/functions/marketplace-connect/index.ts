@@ -1,6 +1,6 @@
 import { stripe, supabaseAdmin, requireUser } from '../_shared/clients.ts';
 import { errorResponse, handleCors, jsonResponse } from '../_shared/http.ts';
-import { createOnboardingLink, createSellerAccount, getSellerState } from '../_shared/sellers.ts';
+import { createOnboardingLink, createSellerAccount, getSellerState, sellerCountry } from '../_shared/sellers.ts';
 
 interface ConnectRequest {
   action?: 'start' | 'status' | 'dashboard';
@@ -48,15 +48,14 @@ Deno.serve(async (request) => {
 
     let stripeAccountId = existing?.stripe_account_id as string | undefined;
 
-    // The seller's Stripe account must be in the country they ship from (Canada or the US).
+    // The seller's Stripe account must be in the country they ship from (Canada, the US or France).
     const { data: settings, error: settingsError } = await supabaseAdmin
       .from('seller_settings')
       .select('ship_from')
       .eq('user_id', user.id)
       .maybeSingle();
     if (settingsError) throw settingsError;
-    const shipFromCountry = String(settings?.ship_from?.country ?? '').toUpperCase();
-    const country: 'US' | 'CA' | null = shipFromCountry === 'CA' ? 'CA' : shipFromCountry === 'US' ? 'US' : null;
+    const country = sellerCountry(settings?.ship_from?.country);
 
     // An unfinished account made for the wrong country is replaced with a new one.
     if (

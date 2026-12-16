@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { t } from '../i18n';
 
 export type FeedPostKind = 'outfit' | 'item' | 'photo';
 
@@ -168,7 +169,7 @@ export function containsBlockedWords(text: string) {
 
 /** Name to show for a person: their display name, else their @username. */
 export function personName(person: { display_name?: string | null; username?: string | null } | null | undefined) {
-  return person?.display_name?.trim() || person?.username?.replace(/^@/, '') || 'ModTok member';
+  return person?.display_name?.trim() || person?.username?.replace(/^@/, '') || t('ModTok member');
 }
 
 export function personHandle(person: { username?: string | null } | null | undefined) {
@@ -325,7 +326,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const isFollowing = useCallback((userId: string) => followingIds.has(userId), [followingIds]);
 
   const follow = useCallback(async (userId: string) => {
-    if (!myUserId) throw new Error('Please sign in again.');
+    if (!myUserId) throw new Error(t('Please sign in again.'));
     setFollowingIds((previous) => new Set(previous).add(userId));
     const { error } = await supabase.from('follows').upsert(
       { follower_id: myUserId, following_id: userId },
@@ -344,7 +345,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [myUserId, refreshFeed, reloadMyProfile]);
 
   const unfollow = useCallback(async (userId: string) => {
-    if (!myUserId) throw new Error('Please sign in again.');
+    if (!myUserId) throw new Error(t('Please sign in again.'));
     setFollowingIds((previous) => {
       const next = new Set(previous);
       next.delete(userId);
@@ -365,7 +366,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [myUserId, refreshFeed, reloadMyProfile]);
 
   const toggleLike = useCallback(async (post: FeedPost): Promise<FeedPost> => {
-    if (!myUserId) throw new Error('Please sign in again.');
+    if (!myUserId) throw new Error(t('Please sign in again.'));
     const liked = !post.liked_by_me;
     const updated: FeedPost = {
       ...post,
@@ -427,7 +428,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const reportPost = useCallback(async (postId: string, reason: string) => {
-    if (!myUserId) throw new Error('Please sign in again.');
+    if (!myUserId) throw new Error(t('Please sign in again.'));
     const { error } = await supabase.from('marketplace_reports').insert({
       reporter_id: myUserId,
       target_type: 'post',
@@ -446,18 +447,18 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const getComments = useCallback(async (postId: string): Promise<PostComment[]> => {
     const { data, error } = await supabase.rpc('get_post_comments', { target_post_id: postId, max_results: 200 });
     if (error) {
-      if (isMissingSetup(error)) throw new Error('Comments are almost ready. Please check back soon.');
+      if (isMissingSetup(error)) throw new Error(t('Comments are almost ready. Please check back soon.'));
       throw error;
     }
     return (data ?? []) as PostComment[];
   }, []);
 
   const addComment = useCallback(async (postId: string, body: string): Promise<PostComment> => {
-    if (!myUserId) throw new Error('Please sign in again.');
+    if (!myUserId) throw new Error(t('Please sign in again.'));
     const text = body.trim();
-    if (!text) throw new Error('Write a comment first.');
-    if (text.length > COMMENT_MAX_LENGTH) throw new Error(`Comments can be up to ${COMMENT_MAX_LENGTH} characters.`);
-    if (containsBlockedWords(text)) throw new Error('Please keep comments kind. Try rewording yours.');
+    if (!text) throw new Error(t('Write a comment first.'));
+    if (text.length > COMMENT_MAX_LENGTH) throw new Error(t('Comments can be up to {COMMENT_MAX_LENGTH} characters.', { COMMENT_MAX_LENGTH: COMMENT_MAX_LENGTH }));
+    if (containsBlockedWords(text)) throw new Error(t('Please keep comments kind. Try rewording yours.'));
     const { data, error } = await supabase
       .from('post_comments')
       .insert({ post_id: postId, user_id: myUserId, body: text })
@@ -480,7 +481,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [changeCommentCount]);
 
   const reportComment = useCallback(async (commentId: string, reason: string) => {
-    if (!myUserId) throw new Error('Please sign in again.');
+    if (!myUserId) throw new Error(t('Please sign in again.'));
     const { error } = await supabase.from('marketplace_reports').insert({
       reporter_id: myUserId,
       target_type: 'comment',
@@ -524,7 +525,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const getActivity = useCallback(async (): Promise<ActivityItem[]> => {
     const { data, error } = await supabase.rpc('get_notifications', { max_results: 100 });
     if (error) {
-      if (isMissingSetup(error)) throw new Error('Activity is almost ready. Please check back soon.');
+      if (isMissingSetup(error)) throw new Error(t('Activity is almost ready. Please check back soon.'));
       throw error;
     }
     return ((data ?? []) as any[]).map((row) => ({ ...row, data: row.data ?? {} })) as ActivityItem[];
@@ -567,10 +568,10 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     changes: Partial<Pick<ProfileDetails, 'username' | 'display_name' | 'bio' | 'website' | 'avatar_url' | 'account_type'>>,
   ) => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('Please sign in again.');
+    if (!user) throw new Error(t('Please sign in again.'));
     const { error } = await supabase.from('profiles').update(changes).eq('id', user.id);
     if (error) {
-      if (error.code === '23505') throw new Error('That username is taken. Please try another one.');
+      if (error.code === '23505') throw new Error(t('That username is taken. Please try another one.'));
       throw error;
     }
     await reloadMyProfile();

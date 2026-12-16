@@ -4,6 +4,7 @@ import { Colors, BorderRadius, Typography, Spacing } from '../theme';
 import { useSocial } from '../context/SocialContext';
 import { useAccount } from '../context/AccountContext';
 import { useNavigation } from '@react-navigation/native';
+import { t } from '../i18n';
 
 type Props = {
   userId: string;
@@ -36,7 +37,7 @@ export default function FollowButton({ userId, compact, style, onChange }: Props
         onChange?.(true);
       }
     } catch (error: any) {
-      Alert.alert(following ? 'Could not unfollow' : 'Could not follow', error?.message ?? 'Please try again.');
+      Alert.alert(following ? t('Could not unfollow') : t('Could not follow'), error?.message ?? t('Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -49,13 +50,13 @@ export default function FollowButton({ userId, compact, style, onChange }: Props
       disabled={busy}
       activeOpacity={0.8}
       accessibilityRole="button"
-      accessibilityLabel={following ? 'Following. Tap to unfollow' : 'Follow'}
+      accessibilityLabel={following ? t('Following. Tap to unfollow') : t('Follow')}
     >
       {busy ? (
         <ActivityIndicator size="small" color={following ? Colors.textPrimary : Colors.white} />
       ) : (
         <Text style={[styles.text, following ? styles.followingText : styles.followText]}>
-          {following ? 'Following' : 'Follow'}
+          {following ? t('Following') : t('Follow')}
         </Text>
       )}
     </TouchableOpacity>

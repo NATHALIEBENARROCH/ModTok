@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import { useCategories } from '../context/CategoryContext';
+import { t } from '../i18n';
 
 type Props = { visible: boolean; onClose: () => void };
 
@@ -33,13 +34,13 @@ export default function EditCategoriesSheet({ visible, onClose }: Props) {
 
   const remove = (category: string) => {
     Alert.alert(
-      `Delete “${category}”?`,
+      t('Delete “{category}”?', { category: category }),
       hasItems(category)
-        ? 'Your pieces in it stay in your closet. You can find them under Browse everything.'
+        ? t('Your pieces in it stay in your closet. You can find them under Browse everything.')
         : undefined,
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => removeCustom(category) },
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Delete'), style: 'destructive', onPress: () => removeCustom(category) },
       ],
     );
   };
@@ -50,18 +51,18 @@ export default function EditCategoriesSheet({ visible, onClose }: Props) {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.header}>
             <View style={{ width: 60 }} />
-            <Text style={styles.title}>Edit categories</Text>
+            <Text style={styles.title}>{t('Edit categories')}</Text>
             <TouchableOpacity onPress={onClose} style={{ width: 60, alignItems: 'flex-end' }} accessibilityRole="button">
-              <Text style={styles.done}>Done</Text>
+              <Text style={styles.done}>{t('Done')}</Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <Text style={styles.help}>Turn off the categories you don’t wear. They disappear from your Sort tab and from the list when you add a piece.</Text>
+            <Text style={styles.help}>{t('Turn off the categories you don’t wear. They disappear from your Sort tab and from the list when you add a piece.')}</Text>
 
-            <Text style={styles.section}>Quick set</Text>
+            <Text style={styles.section}>{t('Quick set')}</Text>
             <View style={styles.presets}>
-              {([['women', 'Womenswear', 'woman-outline'], ['men', 'Menswear', 'man-outline'], ['all', 'Show all', 'apps-outline']] as const).map(([key, label, icon]) => (
+              {([['women', 'Womenswear', 'woman-outline'], ['men', 'Menswear', 'man-outline'], ['all', t('Show all'), 'apps-outline']] as const).map(([key, label, icon]) => (
                 <TouchableOpacity key={key} style={styles.preset} onPress={() => applyPreset(key)} activeOpacity={0.8}>
                   <Ionicons name={icon} size={18} color={Colors.textPrimary} />
                   <Text style={styles.presetText}>{label}</Text>
@@ -69,11 +70,11 @@ export default function EditCategoriesSheet({ visible, onClose }: Props) {
               ))}
             </View>
 
-            <Text style={styles.section}>Add your own</Text>
+            <Text style={styles.section}>{t('Add your own')}</Text>
             <View style={styles.addRow}>
               <TextInput
                 style={styles.input}
-                placeholder="Like Ties, Hats or Swimwear"
+                placeholder={t('Like Ties, Hats or Swimwear')}
                 placeholderTextColor={Colors.mediumGray}
                 value={newName}
                 onChangeText={setNewName}
@@ -83,17 +84,17 @@ export default function EditCategoriesSheet({ visible, onClose }: Props) {
                 autoCapitalize="words"
               />
               <TouchableOpacity style={[styles.addButton, !newName.trim() && { opacity: 0.4 }]} onPress={add} disabled={!newName.trim()}>
-                <Text style={styles.addButtonText}>Add</Text>
+                <Text style={styles.addButtonText}>{t('Add')}</Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.section}>Your categories</Text>
+            <Text style={styles.section}>{t('Your categories')}</Text>
             <View style={styles.list}>
               {allCategories.map((category, index) => (
                 <View key={category} style={[styles.row, index < allCategories.length - 1 && styles.rowBorder]}>
-                  <Text style={[styles.rowText, isHidden(category) && styles.rowTextOff]} numberOfLines={1}>{category}</Text>
+                  <Text style={[styles.rowText, isHidden(category) && styles.rowTextOff]} numberOfLines={1}>{t(category)}</Text>
                   {isCustom(category) && (
-                    <TouchableOpacity onPress={() => remove(category)} style={styles.trash} accessibilityLabel={`Delete ${category}`}>
+                    <TouchableOpacity onPress={() => remove(category)} style={styles.trash} accessibilityLabel={t('Delete {category}', { category: category })}>
                       <Ionicons name="trash-outline" size={18} color={Colors.primaryDark} />
                     </TouchableOpacity>
                   )}
@@ -103,7 +104,7 @@ export default function EditCategoriesSheet({ visible, onClose }: Props) {
                     trackColor={{ false: Colors.lightGray, true: Colors.primary }}
                     thumbColor={Colors.white}
                     ios_backgroundColor={Colors.lightGray}
-                    accessibilityLabel={`Show ${category}`}
+                    accessibilityLabel={t('Show {category}', { category: category })}
                   />
                 </View>
               ))}

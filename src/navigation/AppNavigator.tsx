@@ -51,18 +51,19 @@ import { useSocial } from "../context/SocialContext";
 import { registerPushIfAllowed } from "../lib/pushNotifications";
 import { openActivity } from "./openActivity";
 import { withAccount } from "../components/AccountRequired";
+import { t } from '../i18n';
 
 // Guests can use the whole wardrobe (add clothes, sort, style, save outfits) and browse the
 // marketplace. These screens need a real account, so guests are asked to create one first.
 const SellTab = withAccount(SellScreen, {
   icon: "pricetag-outline",
-  title: "Sell from your closet",
-  message: "Create a free account to list your clothes and get paid when they sell.",
+  title: t('Sell from your closet'),
+  message: t('Create a free account to list your clothes and get paid when they sell.'),
 });
 const SOCIAL_GATE = {
   icon: "people-outline",
-  title: "Share your looks",
-  message: "Create a free account to follow people, post your outfits and see what the ModTok community is wearing.",
+  title: t('Share your looks'),
+  message: t('Create a free account to follow people, post your outfits and see what the ModTok community is wearing.'),
 };
 const ShareTab = withAccount(ShareScreen, SOCIAL_GATE);
 const NewPostGated = withAccount(NewPostScreen, SOCIAL_GATE);
@@ -74,44 +75,44 @@ const CommentsGated = withAccount(CommentsScreen, SOCIAL_GATE);
 const ActivityGated = withAccount(ActivityScreen, SOCIAL_GATE);
 const SellItemPickerGated = withAccount(SellItemPickerScreen, {
   icon: "pricetag-outline",
-  title: "Sell from your closet",
-  message: "Create a free account to list your clothes and get paid when they sell.",
+  title: t('Sell from your closet'),
+  message: t('Create a free account to list your clothes and get paid when they sell.'),
 });
 const SellOutfitGated = withAccount(SellOutfitScreen, {
   icon: "pricetag-outline",
-  title: "Sell a whole outfit",
-  message: "Create a free account to list your looks and get paid when they sell.",
+  title: t('Sell a whole outfit'),
+  message: t('Create a free account to list your looks and get paid when they sell.'),
 });
 const SellerShippingGated = withAccount(SellerShippingScreen, {
   icon: "cube-outline",
-  title: "Shipping & bundles",
-  message: "Create a free account to set your ship-from address and bundle discounts.",
+  title: t('Shipping & bundles'),
+  message: t('Create a free account to set your ship-from address and bundle discounts.'),
 });
 const CheckoutGated = withAccount(CheckoutScreen, {
   icon: "bag-handle-outline",
-  title: "Almost yours",
-  message: "Create a free account to buy, so we can send you your order and its tracking.",
+  title: t('Almost yours'),
+  message: t('Create a free account to buy, so we can send you your order and its tracking.'),
 });
 const OrdersGated = withAccount(OrdersScreen, {
   icon: "cube-outline",
-  title: "Your orders",
-  message: "Create a free account to buy and sell. Your purchases and sales will show up here.",
+  title: t('Your orders'),
+  message: t('Create a free account to buy and sell. Your purchases and sales will show up here.'),
 });
 const EditProfileGated = withAccount(EditProfileScreen, {
   icon: "person-outline",
-  title: "Your profile",
-  message: "Create a free account to choose your name and set up your profile.",
+  title: t('Your profile'),
+  message: t('Create a free account to choose your name and set up your profile.'),
 });
 
 const STYLIST_GATE = {
   icon: "people-outline",
-  title: "Work with a stylist",
-  message: "Create a free account so a stylist can set up and style your closet.",
+  title: t('Work with a stylist'),
+  message: t('Create a free account so a stylist can set up and style your closet.'),
 };
 const AccountTypeGated = withAccount(AccountTypeScreen, {
   icon: "star-outline",
-  title: "Stylists and influencers",
-  message: "Create a free account to open your stylist or influencer studio.",
+  title: t('Stylists and influencers'),
+  message: t('Create a free account to open your stylist or influencer studio.'),
 });
 const MyStylistsGated = withAccount(MyStylistsScreen, STYLIST_GATE);
 const AcceptInviteGated = withAccount(AcceptInviteScreen, STYLIST_GATE);

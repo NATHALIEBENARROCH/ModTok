@@ -19,6 +19,7 @@ import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
 import AccountTypePicker from '../components/AccountTypePicker';
 import { AccountType } from '../context/SocialContext';
+import { t } from '../i18n';
 
 export default function SignInScreen() {
   const [isSignIn, setIsSignIn] = useState(true);
@@ -35,7 +36,7 @@ export default function SignInScreen() {
   async function handleForgotPassword() {
     const resetEmail = email.trim().toLowerCase();
     if (!resetEmail) {
-      setErrorMsg('Enter your email address first, then tap Forgot password.');
+      setErrorMsg(t('Enter your email address first, then tap Forgot password.'));
       return;
     }
 
@@ -49,12 +50,12 @@ export default function SignInScreen() {
         setErrorMsg(error.message);
       } else {
         Alert.alert(
-          'Check your email',
-          'We sent a password-reset link to ' + resetEmail + '. Open that link on this iPhone to create your new password.'
+          t('Check your email'),
+          t('We sent a password-reset link to ') + resetEmail + t('. Open that link on this iPhone to create your new password.')
         );
       }
     } catch (error: any) {
-      setErrorMsg(error?.message || 'We could not send the reset email.');
+      setErrorMsg(error?.message || t('We could not send the reset email.'));
     } finally {
       setLoading(false);
     }
@@ -69,7 +70,7 @@ export default function SignInScreen() {
       const { error } = await supabase.auth.signInAnonymously();
       if (error) setErrorMsg(error.message);
     } catch (e: any) {
-      setErrorMsg(e?.message || 'Something went wrong.');
+      setErrorMsg(e?.message || t('Something went wrong.'));
     } finally {
       setLoading(false);
     }
@@ -77,15 +78,15 @@ export default function SignInScreen() {
 
   async function handleAuth() {
     if (!email || !password) {
-      setErrorMsg('Please enter your email and password.');
+      setErrorMsg(t('Please enter your email and password.'));
       return;
     }
     if (!isSignIn && password !== confirmPassword) {
-      setErrorMsg('Passwords do not match.');
+      setErrorMsg(t('Passwords do not match.'));
       return;
     }
     if (!isSignIn && password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
+      setErrorMsg(t('Password must be at least 6 characters.'));
       return;
     }
     setLoading(true);
@@ -96,7 +97,7 @@ export default function SignInScreen() {
         if (error) setErrorMsg(error.message);
       } else {
         if (!name.trim()) {
-          setErrorMsg('Please enter your name.');
+          setErrorMsg(t('Please enter your name.'));
           setLoading(false);
           return;
         }
@@ -113,14 +114,14 @@ export default function SignInScreen() {
         } else {
           // Email confirmation is enabled — ask user to check email
           Alert.alert(
-            'Check your email',
-            'We sent a confirmation link to ' + email + '. Click it to activate your account, then sign in here.',
-            [{ text: 'OK', onPress: () => setIsSignIn(true) }]
+            t('Check your email'),
+            t('We sent a confirmation link to ') + email + t('. Click it to activate your account, then sign in here.'),
+            [{ text: t('OK'), onPress: () => setIsSignIn(true) }]
           );
         }
       }
     } catch (e: any) {
-      setErrorMsg(e.message || 'Something went wrong.');
+      setErrorMsg(e.message || t('Something went wrong.'));
     } finally {
       setLoading(false);
     }
@@ -146,7 +147,7 @@ export default function SignInScreen() {
           <View style={styles.form}>
             {!isSignIn && (
               <View style={styles.accountTypeBlock}>
-                <Text style={styles.accountTypeHeading}>Who are you using ModTok for?</Text>
+                <Text style={styles.accountTypeHeading}>{t('Who are you using ModTok for?')}</Text>
                 <AccountTypePicker value={accountType} onChange={setAccountType} disabled={loading} />
               </View>
             )}
@@ -156,7 +157,7 @@ export default function SignInScreen() {
                 <Ionicons name="person-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="Full Name"
+                  placeholder={t('Full Name')}
                   placeholderTextColor={Colors.mediumGray}
                   value={name}
                   onChangeText={setName}
@@ -169,7 +170,7 @@ export default function SignInScreen() {
               <Ionicons name="mail-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
-                placeholder="Email"
+                placeholder={t('Email')}
                 placeholderTextColor={Colors.mediumGray}
                 value={email}
                 onChangeText={setEmail}
@@ -182,7 +183,7 @@ export default function SignInScreen() {
               <Ionicons name="lock-closed-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
               <TextInput
                 style={[styles.input, { flex: 1 }]}
-                placeholder="Password"
+                placeholder={t('Password')}
                 placeholderTextColor={Colors.mediumGray}
                 value={password}
                 onChangeText={setPassword}
@@ -202,7 +203,7 @@ export default function SignInScreen() {
                 <Ionicons name="lock-closed-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
                 <TextInput
                   style={[styles.input, { flex: 1 }]}
-                  placeholder="Confirm Password"
+                  placeholder={t('Confirm Password')}
                   placeholderTextColor={Colors.mediumGray}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
@@ -220,7 +221,7 @@ export default function SignInScreen() {
 
             {isSignIn && (
               <TouchableOpacity style={styles.forgotBtn} onPress={handleForgotPassword} disabled={loading}>
-                <Text style={styles.forgotText}>Forgot password?</Text>
+                <Text style={styles.forgotText}>{t('Forgot password?')}</Text>
               </TouchableOpacity>
             )}
 
@@ -239,7 +240,7 @@ export default function SignInScreen() {
                 <ActivityIndicator color={Colors.white} />
               ) : (
                 <Text style={styles.primaryBtnText}>
-                  {isSignIn ? 'Sign In' : 'Create Account'}
+                  {isSignIn ? t('Sign In') : t('Create Account')}
                 </Text>
               )}
             </TouchableOpacity>
@@ -250,10 +251,10 @@ export default function SignInScreen() {
               onPress={handleGuest}
               disabled={loading}
             >
-              <Text style={styles.guestBtnText}>Try it without an account</Text>
+              <Text style={styles.guestBtnText}>{t('Try it without an account')}</Text>
             </TouchableOpacity>
             <Text style={styles.guestNote}>
-              Start your wardrobe right away. Create an account anytime to buy, sell and share.
+              {t('Start your wardrobe right away. Create an account anytime to buy, sell and share.')}
             </Text>
 
             {/* Social sign-in (Apple / Google) removed until it is fully implemented:
@@ -265,9 +266,9 @@ export default function SignInScreen() {
               style={styles.toggleBtn}
             >
               <Text style={styles.toggleText}>
-                {isSignIn ? "Don't have an account? " : 'Already have an account? '}
+                {isSignIn ? t('Don\'t have an account? ') : t('Already have an account? ')}
                 <Text style={styles.toggleLink}>
-                  {isSignIn ? 'Create account' : 'Sign In'}
+                  {isSignIn ? t('Create account') : t('Sign In')}
                 </Text>
               </Text>
             </TouchableOpacity>

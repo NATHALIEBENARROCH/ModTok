@@ -18,6 +18,7 @@ import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { useCloset } from '../context/ClosetContext';
 import { useCategories } from '../context/CategoryContext';
 import EditCategoriesSheet from '../components/EditCategoriesSheet';
+import { t, tn } from '../i18n';
 
 const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   all: 'apps-outline',
@@ -55,11 +56,11 @@ export default function HomeScreen() {
 
   const removeFromList = (category: string) => {
     Alert.alert(
-      `Remove ${category}?`,
-      'It disappears from your Sort tab. Your pieces stay in your closet, and you can bring it back with Edit categories.',
+      t('Remove {category}?', { category: category }),
+      t('It disappears from your Sort tab. Your pieces stay in your closet, and you can bring it back with Edit categories.'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Remove', style: 'destructive', onPress: () => setHidden(category, true) },
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Remove'), style: 'destructive', onPress: () => setHidden(category, true) },
       ],
     );
   };
@@ -81,7 +82,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.notificationButton} onPress={() => setEditing(true)} activeOpacity={0.8} accessibilityLabel="Edit categories">
+        <TouchableOpacity style={styles.notificationButton} onPress={() => setEditing(true)} activeOpacity={0.8} accessibilityLabel={t('Edit categories')}>
           <Ionicons name="create-outline" size={20} color={Colors.black} />
         </TouchableOpacity>
         <ModTokLogo size="small" />
@@ -97,11 +98,11 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.titleBlock}>
-          <Text style={styles.title}>Sort your wardrobe</Text>
-          <Text style={styles.subtitle}>Choose a category to browse, edit, or delete pieces.</Text>
+          <Text style={styles.title}>{t('Sort your wardrobe')}</Text>
+          <Text style={styles.subtitle}>{t('Choose a category to browse, edit, or delete pieces.')}</Text>
           <TouchableOpacity style={styles.editButton} onPress={() => setEditing(true)} activeOpacity={0.8} accessibilityRole="button">
             <Ionicons name="options-outline" size={16} color={Colors.textPrimary} />
-            <Text style={styles.editButtonText}>Edit categories</Text>
+            <Text style={styles.editButtonText}>{t('Edit categories')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -130,7 +131,7 @@ export default function HomeScreen() {
                     style={styles.removeBadge}
                     onPress={() => removeFromList(category)}
                     hitSlop={10}
-                    accessibilityLabel={`Remove ${category}`}
+                    accessibilityLabel={t('Remove {category}', { category: category })}
                   >
                     <Ionicons name="close" size={18} color={Colors.textPrimary} />
                   </TouchableOpacity>
@@ -139,9 +140,9 @@ export default function HomeScreen() {
 
               <View style={styles.cardFooter}>
                 <View>
-                  <Text style={styles.categoryLabel}>{category === 'All' ? 'Browse everything' : `Browse your ${category}`}</Text>
+                  <Text style={styles.categoryLabel}>{category === 'All' ? t('Browse everything') : t('Browse your {category}', { category: t(category).toLowerCase() })}</Text>
                   <Text style={styles.itemCount}>
-                    {itemCount === 0 ? 'No pieces yet' : `${itemCount} ${itemCount === 1 ? 'piece' : 'pieces'}`}
+                    {itemCount === 0 ? t('No pieces yet') : tn(itemCount, '{n} piece', '{n} pieces')}
                   </Text>
                 </View>
                 <View style={styles.arrowCircle}>
@@ -154,7 +155,7 @@ export default function HomeScreen() {
 
         <TouchableOpacity style={styles.addCard} onPress={() => setEditing(true)} activeOpacity={0.86}>
           <Ionicons name="add-circle-outline" size={26} color={Colors.primary} />
-          <Text style={styles.addCardText}>Add or remove categories</Text>
+          <Text style={styles.addCardText}>{t('Add or remove categories')}</Text>
         </TouchableOpacity>
 
         <View style={{ height: 108 }} />

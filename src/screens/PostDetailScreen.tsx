@@ -5,16 +5,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography } from '../theme';
 import FeedPostCard from '../components/FeedPostCard';
 import { FeedPost } from '../context/SocialContext';
+import { t } from '../i18n';
 
 export default function PostDetailScreen({ navigation, route }: { navigation: any; route: any }) {
   const post: FeedPost = route?.params?.post;
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel={t('Back')}>
           <Ionicons name="chevron-back" size={26} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Post</Text>
+        <Text style={styles.headerTitle}>{t('Post')}</Text>
         <View style={styles.headerBtn} />
       </View>
       <ScrollView>

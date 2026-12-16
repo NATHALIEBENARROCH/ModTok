@@ -20,7 +20,8 @@ import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar
 import { ClothingItem, useCloset } from '../context/ClosetContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import PackageSizePicker from '../components/PackageSizePicker';
-import { CONDITION_LABELS, ListingCondition, PackageSize, defaultPackageSize } from '../types/marketplace';
+import { CONDITION_LABELS, ListingCondition, PackageSize, defaultPackageSize, formatMoney } from '../types/marketplace';
+import { t } from '../i18n';
 
 type SellCategory = { name: string; icon: keyof typeof Ionicons.glyphMap };
 
@@ -46,7 +47,8 @@ function itemImage(item: ClothingItem) {
 export default function SellItemPickerScreen() {
   const navigation = useNavigation<any>();
   const { items } = useCloset();
-  const { createListing, myListings, sellerStatus, shipFrom } = useMarketplace();
+  const { createListing, myListings, sellerStatus, shipFrom, sellerCurrency } = useMarketplace();
+  const minPrice = formatMoney(100, sellerCurrency);
   const [step, setStep] = useState<'category' | 'item' | 'details'>('category');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<ClothingItem | null>(null);
@@ -94,21 +96,21 @@ export default function SellItemPickerScreen() {
     const price = Number(listingPrice.replace(',', '.'));
     const imageUrl = itemImage(selectedItem);
     if (!sellerReady) {
-      Alert.alert('Complete seller setup', 'Connect your Stripe payout account on the Sell page before publishing an item.');
+      Alert.alert(t('Complete seller setup'), t('Connect your Stripe payout account on the Sell page before publishing an item.'));
       return;
     }
     if (!imageUrl) {
-      Alert.alert('Add a photo', 'This wardrobe item needs a photo before it can be listed.');
+      Alert.alert(t('Add a photo'), t('This wardrobe item needs a photo before it can be listed.'));
       return;
     }
     if (!Number.isFinite(price) || price < 1) {
-      Alert.alert('Add a price', 'Enter a sale price of at least $1.00 USD.');
+      Alert.alert(t('Add a price'), t('Enter a sale price of at least {amount}.', { amount: minPrice }));
       return;
     }
     if (!shipFrom) {
-      Alert.alert('Add your ship-from address', 'ModTok prints it on the prepaid shipping label when this item sells.', [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'Add address', onPress: () => navigation.navigate('SellerShipping') },
+      Alert.alert(t('Add your ship-from address'), t('ModTok prints it on the prepaid shipping label when this item sells.'), [
+        { text: t('Not now'), style: 'cancel' },
+        { text: t('Add address'), onPress: () => navigation.navigate('SellerShipping') },
       ]);
       return;
     }
@@ -127,11 +129,11 @@ export default function SellItemPickerScreen() {
         price_cents: Math.round(price * 100),
         package_size: packageSize,
       });
-      Alert.alert('Listing is live', `${selectedItem.name} is now available in the ModTok marketplace.`, [
-        { text: 'Done', onPress: () => navigation.goBack() },
+      Alert.alert(t('Listing is live'), t('{name} is now available in the ModTok marketplace.', { name: selectedItem.name }), [
+        { text: t('Done'), onPress: () => navigation.goBack() },
       ]);
     } catch (error: any) {
-      Alert.alert('Could not publish listing', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not publish listing'), error?.message ?? t('Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -143,7 +145,7 @@ export default function SellItemPickerScreen() {
     navigation.goBack();
   };
 
-  const title = step === 'category' ? 'Choose a category' : step === 'item' ? `Choose a ${selectedCategory ?? 'piece'}` : 'Create listing';
+  const title = step === 'category' ? t('Choose a category') : step === 'item' ? (selectedCategory ? t('Choose: {category}', { category: t(selectedCategory) }) : t('Choose a piece')) : t('Create listing');
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -162,8 +164,8 @@ export default function SellItemPickerScreen() {
           columnWrapperStyle={styles.categoryRow}
           ListHeaderComponent={
             <View style={styles.introBlock}>
-              <Text style={styles.introTitle}>What would you like to sell?</Text>
-              <Text style={styles.introText}>Choose a category, then select the exact piece from your wardrobe.</Text>
+              <Text style={styles.introTitle}>{t('What would you like to sell?')}</Text>
+              <Text style={styles.introText}>{t('Choose a category, then select the exact piece from your wardrobe.')}</Text>
             </View>
           }
           renderItem={({ item: category }) => {
@@ -171,8 +173,8 @@ export default function SellItemPickerScreen() {
             return (
               <TouchableOpacity style={styles.categoryCard} onPress={() => chooseCategory(category.name)} activeOpacity={0.82}>
                 <View style={styles.categoryIconCircle}><Ionicons name={category.icon} size={25} color={Colors.primary} /></View>
-                <Text style={styles.categoryName}>{category.name}</Text>
-                <Text style={styles.categoryCount}>{count === 1 ? '1 available piece' : `${count} available pieces`}</Text>
+                <Text style={styles.categoryName}>{t(category.name)}</Text>
+                <Text style={styles.categoryCount}>{count === 1 ? t('1 available piece') : t('{count} available pieces', { count: count })}</Text>
                 <Ionicons name="chevron-forward" size={17} color={Colors.textSecondary} style={styles.categoryArrow} />
               </TouchableOpacity>
             );
@@ -187,8 +189,8 @@ export default function SellItemPickerScreen() {
           data={categoryItems}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.itemList}
-          ListHeaderComponent={<View style={styles.introBlock}><Text style={styles.introTitle}>Your {selectedCategory}</Text><Text style={styles.introText}>Already-listed pieces are hidden here.</Text></View>}
-          ListEmptyComponent={<View style={styles.emptyState}><Ionicons name="shirt-outline" size={48} color={Colors.mediumGray} /><Text style={styles.emptyTitle}>No available {selectedCategory}</Text><Text style={styles.emptyText}>Choose another category or add a piece to your wardrobe first.</Text><TouchableOpacity style={styles.chooseAnotherButton} onPress={() => setStep('category')}><Text style={styles.chooseAnotherText}>Choose another category</Text></TouchableOpacity></View>}
+          ListHeaderComponent={<View style={styles.introBlock}><Text style={styles.introTitle}>{t('Your {category}', { category: t(selectedCategory ?? '') })}</Text><Text style={styles.introText}>{t('Already-listed pieces are hidden here.')}</Text></View>}
+          ListEmptyComponent={<View style={styles.emptyState}><Ionicons name="shirt-outline" size={48} color={Colors.mediumGray} /><Text style={styles.emptyTitle}>{t('No available {category}', { category: t(selectedCategory ?? '') })}</Text><Text style={styles.emptyText}>{t('Choose another category or add a piece to your wardrobe first.')}</Text><TouchableOpacity style={styles.chooseAnotherButton} onPress={() => setStep('category')}><Text style={styles.chooseAnotherText}>{t('Choose another category')}</Text></TouchableOpacity></View>}
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.itemRow} onPress={() => chooseItem(item)} activeOpacity={0.82}>
               <Image source={{ uri: itemImage(item) }} style={styles.itemImage} resizeMode="contain" />
@@ -210,7 +212,7 @@ export default function SellItemPickerScreen() {
               <View style={styles.selectedItemCopy}><Text style={styles.selectedItemName}>{selectedItem.name}</Text><Text style={styles.selectedItemMeta}>{selectedItem.category}{selectedItem.color ? ` · ${selectedItem.color}` : ''}</Text></View>
             </View>
 
-            <Text style={styles.fieldLabel}>CONDITION</Text>
+            <Text style={styles.fieldLabel}>{t('CONDITION')}</Text>
             <View style={styles.conditionGrid}>
               {(Object.keys(CONDITION_LABELS) as ListingCondition[]).map((value) => (
                 <TouchableOpacity key={value} style={[styles.conditionButton, condition === value && styles.conditionButtonActive]} onPress={() => setCondition(value)}>
@@ -219,29 +221,29 @@ export default function SellItemPickerScreen() {
               ))}
             </View>
 
-            <Text style={styles.fieldLabel}>DESCRIPTION</Text>
-            <TextInput style={[styles.input, styles.descriptionInput]} multiline value={description} onChangeText={setDescription} placeholder="Describe condition, fit, materials, or anything the buyer should know." placeholderTextColor={Colors.mediumGray} textAlignVertical="top" maxLength={2000} />
+            <Text style={styles.fieldLabel}>{t('DESCRIPTION')}</Text>
+            <TextInput style={[styles.input, styles.descriptionInput]} multiline value={description} onChangeText={setDescription} placeholder={t('Describe condition, fit, materials, or anything the buyer should know.')} placeholderTextColor={Colors.mediumGray} textAlignVertical="top" maxLength={2000} />
 
-            <Text style={styles.fieldLabel}>SALE PRICE (USD)</Text>
+            <Text style={styles.fieldLabel}>{t('SALE PRICE ({currency})', { currency: sellerCurrency.toUpperCase() })}</Text>
             <View style={styles.priceField}><Text style={styles.priceSymbol}>$</Text><TextInput style={styles.priceInput} placeholder="0.00" placeholderTextColor={Colors.mediumGray} keyboardType="decimal-pad" inputAccessoryViewID={KEYBOARD_DONE_ID} value={listingPrice} onChangeText={setListingPrice} returnKeyType="done" /></View>
 
-            <Text style={styles.fieldLabel}>PACKAGE SIZE</Text>
+            <Text style={styles.fieldLabel}>{t('PACKAGE SIZE')}</Text>
             <PackageSizePicker value={packageSize} onChange={setPackageSize} />
             <Text style={styles.priceHint}>
-              The buyer pays shipping. When it sells, ModTok sends you a prepaid label: print it, pack the item, and drop it off.
+              {t('The buyer pays shipping. When it sells, ModTok sends you a prepaid label: print it, pack the item, and drop it off.')}
             </Text>
             <Text style={styles.priceHint}>
-              No seller fees: you keep 100% of your price.
+              {t('No seller fees: you keep 100% of your price.')}
               {Number(listingPrice.replace(',', '.')) >= 1
-                ? ` You receive $${Number(listingPrice.replace(',', '.')).toFixed(2)}.`
+                ? ` ${t('You receive {amount}.', { amount: formatMoney(Math.round(Number(listingPrice.replace(',', '.')) * 100), sellerCurrency) })}`
                 : ''}
             </Text>
             <View style={{ height: 20 }} />
           </ScrollView>
 
           <View style={styles.footer}>
-            <TouchableOpacity style={styles.cancelButton} onPress={goBack} disabled={saving}><Text style={styles.cancelButtonText}>Cancel</Text></TouchableOpacity>
-            <TouchableOpacity style={[styles.saveButton, saving && styles.saveButtonDisabled]} onPress={saveListing} disabled={saving}><Ionicons name="checkmark" size={19} color={Colors.white} /><Text style={styles.saveButtonText}>{saving ? 'Publishing...' : 'List for sale'}</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.cancelButton} onPress={goBack} disabled={saving}><Text style={styles.cancelButtonText}>{t('Cancel')}</Text></TouchableOpacity>
+            <TouchableOpacity style={[styles.saveButton, saving && styles.saveButtonDisabled]} onPress={saveListing} disabled={saving}><Ionicons name="checkmark" size={19} color={Colors.white} /><Text style={styles.saveButtonText}>{saving ? t('Publishing...') : t('List for sale')}</Text></TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
       )}

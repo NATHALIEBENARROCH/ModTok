@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { functionError } from '../context/MarketplaceContext';
 import { initPaymentSheet, initStripe, presentPaymentSheet } from './stripeNative';
+import { t } from '../i18n';
 
 // Paid styling (see supabase/v1_3_styling_payments.sql and the styling-payments function).
 // ModTok keeps 10% of what clients pay their stylist.
@@ -29,7 +30,7 @@ export async function getServices(proId: string): Promise<StylistServices | null
 
 export async function saveMyServices(changes: Omit<StylistServices, 'pro_id'>) {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Please sign in again.');
+  if (!user) throw new Error(t('Please sign in again.'));
   const { error } = await supabase
     .from('stylist_services')
     .upsert({ pro_id: user.id, ...changes, updated_at: new Date().toISOString() });
@@ -81,24 +82,24 @@ async function pay(publishableKey: string, clientSecret: string): Promise<boolea
 }
 
 export async function payClosetSetup(linkId: string): Promise<boolean> {
-  const data = await callStyling({ action: 'pay_setup', link_id: linkId }, 'Payment could not start.');
+  const data = await callStyling({ action: 'pay_setup', link_id: linkId }, t('Payment could not start.'));
   const paid = await pay(data.publishable_key, data.client_secret);
-  await callStyling({ action: 'confirm', payment_id: data.payment_id }, 'Could not check the payment.');
+  await callStyling({ action: 'confirm', payment_id: data.payment_id }, t('Could not check the payment.'));
   return paid;
 }
 
 export async function startMonthlyPlan(linkId: string): Promise<boolean> {
-  const data = await callStyling({ action: 'start_monthly', link_id: linkId }, 'Monthly plan could not start.');
+  const data = await callStyling({ action: 'start_monthly', link_id: linkId }, t('Monthly plan could not start.'));
   const paid = await pay(data.publishable_key, data.client_secret);
   if (!paid) {
     // Closed without paying: drop the unpaid plan so it can be started again later.
-    await callStyling({ action: 'cancel_monthly', subscription_id: data.subscription_id }, 'Could not cancel.');
+    await callStyling({ action: 'cancel_monthly', subscription_id: data.subscription_id }, t('Could not cancel.'));
     return false;
   }
-  await callStyling({ action: 'confirm', subscription_id: data.subscription_id }, 'Could not check the payment.');
+  await callStyling({ action: 'confirm', subscription_id: data.subscription_id }, t('Could not check the payment.'));
   return true;
 }
 
 export async function cancelMonthlyPlan(subscriptionId: string) {
-  return callStyling({ action: 'cancel_monthly', subscription_id: subscriptionId }, 'Could not cancel the plan.');
+  return callStyling({ action: 'cancel_monthly', subscription_id: subscriptionId }, t('Could not cancel the plan.'));
 }

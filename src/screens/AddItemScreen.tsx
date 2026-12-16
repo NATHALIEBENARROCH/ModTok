@@ -28,6 +28,7 @@ import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar
 import { useOutfit } from '../context/OutfitContext';
 import { cleanUpPhoto } from '../lib/cleanPhoto';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
+import { t } from '../i18n';
 
 // Upload a local image URI to Supabase Storage and return the public URL
 // Throws with the real reason when the upload fails, so the person sees it.
@@ -36,13 +37,13 @@ async function uploadImageToSupabase(localUri: string): Promise<string> {
     // getSession reads the saved sign-in on the phone (refreshing it if needed) instead of asking the server first.
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
     const user = session?.user;
-    if (!user) throw new Error(`You are signed out (${sessionError?.message ?? 'no session'}). Please sign in again.`);
+    if (!user) throw new Error(t('You are signed out ({message}). Please sign in again.', { message: sessionError?.message ?? 'no session' }));
     // A photo cleaned up on the server is already saved in storage, so use it as it is.
     if (localUri.startsWith('https://')) return localUri;
     const response = await fetch(localUri);
-    if (!response.ok) throw new Error(`Unable to read the selected photo (${response.status}).`);
+    if (!response.ok) throw new Error(t('Unable to read the selected photo ({status}).', { status: response.status }));
     const arrayBuffer = await response.arrayBuffer();
-    if (arrayBuffer.byteLength === 0) throw new Error('The selected photo was empty.');
+    if (arrayBuffer.byteLength === 0) throw new Error(t('The selected photo was empty.'));
 
     const ext = localUri.match(/\.([a-zA-Z0-9]+)(?:\?.*)?$/)?.[1] ?? 'jpg';
     let filePath = `${user.id}/${Date.now()}.${ext}`;
@@ -58,7 +59,7 @@ async function uploadImageToSupabase(localUri: string): Promise<string> {
     }
     if (uploadError) {
       console.error('Upload error:', uploadError);
-      throw new Error(`Photo upload: ${uploadError.message} (${contentType}, ${Math.round(arrayBuffer.byteLength / 1024)} KB)`);
+      throw new Error(t('Photo upload: {message} ({contentType}, {round} KB)', { message: uploadError.message, contentType: contentType, round: Math.round(arrayBuffer.byteLength / 1024) }));
     }
     const { data } = supabase.storage.from('clothing-photos').getPublicUrl(filePath);
     return data.publicUrl;
@@ -146,7 +147,7 @@ function StepPickPhoto({
       const { imageUrl } = await cleanUpPhoto(originalUri);
       setSelectedUri(imageUrl);
     } catch (error: any) {
-      Alert.alert('Clean up background', error?.message ?? 'The clean-up did not work. Please try again.');
+      Alert.alert(t('Clean up background'), error?.message ?? t('The clean-up did not work. Please try again.'));
     } finally {
       setCleaning(false);
     }
@@ -156,7 +157,7 @@ function StepPickPhoto({
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Photo library access is required.');
+        Alert.alert(t('Permission needed'), t('Photo library access is required.'));
         return;
       }
     }
@@ -174,7 +175,7 @@ function StepPickPhoto({
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Camera access is required.');
+        Alert.alert(t('Permission needed'), t('Camera access is required.'));
         return;
       }
     }
@@ -193,14 +194,14 @@ function StepPickPhoto({
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={onCancel}>
-          <Text style={styles.cancelText}>Cancel</Text>
+          <Text style={styles.cancelText}>{t('Cancel')}</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Add a photo</Text>
+        <Text style={styles.headerTitle}>{t('Add a photo')}</Text>
         <TouchableOpacity
           onPress={() => selectedUri && !cleaning && onNext(selectedUri, isCleaned ? originalUri : null)}
           disabled={!selectedUri || cleaning}
         >
-          <Text style={[styles.nextText, (!selectedUri || cleaning) && styles.nextTextDisabled]}>Next</Text>
+          <Text style={[styles.nextText, (!selectedUri || cleaning) && styles.nextTextDisabled]}>{t('Next')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -216,7 +217,7 @@ function StepPickPhoto({
             {cleaning ? (
               <View style={styles.cleaningOverlay}>
                 <ActivityIndicator color={Colors.white} size="large" />
-                <Text style={styles.cleaningText}>Cleaning up the background...</Text>
+                <Text style={styles.cleaningText}>{t('Cleaning up the background...')}</Text>
               </View>
             ) : (
               <TouchableOpacity
@@ -224,14 +225,14 @@ function StepPickPhoto({
                 onPress={isCleaned ? () => setSelectedUri(originalUri) : cleanUp}
               >
                 <Ionicons name={isCleaned ? 'arrow-undo-outline' : 'sparkles-outline'} size={18} color={Colors.textPrimary} />
-                <Text style={styles.cleanBtnText}>{isCleaned ? 'Undo clean-up' : 'Clean up background'}</Text>
+                <Text style={styles.cleanBtnText}>{isCleaned ? t('Undo clean-up') : t('Clean up background')}</Text>
               </TouchableOpacity>
             )}
           </>
         ) : (
           <View style={styles.photoPreviewPlaceholder}>
             <Ionicons name="image-outline" size={48} color={Colors.mediumGray} />
-            <Text style={styles.photoPreviewPlaceholderText}>No photo selected</Text>
+            <Text style={styles.photoPreviewPlaceholderText}>{t('No photo selected')}</Text>
           </View>
         )}
       </View>
@@ -240,11 +241,11 @@ function StepPickPhoto({
       <View style={styles.sourceRow}>
         <TouchableOpacity style={styles.sourceBtn} onPress={openLibrary}>
           <Ionicons name="images-outline" size={20} color={Colors.textPrimary} />
-          <Text style={styles.sourceBtnText}>Choose from Library</Text>
+          <Text style={styles.sourceBtnText}>{t('Choose from Library')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.sourceBtn} onPress={openCamera}>
           <Ionicons name="camera-outline" size={20} color={Colors.textPrimary} />
-          <Text style={styles.sourceBtnText}>Take a Photo</Text>
+          <Text style={styles.sourceBtnText}>{t('Take a Photo')}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -375,7 +376,7 @@ function StepDetails({
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      Alert.alert('Sign in required', 'Please sign in before saving a reusable choice.');
+      Alert.alert(t('Sign in required'), t('Please sign in before saving a reusable choice.'));
       return false;
     }
 
@@ -393,7 +394,7 @@ function StepDetails({
       .single();
 
     if (error || !data) {
-      Alert.alert('Could not save color', 'Please run the attached color repair in Supabase, then try one more time.');
+      Alert.alert(t('Could not save color'), t('Please run the attached color repair in Supabase, then try one more time.'));
       return false;
     }
 
@@ -408,7 +409,7 @@ function StepDetails({
 
   const savePickedColor = async () => {
     if (!newColorChoice.trim()) {
-      Alert.alert('Name your color', 'For example: Gold, Metallic Silver, or Cherry Red.');
+      Alert.alert(t('Name your color'), t('For example: Gold, Metallic Silver, or Cherry Red.'));
       return;
     }
     const saved = await addSavedChoice('color', newColorChoice, pickerColorHex);
@@ -419,7 +420,7 @@ function StepDetails({
 
   const handleSave = () => {
     if (selectedCategories.length === 0) {
-      Alert.alert('Category Required', 'Please select at least one category.');
+      Alert.alert(t('Category Required'), t('Please select at least one category.'));
       return;
     }
     onSave({
@@ -444,11 +445,11 @@ function StepDetails({
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={onBack}>
-          <Text style={styles.cancelText}>Cancel</Text>
+          <Text style={styles.cancelText}>{t('Cancel')}</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>New Item</Text>
+        <Text style={styles.headerTitle}>{t('New Item')}</Text>
         <TouchableOpacity onPress={() => { Keyboard.dismiss(); handleSave(); }}>
-          <Text style={styles.saveText}>Save</Text>
+          <Text style={styles.saveText}>{t('Save')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -464,7 +465,7 @@ function StepDetails({
           <Image source={{ uri: imageUri }} style={styles.thumbnail} resizeMode="cover" />
           <TextInput
             style={styles.captionInput}
-            placeholder="Write Caption"
+            placeholder={t('Write Caption')}
             placeholderTextColor={Colors.primary}
             value={caption}
             onChangeText={setCaption}
@@ -476,17 +477,17 @@ function StepDetails({
         {/* Brand & Price */}
         <View style={[styles.fieldRow, isNarrow && styles.fieldRowNarrow]}>
           <View style={styles.fieldHalf}>
-            <Text style={styles.fieldLabel}>Brand</Text>
+            <Text style={styles.fieldLabel}>{t('Brand')}</Text>
             <TextInput
               style={styles.fieldInput}
-              placeholder="e.g. Zara"
+              placeholder={t('e.g. Zara')}
               placeholderTextColor={Colors.mediumGray}
               value={brand}
               onChangeText={setBrand}
             />
           </View>
           <View style={styles.fieldHalf}>
-            <Text style={styles.fieldLabel}>Price ($)</Text>
+            <Text style={styles.fieldLabel}>{t('Price ($)')}</Text>
             <TextInput
               style={styles.fieldInput}
               placeholder="0.00"
@@ -500,8 +501,8 @@ function StepDetails({
         </View>
 
         {/* Choose Category */}
-        <Text style={styles.sectionLabel}>Choose category</Text>
-        <Text style={styles.sectionSub}>Tap one. Change which categories you see in Sort, Edit categories.</Text>
+        <Text style={styles.sectionLabel}>{t('Choose category')}</Text>
+        <Text style={styles.sectionSub}>{t('Tap one. Change which categories you see in Sort, Edit categories.')}</Text>
         <View style={styles.tagGrid}>
           {categoryChoices.map((cat) => {
             const isActive = selectedCategories[0] === cat;
@@ -512,15 +513,15 @@ function StepDetails({
                 onPress={() => toggleCategory(cat)}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.tagPillText, isActive && styles.tagPillTextActive]}>{cat}</Text>
+                <Text style={[styles.tagPillText, isActive && styles.tagPillTextActive]}>{t(cat)}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
 
         {/* Style Tags */}
-        <Text style={styles.sectionLabel}>Style</Text>
-        <Text style={styles.sectionSub}>Tag the vibe of this piece</Text>
+        <Text style={styles.sectionLabel}>{t('Style')}</Text>
+        <Text style={styles.sectionSub}>{t('Tag the vibe of this piece')}</Text>
         <View style={styles.tagGrid}>
           {Array.from(new Set([...STYLE_TAGS, ...selectedStyleTags])).map((tag) => {
             const isActive = selectedStyleTags.includes(tag);
@@ -532,7 +533,7 @@ function StepDetails({
                 activeOpacity={0.7}
               >
                 <Text style={[styles.tagPillText, isActive && styles.tagPillTextActive]}>
-                  {tag}
+                  {t(tag)}
                 </Text>
               </TouchableOpacity>
             );
@@ -541,7 +542,7 @@ function StepDetails({
         <View style={styles.customTagRow}>
           <TextInput
             style={[styles.customFieldInput, { flex: 1, marginTop: 0 }]}
-            placeholder="Add your own style (e.g. Sporting)"
+            placeholder={t('Add your own style (e.g. Sporting)')}
             placeholderTextColor={Colors.mediumGray}
             value={customTag}
             onChangeText={setCustomTag}
@@ -554,13 +555,13 @@ function StepDetails({
             disabled={!customTag.trim()}
           >
             <Ionicons name="add" size={18} color={Colors.white} />
-            <Text style={styles.customTagAddText}>Add</Text>
+            <Text style={styles.customTagAddText}>{t('Add')}</Text>
           </TouchableOpacity>
         </View>
 
         {/* Season */}
-        <Text style={styles.sectionLabel}>Season</Text>
-        <Text style={styles.sectionSub}>Choose the time of year this piece works best.</Text>
+        <Text style={styles.sectionLabel}>{t('Season')}</Text>
+        <Text style={styles.sectionSub}>{t('Choose the time of year this piece works best.')}</Text>
         <View style={styles.seasonRow}>
           {SEASONS.map((season) => (
             <TouchableOpacity
@@ -569,15 +570,15 @@ function StepDetails({
               style={[styles.seasonPill, selectedSeason === season && styles.seasonPillActive]}
             >
               <Text style={[styles.seasonPillText, selectedSeason === season && styles.seasonPillTextActive]}>
-                {season}
+                {t(season)}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
         {/* Shared occasions */}
-        <Text style={styles.sectionLabel}>Occasions</Text>
-        <Text style={styles.sectionSub}>Optional — select every occasion this piece can work for.</Text>
+        <Text style={styles.sectionLabel}>{t('Occasions')}</Text>
+        <Text style={styles.sectionSub}>{t('Optional — select every occasion this piece can work for.')}</Text>
         <View style={styles.seasonRow}>
           {occasions.filter((occasion, index, all) => all.findIndex((o) => o.name.trim().toLowerCase() === occasion.name.trim().toLowerCase()) === index).map((occasion) => {
             const isSelected = selectedOccasions.includes(occasion.name);
@@ -593,14 +594,14 @@ function StepDetails({
           })}
           <TouchableOpacity style={styles.addChoicePill} onPress={() => setShowOccasionInput(true)}>
             <Ionicons name="add" size={15} color={Colors.primary} />
-            <Text style={styles.addChoicePillText}>Add occasion</Text>
+            <Text style={styles.addChoicePillText}>{t('Add occasion')}</Text>
           </TouchableOpacity>
         </View>
         {showOccasionInput && (
           <View style={styles.choiceInputRow}>
             <TextInput
               style={[styles.customFieldInput, styles.choiceInput]}
-              placeholder="e.g. Vacation, Wedding, Work"
+              placeholder={t('e.g. Vacation, Wedding, Work')}
               placeholderTextColor={Colors.mediumGray}
               value={newOccasion}
               onChangeText={setNewOccasion}
@@ -620,13 +621,13 @@ function StepDetails({
                 setShowOccasionInput(false);
               }}
             >
-              <Text style={styles.choiceAddButtonText}>Add</Text>
+              <Text style={styles.choiceAddButtonText}>{t('Add')}</Text>
             </TouchableOpacity>
           </View>
         )}
 
         {/* Color */}
-        <Text style={styles.sectionLabel}>Color</Text>
+        <Text style={styles.sectionLabel}>{t('Color')}</Text>
         <View style={styles.colorGrid}>
           {COLORS_LIST.map((color) => {
             const isSelected = selectedColor === color.name;
@@ -652,7 +653,7 @@ function StepDetails({
                   )}
                 </View>
                 <Text style={[styles.colorLabel, isSelected && styles.colorLabelActive]}>
-                  {color.name}
+                  {t(color.name)}
                 </Text>
               </TouchableOpacity>
             );
@@ -688,7 +689,7 @@ function StepDetails({
             <View style={[styles.colorSwatch, styles.addColorSwatch]}>
               <Ionicons name="add" size={20} color={Colors.primary} />
             </View>
-            <Text style={styles.colorLabel}>Add color</Text>
+            <Text style={styles.colorLabel}>{t('Add color')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -705,13 +706,13 @@ function StepDetails({
             >
               <View style={styles.colorPickerSheet}>
                 <View style={styles.colorPickerHeader}>
-                  <Text style={styles.colorPickerTitle}>Pick a color</Text>
+                  <Text style={styles.colorPickerTitle}>{t('Pick a color')}</Text>
                   <TouchableOpacity onPress={() => setShowColorPicker(false)}>
                     <Ionicons name="close" size={24} color={Colors.textPrimary} />
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.colorPickerHint}>1. Tap a shade first</Text>
+                <Text style={styles.colorPickerHint}>{t('1. Tap a shade first')}</Text>
                 <View style={styles.pickerSwatchGrid}>
                   {COLOR_PICKER_SWATCHES.map((hex) => (
                     <TouchableOpacity
@@ -733,7 +734,7 @@ function StepDetails({
                   <View style={[styles.colorPreview, { backgroundColor: pickerColorHex }]} />
                   <TextInput
                     style={styles.colorNameInput}
-                    placeholder="2. Name it (e.g. Camel)"
+                    placeholder={t('2. Name it (e.g. Camel)')}
                     placeholderTextColor={Colors.mediumGray}
                     value={newColorChoice}
                     onChangeText={setNewColorChoice}
@@ -743,7 +744,7 @@ function StepDetails({
                 </View>
 
                 <TouchableOpacity style={styles.savePickedColorButton} onPress={savePickedColor}>
-                  <Text style={styles.savePickedColorButtonText}>Save color</Text>
+                  <Text style={styles.savePickedColorButtonText}>{t('Save color')}</Text>
                 </TouchableOpacity>
               </View>
             </KeyboardAvoidingView>
@@ -797,7 +798,7 @@ export default function AddItemScreen() {
         isFavorite: false,
       });
       if (!savedItem) {
-        throw new Error('The item could not be saved.');
+        throw new Error(t('The item could not be saved.'));
       }
       setSaved(true);
       setTimeout(() => {
@@ -807,7 +808,7 @@ export default function AddItemScreen() {
         setStep(1);
       }, 1200);
     } catch (err: any) {
-      Alert.alert('Could not save item', `${err?.message ?? String(err)}\n\nPlease take a screenshot of this message.`);
+      Alert.alert(t('Could not save item'), t('{message}\n\nPlease take a screenshot of this message.', { message: err?.message ?? String(err) }));
       console.error('handleSave error:', err);
     } finally {
       setSaving(false);
@@ -833,13 +834,13 @@ export default function AddItemScreen() {
       {saving && (
         <View style={[styles.savedToast, { backgroundColor: Colors.primary }]}>
           <ActivityIndicator size="small" color={Colors.white} />
-          <Text style={styles.savedToastText}>Saving to your closet...</Text>
+          <Text style={styles.savedToastText}>{t('Saving to your closet...')}</Text>
         </View>
       )}
       {saved && (
         <View style={styles.savedToast}>
           <Ionicons name="checkmark-circle" size={18} color={Colors.white} />
-          <Text style={styles.savedToastText}>Item saved to your closet!</Text>
+          <Text style={styles.savedToastText}>{t('Item saved to your closet!')}</Text>
         </View>
       )}
     </>

@@ -9,6 +9,7 @@ import {
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { ClothingItem } from '../context/ClosetContext';
 import { Colors, BorderRadius, Spacing, Typography } from '../theme';
+import { t } from '../i18n';
 
 interface ClothingCardProps {
   item: ClothingItem;
@@ -59,7 +60,7 @@ export default function ClothingCard({
       )}
       {item.forSale && (
         <View style={styles.saleTag}>
-          <Text style={styles.saleText}>SELL</Text>
+          <Text style={styles.saleText}>{t('SELL')}</Text>
         </View>
       )}
     </TouchableOpacity>

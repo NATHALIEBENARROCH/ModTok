@@ -8,6 +8,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import { endClientLink } from '../lib/proClients';
 import { ClientPiece, getClientPieces, sendOutfitToClient } from '../lib/clientCloset';
 import { LinkBilling, getLinkBilling } from '../lib/stylingPayments';
+import { t } from '../i18n';
 
 // Stylist view of one client's closet: add clothes for them, and build outfits to send.
 export default function ClientClosetScreen({ navigation, route }: { navigation: any; route: any }) {
@@ -39,30 +40,30 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
     try {
       setSending(true);
       await sendOutfitToClient(clientId, { name: lookName, item_ids: selected });
-      Alert.alert('Outfit sent', `${name} will find it in their saved outfits, marked “From your stylist”.`);
+      Alert.alert(t('Outfit sent'), t('{name} will find it in their saved outfits, marked “From your stylist”.', { name: name }));
       setPicking(false);
       setSelected([]);
       setLookName('');
     } catch (e: any) {
-      Alert.alert('Not sent', e?.message ?? 'Please try again.');
+      Alert.alert(t('Not sent'), e?.message ?? t('Please try again.'));
     } finally {
       setSending(false);
     }
   };
 
   const removeClient = () => {
-    Alert.alert(`Stop working with ${name}?`, 'You will no longer see their closet. They keep everything in it.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove client', style: 'destructive', onPress: async () => { await endClientLink(linkId); navigation.goBack(); } },
+    Alert.alert(t('Stop working with {name}?', { name: name }), t('You will no longer see their closet. They keep everything in it.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Remove client'), style: 'destructive', onPress: async () => { await endClientLink(linkId); navigation.goBack(); } },
     ]);
   };
 
   const header = picking ? (
     <View style={styles.pickCard}>
-      <Text style={styles.pickTitle}>Tap the pieces for this outfit</Text>
+      <Text style={styles.pickTitle}>{t('Tap the pieces for this outfit')}</Text>
       <TextInput
         style={styles.input}
-        placeholder="Name this look (e.g. Friday dinner)"
+        placeholder={t('Name this look (e.g. Friday dinner)')}
         placeholderTextColor={Colors.mediumGray}
         value={lookName}
         onChangeText={setLookName}
@@ -72,17 +73,17 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
     <View>
     {billing && (
       <Text style={styles.billing}>
-        {billing.setupPaid ? 'Setup fee paid' : 'Setup fee not paid'} · {
-          billing.monthly?.status === 'active' ? 'Monthly plan active'
-          : billing.monthly?.status === 'canceling' ? 'Monthly plan ending'
-          : billing.monthly?.status === 'past_due' ? 'Monthly payment failed'
-          : 'No monthly plan'}
+        {billing.setupPaid ? t('Setup fee paid') : t('Setup fee not paid')} · {
+          billing.monthly?.status === 'active' ? t('Monthly plan active')
+          : billing.monthly?.status === 'canceling' ? t('Monthly plan ending')
+          : billing.monthly?.status === 'past_due' ? t('Monthly payment failed')
+          : t('No monthly plan')}
       </Text>
     )}
     <View style={styles.actions}>
       <TouchableOpacity style={styles.actionBtn} onPress={() => navigation.navigate('ClientBulkAdd', { clientId, name })}>
         <Ionicons name="add-circle-outline" size={20} color={Colors.white} />
-        <Text style={styles.actionText}>Add clothes</Text>
+        <Text style={styles.actionText}>{t('Add clothes')}</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={[styles.actionBtn, styles.actionBtnLight, pieces.length < 2 && { opacity: 0.5 }]}
@@ -90,7 +91,7 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
         onPress={() => setPicking(true)}
       >
         <Ionicons name="sparkles-outline" size={20} color={Colors.textPrimary} />
-        <Text style={[styles.actionText, { color: Colors.textPrimary }]}>Send an outfit</Text>
+        <Text style={[styles.actionText, { color: Colors.textPrimary }]}>{t('Send an outfit')}</Text>
       </TouchableOpacity>
     </View>
     </View>
@@ -98,7 +99,7 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title={`${name}'s closet`} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t('{name}\'s closet', { name: name })} onBack={() => navigation.goBack()} />
       {loading ? (
         <ActivityIndicator color={Colors.primary} style={{ marginTop: Spacing.xl }} />
       ) : (
@@ -109,7 +110,7 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
           columnWrapperStyle={{ gap: Spacing.sm }}
           contentContainerStyle={styles.content}
           ListHeaderComponent={header}
-          ListEmptyComponent={<Text style={styles.empty}>{name}'s closet is empty. Tap “Add clothes” to set it up.</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>{t('{name}\'s closet is empty. Tap “Add clothes” to set it up.', { name })}</Text>}
           renderItem={({ item }) => {
             const isSelected = selected.includes(item.id);
             return (
@@ -131,7 +132,7 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
           }}
           ListFooterComponent={picking ? <View style={{ height: 120 }} /> : (
             <TouchableOpacity style={styles.removeBtn} onPress={removeClient}>
-              <Text style={styles.removeText}>Remove client</Text>
+              <Text style={styles.removeText}>{t('Remove client')}</Text>
             </TouchableOpacity>
           )}
         />
@@ -139,7 +140,7 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
       {picking && (
         <View style={styles.sendBar}>
           <TouchableOpacity onPress={() => { setPicking(false); setSelected([]); }} style={{ padding: Spacing.md }}>
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={styles.cancelText}>{t('Cancel')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.sendBtn, (selected.length < 2 || sending) && { opacity: 0.5 }]}
@@ -147,7 +148,7 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
             onPress={send}
           >
             {sending ? <ActivityIndicator color={Colors.white} /> : (
-              <Text style={styles.sendText}>Send outfit ({selected.length} pieces)</Text>
+              <Text style={styles.sendText}>{t('Send outfit ({count} pieces)', { count: selected.length })}</Text>
             )}
           </TouchableOpacity>
         </View>

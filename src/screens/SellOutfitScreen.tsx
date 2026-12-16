@@ -26,10 +26,11 @@ import {
   MarketplaceListing,
   PackageSize,
   defaultPackageSize,
-  formatUsd,
+  formatMoney,
 } from '../types/marketplace';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
+import { t } from '../i18n';
 
 function itemImage(item: ClothingItem) {
   return item.image_url ?? item.image;
@@ -52,7 +53,8 @@ export default function SellOutfitScreen() {
   const navigation = useNavigation<any>();
   const { items } = useCloset();
   const { outfits } = useOutfit();
-  const { myListings, sellerStatus, shipFrom, createOutfitListing } = useMarketplace();
+  const { myListings, sellerStatus, shipFrom, createOutfitListing, sellerCurrency } = useMarketplace();
+  const money = (cents: number) => formatMoney(cents, sellerCurrency);
   const [outfit, setOutfit] = useState<Outfit | null>(null);
   const [pieces, setPieces] = useState<PieceState[]>([]);
   const [title, setTitle] = useState('');
@@ -79,7 +81,7 @@ export default function SellOutfitScreen() {
 
   const chooseOutfit = (chosen: Outfit) => {
     if (listedOutfitIds.has(chosen.id)) {
-      Alert.alert('Already for sale', 'This outfit is already listed. You can find it on the Sell page.');
+      Alert.alert(t('Already for sale'), t('This outfit is already listed. You can find it on the Sell page.'));
       return;
     }
     const piecesInOtherOutfits = new Set(
@@ -93,9 +95,9 @@ export default function SellOutfitScreen() {
           (listing) => listing.closet_item_id === item.id && ['draft', 'active', 'reserved'].includes(listing.status),
         ) ?? null;
         let blockedReason: string | null = null;
-        if (!itemImage(item) || !item.image_url) blockedReason = 'Needs a saved photo';
-        else if (piecesInOtherOutfits.has(item.id)) blockedReason = 'In another outfit listing';
-        else if (existing?.status === 'reserved') blockedReason = 'In a checkout right now';
+        if (!itemImage(item) || !item.image_url) blockedReason = t('Needs a saved photo');
+        else if (piecesInOtherOutfits.has(item.id)) blockedReason = t('In another outfit listing');
+        else if (existing?.status === 'reserved') blockedReason = t('In a checkout right now');
         return {
           item,
           existing,
@@ -125,43 +127,43 @@ export default function SellOutfitScreen() {
   const publish = async () => {
     if (!outfit) return;
     if (!sellerReady) {
-      Alert.alert('Complete seller setup', 'Connect your Stripe payout account on the Sell page first.');
+      Alert.alert(t('Complete seller setup'), t('Connect your Stripe payout account on the Sell page first.'));
       return;
     }
     if (!shipFrom) {
-      Alert.alert('Add your ship-from address', 'ModTok prints it on the prepaid shipping label.', [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'Add address', onPress: () => navigation.navigate('SellerShipping') },
+      Alert.alert(t('Add your ship-from address'), t('ModTok prints it on the prepaid shipping label.'), [
+        { text: t('Not now'), style: 'cancel' },
+        { text: t('Add address'), onPress: () => navigation.navigate('SellerShipping') },
       ]);
       return;
     }
     const blocked = pieces.find((piece) => piece.blockedReason);
     if (blocked) {
-      Alert.alert('One piece cannot be sold yet', `${blocked.item.name}: ${blocked.blockedReason}.`);
+      Alert.alert(t('One piece cannot be sold yet'), `${blocked.item.name}: ${blocked.blockedReason}.`);
       return;
     }
     if (pieces.length < 2) {
-      Alert.alert('Add more pieces', 'An outfit needs at least 2 pieces from your wardrobe.');
+      Alert.alert(t('Add more pieces'), t('An outfit needs at least 2 pieces from your wardrobe.'));
       return;
     }
     const outfitCents = toCents(price);
     if (!Number.isFinite(outfitCents) || outfitCents < 100) {
-      Alert.alert('Add a price', 'Enter an outfit price of at least $1.00 USD.');
+      Alert.alert(t('Add a price'), t('Enter an outfit price of at least {amount}.', { amount: money(100) }));
       return;
     }
     if (!allowSeparate) {
       const listedAlone = pieces.find((piece) => piece.existing);
       if (listedAlone) {
         Alert.alert(
-          'A piece is already listed on its own',
-          `${listedAlone.item.name} is for sale by itself. Turn on "Pieces can also sell separately", or unlist it first.`,
+          t('A piece is already listed on its own'),
+          t('{name} is for sale by itself. Turn on "Pieces can also sell separately", or unlist it first.', { name: listedAlone.item.name }),
         );
         return;
       }
     } else {
       const missing = pieces.find((piece) => !piece.existing && !(toCents(piece.price) >= 100));
       if (missing) {
-        Alert.alert('Add a price for each piece', `Enter a price of at least $1.00 for ${missing.item.name}.`);
+        Alert.alert(t('Add a price for each piece'), t('Enter a price of at least {amount} for {name}.', { amount: money(100), name: missing.item.name }));
         return;
       }
     }
@@ -184,14 +186,14 @@ export default function SellOutfitScreen() {
         })),
       });
       Alert.alert(
-        'Outfit is live',
+        t('Outfit is live'),
         allowSeparate
-          ? 'Buyers can get the whole look, or pick single pieces. When one sells, the other comes off the marketplace automatically.'
-          : 'Buyers can get the whole look in one order.',
-        [{ text: 'Done', onPress: () => navigation.goBack() }],
+          ? t('Buyers can get the whole look, or pick single pieces. When one sells, the other comes off the marketplace automatically.')
+          : t('Buyers can get the whole look in one order.'),
+        [{ text: t('Done'), onPress: () => navigation.goBack() }],
       );
     } catch (error: any) {
-      Alert.alert('Could not publish outfit', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not publish outfit'), error?.message ?? t('Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -211,7 +213,7 @@ export default function SellOutfitScreen() {
         <TouchableOpacity style={styles.backButton} onPress={goBack} disabled={saving}>
           <Ionicons name="chevron-back" size={25} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{outfit ? 'Sell this outfit' : 'Choose an outfit'}</Text>
+        <Text style={styles.headerTitle}>{outfit ? t('Sell this outfit') : t('Choose an outfit')}</Text>
         <View style={styles.backButton} />
       </View>
 
@@ -222,15 +224,15 @@ export default function SellOutfitScreen() {
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <View style={styles.intro}>
-              <Text style={styles.introTitle}>Sell a whole look</Text>
-              <Text style={styles.introText}>Pick one of your saved outfits. You decide whether the pieces can also be bought on their own.</Text>
+              <Text style={styles.introTitle}>{t('Sell a whole look')}</Text>
+              <Text style={styles.introText}>{t('Pick one of your saved outfits. You decide whether the pieces can also be bought on their own.')}</Text>
             </View>
           }
           ListEmptyComponent={
             <View style={styles.empty}>
               <Ionicons name="albums-outline" size={46} color={Colors.mediumGray} />
-              <Text style={styles.emptyTitle}>No outfits to sell yet</Text>
-              <Text style={styles.emptyText}>Save an outfit with at least 2 wardrobe pieces in the Style tab, then come back.</Text>
+              <Text style={styles.emptyTitle}>{t('No outfits to sell yet')}</Text>
+              <Text style={styles.emptyText}>{t('Save an outfit with at least 2 wardrobe pieces in the Style tab, then come back.')}</Text>
             </View>
           }
           renderItem={({ item: candidate }) => {
@@ -247,7 +249,7 @@ export default function SellOutfitScreen() {
                 </View>
                 <View style={styles.outfitCopy}>
                   <Text style={styles.outfitName} numberOfLines={1}>{candidate.name}</Text>
-                  <Text style={styles.outfitMeta}>{listed ? 'Already for sale' : `${outfitItems.length} pieces`}</Text>
+                  <Text style={styles.outfitMeta}>{listed ? t('Already for sale') : t('{count} pieces', { count: outfitItems.length })}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
               </TouchableOpacity>
@@ -261,10 +263,10 @@ export default function SellOutfitScreen() {
       {outfit && (
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>
-            <Text style={styles.fieldLabel}>TITLE</Text>
-            <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="Outfit name" placeholderTextColor={Colors.mediumGray} maxLength={120} />
+            <Text style={styles.fieldLabel}>{t('TITLE')}</Text>
+            <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder={t('Outfit name')} placeholderTextColor={Colors.mediumGray} maxLength={120} />
 
-            <Text style={styles.fieldLabel}>PIECES ({pieces.length})</Text>
+            <Text style={styles.fieldLabel}>{t('PIECES ({count})', { count: pieces.length })}</Text>
             <View style={styles.pieceCard}>
               {pieces.map((piece, index) => (
                 <View key={piece.item.id} style={[styles.pieceRow, index > 0 && styles.pieceDivider]}>
@@ -272,12 +274,12 @@ export default function SellOutfitScreen() {
                   <View style={styles.pieceCopy}>
                     <Text style={styles.pieceName} numberOfLines={1}>{piece.item.name}</Text>
                     <Text style={styles.pieceMeta} numberOfLines={1}>
-                      {piece.item.category}{piece.item.size ? ` · ${piece.item.size}` : ''}
+                      {t(piece.item.category)}{piece.item.size ? ` · ${piece.item.size}` : ''}
                     </Text>
                     {piece.blockedReason ? (
                       <Text style={styles.pieceBlocked}>{piece.blockedReason}</Text>
                     ) : piece.existing ? (
-                      <Text style={styles.pieceListed}>Listed on its own · {formatUsd(piece.existing.price_cents)}</Text>
+                      <Text style={styles.pieceListed}>{t('Listed on its own')} · {formatMoney(piece.existing.price_cents, piece.existing.currency)}</Text>
                     ) : null}
                   </View>
                   {allowSeparate && !piece.existing && !piece.blockedReason && (
@@ -300,26 +302,26 @@ export default function SellOutfitScreen() {
 
             <View style={styles.toggleCard}>
               <View style={styles.flex}>
-                <Text style={styles.toggleTitle}>Pieces can also sell separately</Text>
+                <Text style={styles.toggleTitle}>{t('Pieces can also sell separately')}</Text>
                 <Text style={styles.toggleText}>
                   {allowSeparate
-                    ? 'Each piece gets its own listing too. Whichever sells first, the other comes off the marketplace.'
-                    : 'Buyers can only buy the complete outfit.'}
+                    ? t('Each piece gets its own listing too. Whichever sells first, the other comes off the marketplace.')
+                    : t('Buyers can only buy the complete outfit.')}
                 </Text>
               </View>
               <Switch value={allowSeparate} onValueChange={setAllowSeparate} trackColor={{ true: Colors.primary, false: Colors.lightGray }} />
             </View>
 
-            <Text style={styles.fieldLabel}>OUTFIT PRICE (USD)</Text>
+            <Text style={styles.fieldLabel}>{t('OUTFIT PRICE ({currency})', { currency: sellerCurrency.toUpperCase() })}</Text>
             <View style={styles.priceField}>
               <Text style={styles.priceSymbol}>$</Text>
               <TextInput style={styles.priceInput} value={price} onChangeText={setPrice} placeholder="0.00" placeholderTextColor={Colors.mediumGray} keyboardType="decimal-pad" inputAccessoryViewID={KEYBOARD_DONE_ID} />
             </View>
             {allowSeparate && separateTotalCents > 0 && (
-              <Text style={styles.hint}>Pieces bought one by one add up to {formatUsd(separateTotalCents)}. A lower outfit price makes the whole look tempting.</Text>
+              <Text style={styles.hint}>{t('Pieces bought one by one add up to {amount}. A lower outfit price makes the whole look tempting.', { amount: money(separateTotalCents) })}</Text>
             )}
 
-            <Text style={styles.fieldLabel}>CONDITION</Text>
+            <Text style={styles.fieldLabel}>{t('CONDITION')}</Text>
             <View style={styles.conditionGrid}>
               {(Object.keys(CONDITION_LABELS) as ListingCondition[]).map((value) => (
                 <TouchableOpacity key={value} style={[styles.conditionButton, condition === value && styles.conditionButtonActive]} onPress={() => setCondition(value)}>
@@ -328,34 +330,34 @@ export default function SellOutfitScreen() {
               ))}
             </View>
 
-            <Text style={styles.fieldLabel}>DESCRIPTION</Text>
+            <Text style={styles.fieldLabel}>{t('DESCRIPTION')}</Text>
             <TextInput
               style={[styles.input, styles.description]}
               multiline
               value={description}
               onChangeText={setDescription}
-              placeholder="How you styled it, fit, occasions, anything the buyer should know."
+              placeholder={t('How you styled it, fit, occasions, anything the buyer should know.')}
               placeholderTextColor={Colors.mediumGray}
               textAlignVertical="top"
               maxLength={2000}
             />
 
-            <Text style={styles.fieldLabel}>PACKAGE SIZE FOR THE WHOLE OUTFIT</Text>
+            <Text style={styles.fieldLabel}>{t('PACKAGE SIZE FOR THE WHOLE OUTFIT')}</Text>
             <PackageSizePicker value={packageSize} onChange={setPackageSize} />
             {allowSeparate && (
-              <Text style={styles.hint}>Single pieces get a size from their category. You can change those later from each listing.</Text>
+              <Text style={styles.hint}>{t('Single pieces get a size from their category. You can change those later from each listing.')}</Text>
             )}
-            <Text style={styles.hint}>The buyer pays shipping and you get a prepaid label when it sells. No seller fees: you keep 100% of your price.</Text>
+            <Text style={styles.hint}>{t('The buyer pays shipping and you get a prepaid label when it sells. No seller fees: you keep 100% of your price.')}</Text>
             <View style={{ height: 24 }} />
           </ScrollView>
 
           <View style={styles.footer}>
             <TouchableOpacity style={styles.cancelButton} onPress={goBack} disabled={saving}>
-              <Text style={styles.cancelText}>Back</Text>
+              <Text style={styles.cancelText}>{t('Back')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.saveButton, saving && styles.disabled]} onPress={publish} disabled={saving}>
               <Ionicons name="checkmark" size={19} color={Colors.white} />
-              <Text style={styles.saveText}>{saving ? 'Publishing...' : 'List outfit'}</Text>
+              <Text style={styles.saveText}>{saving ? t('Publishing...') : t('List outfit')}</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

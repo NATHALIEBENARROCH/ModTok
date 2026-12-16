@@ -7,8 +7,9 @@ import ScreenHeader from '../components/ScreenHeader';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { useSocial } from '../context/SocialContext';
 import { MODTOK_STYLING_SHARE, dollars, getServices, saveMyServices } from '../lib/stylingPayments';
+import { t } from '../i18n';
 
-const DEFAULT_INCLUDES = 'One live session each month (video call or home visit), plus new outfits from your closet.';
+const DEFAULT_INCLUDES = t('One live session each month (video call or home visit), plus new outfits from your closet.');
 
 const toCents = (text: string) => {
   const value = Number(text.replace(/[^0-9.]/g, ''));
@@ -44,22 +45,22 @@ export default function StylistPricesScreen({ navigation }: { navigation: any })
     const monthlyCents = toCents(monthly);
     for (const cents of [setupCents, monthlyCents]) {
       if (cents != null && (cents < 1000 || cents > 1000000)) {
-        return Alert.alert('Check your prices', 'Prices can be from $10 to $10,000.');
+        return Alert.alert(t('Check your prices'), t('Prices can be from $10 to $10,000.'));
       }
     }
     if (monthlyCents && !/live|video|call|visit|session/i.test(includes)) {
       return Alert.alert(
-        'Include a live session',
-        'Please say that the monthly plan includes a live session with you (a video call or a home visit). This is what lets clients pay you through ModTok.',
+        t('Include a live session'),
+        t('Please say that the monthly plan includes a live session with you (a video call or a home visit). This is what lets clients pay you through ModTok.'),
       );
     }
     try {
       setSaving(true);
       await saveMyServices({ setup_fee_cents: setupCents, monthly_cents: monthlyCents, monthly_includes: includes.trim() || null });
-      Alert.alert('Prices saved', 'Your clients can now pay you in the app.');
+      Alert.alert(t('Prices saved'), t('Your clients can now pay you in the app.'));
       navigation.goBack();
     } catch (e: any) {
-      Alert.alert('Not saved', e?.message ?? 'Please try again.');
+      Alert.alert(t('Not saved'), e?.message ?? t('Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -70,55 +71,55 @@ export default function StylistPricesScreen({ navigation }: { navigation: any })
       const url = payoutsReady ? await openSellerDashboard() : await startSellerOnboarding();
       await Linking.openURL(url);
     } catch (e: any) {
-      Alert.alert('Could not open', e?.message ?? 'Please try again.');
+      Alert.alert(t('Could not open'), e?.message ?? t('Please try again.'));
     }
   };
 
   const youGet = (text: string) => {
     const cents = toCents(text);
-    return cents ? `You get ${dollars(Math.round(cents * (1 - MODTOK_STYLING_SHARE)))} (ModTok keeps 10%)` : ' ';
+    return cents ? t('You get {amount} (ModTok keeps 10%)', { amount: dollars(Math.round(cents * (1 - MODTOK_STYLING_SHARE))) }) : ' ';
   };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="Prices and payouts" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t('Prices and payouts')} onBack={() => navigation.goBack()} />
       {loading ? <ActivityIndicator color={Colors.primary} style={{ marginTop: Spacing.xl }} /> : (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <TouchableOpacity style={styles.payoutCard} onPress={openPayouts}>
             <Ionicons name={payoutsReady ? 'checkmark-circle' : 'card-outline'} size={22} color={payoutsReady ? Colors.green : Colors.primary} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.payoutTitle}>{payoutsReady ? 'Payouts are set up' : 'Set up payouts'}</Text>
+              <Text style={styles.payoutTitle}>{payoutsReady ? t('Payouts are set up') : t('Set up payouts')}</Text>
               <Text style={styles.payoutText}>
-                {payoutsReady ? 'Client payments go to your bank account.' : 'Needed before clients can pay you. Same as selling in ModTok.'}
+                {payoutsReady ? t('Client payments go to your bank account.') : t('Needed before clients can pay you. Same as selling in ModTok.')}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={Colors.mediumGray} />
           </TouchableOpacity>
 
-          <Text style={styles.label}>Closet setup fee</Text>
-          <Text style={styles.help}>One-time fee to photograph and add your client's wardrobe.</Text>
+          <Text style={styles.label}>{t('Closet setup fee')}</Text>
+          <Text style={styles.help}>{t('One-time fee to photograph and add your client\'s wardrobe.')}</Text>
           <View style={styles.moneyRow}>
             <Text style={styles.dollar}>$</Text>
             <TextInput style={styles.moneyInput} keyboardType="decimal-pad" placeholder="e.g. 250" placeholderTextColor={Colors.mediumGray} value={setup} onChangeText={setSetup} />
           </View>
           <Text style={styles.youGet}>{youGet(setup)}</Text>
 
-          <Text style={styles.label}>Monthly plan</Text>
-          <Text style={styles.help}>Charged every month until the client cancels.</Text>
+          <Text style={styles.label}>{t('Monthly plan')}</Text>
+          <Text style={styles.help}>{t('Charged every month until the client cancels.')}</Text>
           <View style={styles.moneyRow}>
             <Text style={styles.dollar}>$</Text>
             <TextInput style={styles.moneyInput} keyboardType="decimal-pad" placeholder="e.g. 99" placeholderTextColor={Colors.mediumGray} value={monthly} onChangeText={setMonthly} />
-            <Text style={styles.perMonth}>/ month</Text>
+            <Text style={styles.perMonth}>{t('/ month')}</Text>
           </View>
           <Text style={styles.youGet}>{youGet(monthly)}</Text>
 
-          <Text style={styles.label}>What the monthly plan includes</Text>
+          <Text style={styles.label}>{t('What the monthly plan includes')}</Text>
           <TextInput style={styles.includes} multiline value={includes} onChangeText={setIncludes} />
 
           <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-            {saving ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.saveText}>Save prices</Text>}
+            {saving ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.saveText}>{t('Save prices')}</Text>}
           </TouchableOpacity>
-          <Text style={styles.note}>Leave a price empty if you don't offer it.</Text>
+          <Text style={styles.note}>{t('Leave a price empty if you don\'t offer it.')}</Text>
         </ScrollView>
       )}
     </SafeAreaView>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { InputAccessoryView, Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Colors, Spacing } from '../theme';
+import { t } from '../i18n';
 
 // iOS number and price keypads have no return key, so people had to tap behind the keypad to
 // close it. Give a TextInput `inputAccessoryViewID={KEYBOARD_DONE_ID}` and render
@@ -16,9 +17,9 @@ export default function KeyboardDoneBar() {
           onPress={() => Keyboard.dismiss()}
           hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
           accessibilityRole="button"
-          accessibilityLabel="Done, close keyboard"
+          accessibilityLabel={t('Done, close keyboard')}
         >
-          <Text style={styles.done}>Done</Text>
+          <Text style={styles.done}>{t('Done')}</Text>
         </TouchableOpacity>
       </View>
     </InputAccessoryView>

@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import ModTokLogo from '../components/ModTokLogo';
+import { t } from '../i18n';
 
 type ResetPasswordScreenProps = {
   onComplete: () => void;
@@ -30,11 +31,11 @@ export default function ResetPasswordScreen({ onComplete }: ResetPasswordScreenP
 
   async function handleUpdatePassword() {
     if (password.length < 6) {
-      setErrorMessage('Your new password must be at least 6 characters.');
+      setErrorMessage(t('Your new password must be at least 6 characters.'));
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMessage('Passwords do not match.');
+      setErrorMessage(t('Passwords do not match.'));
       return;
     }
 
@@ -48,8 +49,8 @@ export default function ResetPasswordScreen({ onComplete }: ResetPasswordScreenP
       return;
     }
 
-    Alert.alert('Password updated', 'Your password has been changed. You are now signed in.', [
-      { text: 'Continue', onPress: onComplete },
+    Alert.alert(t('Password updated'), t('Your password has been changed. You are now signed in.'), [
+      { text: t('Continue'), onPress: onComplete },
     ]);
   }
 
@@ -58,14 +59,14 @@ export default function ResetPasswordScreen({ onComplete }: ResetPasswordScreenP
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
         <View style={styles.content}>
           <ModTokLogo size="large" showTagline />
-          <Text style={styles.title}>Create a new password</Text>
-          <Text style={styles.subtitle}>Choose a new password for your ModTok account.</Text>
+          <Text style={styles.title}>{t('Create a new password')}</Text>
+          <Text style={styles.subtitle}>{t('Choose a new password for your ModTok account.')}</Text>
 
           <View style={styles.inputContainer}>
             <Ionicons name="lock-closed-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="New password"
+              placeholder={t('New password')}
               placeholderTextColor={Colors.mediumGray}
               value={password}
               onChangeText={setPassword}
@@ -82,7 +83,7 @@ export default function ResetPasswordScreen({ onComplete }: ResetPasswordScreenP
             <Ionicons name="lock-closed-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Confirm new password"
+              placeholder={t('Confirm new password')}
               placeholderTextColor={Colors.mediumGray}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
@@ -102,7 +103,7 @@ export default function ResetPasswordScreen({ onComplete }: ResetPasswordScreenP
             onPress={handleUpdatePassword}
             disabled={loading}
           >
-            {loading ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.buttonText}>Save new password</Text>}
+            {loading ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.buttonText}>{t('Save new password')}</Text>}
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

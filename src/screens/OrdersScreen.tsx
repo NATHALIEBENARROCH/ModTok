@@ -17,25 +17,37 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useMarketplace } from '../context/MarketplaceContext';
-import { MarketplaceOrder, OrderStatus, formatUsd } from '../types/marketplace';
+import { MarketplaceOrder, OrderStatus, PACKAGE_SIZE_LABELS, RETURN_DAYS, formatMoney } from '../types/marketplace';
+import { formatDate, t } from '../i18n';
+
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** EU right of withdrawal: orders from professional sellers can be returned within 14 days of delivery. */
+function canRequestReturn(order: MarketplaceOrder): boolean {
+  if (order.seller_type !== 'professional' || order.return_requested_at) return false;
+  if (order.status === 'shipped') return true;
+  if (order.status !== 'delivered') return false;
+  return !order.delivered_at || Date.now() - Date.parse(order.delivered_at) <= RETURN_DAYS * DAY_MS;
+}
+
 const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending_payment: 'Awaiting payment',
-  paid: 'Paid',
-  processing: 'Preparing to ship',
-  shipped: 'Shipped',
-  delivered: 'Delivered',
-  canceled: 'Canceled',
-  refund_pending: 'Refund processing',
-  partially_refunded: 'Partially refunded',
-  refunded: 'Refunded',
-  disputed: 'Under review',
+  pending_payment: t('Awaiting payment'),
+  paid: t('Paid'),
+  processing: t('Preparing to ship'),
+  shipped: t('Shipped'),
+  delivered: t('Delivered'),
+  canceled: t('Canceled'),
+  refund_pending: t('Refund processing'),
+  partially_refunded: t('Partially refunded'),
+  refunded: t('Refunded'),
+  disputed: t('Under review'),
 };
 
 type OrdersTab = 'Purchases' | 'Sales';
 
-type CardAction = 'mark_processing' | 'confirm_delivered' | 'refund' | 'retry_label' | 'dropped_off';
+type CardAction = 'mark_processing' | 'confirm_delivered' | 'refund' | 'retry_label' | 'dropped_off' | 'request_return';
 
 function OrderCard({ order, tab, onShip, onAction }: {
   order: MarketplaceOrder;
@@ -48,7 +60,7 @@ function OrderCard({ order, tab, onShip, onAction }: {
   const isOpenSale = tab === 'Sales' && ['paid', 'processing'].includes(order.status);
   const labelStatus = order.label_status ?? 'none';
   const image = order.listing_snapshot.image_urls?.[0];
-  const title = order.listing_snapshot.title || 'Marketplace item';
+  const title = order.listing_snapshot.title || t('Marketplace item');
   const otherParty = tab === 'Purchases'
     ? order.seller?.display_name || order.seller?.username || 'Seller'
     : order.buyer?.display_name || order.buyer?.username || 'Buyer';
@@ -61,16 +73,16 @@ function OrderCard({ order, tab, onShip, onAction }: {
         </View>
         <View style={styles.orderCopy}>
           <Text style={styles.orderTitle} numberOfLines={2}>{title}</Text>
-          <Text style={styles.orderParty}>{tab === 'Purchases' ? 'Seller' : 'Buyer'}: {otherParty}</Text>
+          <Text style={styles.orderParty}>{tab === 'Purchases' ? t('Seller') : t('Buyer')}: {otherParty}</Text>
           {bundleItems.length > 0 && (
             <Text style={styles.orderParty} numberOfLines={2}>{bundleItems.map((item) => item.title).join(' · ')}</Text>
           )}
           {outfitPieces.length > 0 && (
-            <Text style={styles.orderParty} numberOfLines={2}>Outfit: {outfitPieces.map((piece) => piece.title).join(' · ')}</Text>
+            <Text style={styles.orderParty} numberOfLines={2}>{t('Outfit: {pieces}', { pieces: outfitPieces.map((piece) => piece.title).join(' · ') })}</Text>
           )}
-          <Text style={styles.orderPrice}>{formatUsd(order.total_amount_cents)}</Text>
+          <Text style={styles.orderPrice}>{formatMoney(order.total_amount_cents, order.currency)}</Text>
           {tab === 'Sales' && (
-            <Text style={styles.orderParty}>You receive {formatUsd(order.seller_net_cents)}</Text>
+            <Text style={styles.orderParty}>{t('You receive {amount}', { amount: formatMoney(order.seller_net_cents, order.currency) })}</Text>
           )}
         </View>
         <View style={styles.statusPill}><Text style={styles.statusText}>{STATUS_LABELS[order.status]}</Text></View>
@@ -80,17 +92,20 @@ function OrderCard({ order, tab, onShip, onAction }: {
         <View style={styles.labelBox}>
           <View style={styles.labelHeader}>
             <Ionicons name="print-outline" size={20} color={Colors.green} />
-            <Text style={styles.labelTitle}>Prepaid label ready</Text>
+            <Text style={styles.labelTitle}>{t('Prepaid label ready')}</Text>
           </View>
           <Text style={styles.labelText}>
-            Print it and tape it to the package{order.package_size ? ` (${order.package_size} box)` : ''}, then drop it off with {order.tracking_carrier ?? 'the carrier'}. The buyer is updated automatically when it's scanned.
+            {t("Print it and tape it to the package{box}, then drop it off with {carrier}. The buyer is updated automatically when it's scanned.", {
+              box: order.package_size ? ` (${t('{size} box', { size: PACKAGE_SIZE_LABELS[order.package_size].toLowerCase() })})` : '',
+              carrier: order.tracking_carrier ?? t('the carrier'),
+            })}
           </Text>
           <View style={styles.actionRow}>
             <TouchableOpacity style={styles.primaryAction} onPress={() => Linking.openURL(order.label_url!)}>
-              <Text style={styles.primaryActionText}>Open label</Text>
+              <Text style={styles.primaryActionText}>{t('Open label')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.secondaryAction} onPress={() => onAction('dropped_off')}>
-              <Text style={styles.secondaryActionText}>I dropped it off</Text>
+              <Text style={styles.secondaryActionText}>{t('I dropped it off')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -100,9 +115,9 @@ function OrderCard({ order, tab, onShip, onAction }: {
         <View style={styles.labelBox}>
           <View style={styles.labelHeader}>
             <ActivityIndicator size="small" color={Colors.primary} />
-            <Text style={styles.labelTitle}>Creating your prepaid label…</Text>
+            <Text style={styles.labelTitle}>{t('Creating your prepaid label…')}</Text>
           </View>
-          <Text style={styles.labelText}>Pull down to refresh in a few seconds.</Text>
+          <Text style={styles.labelText}>{t('Pull down to refresh in a few seconds.')}</Text>
         </View>
       )}
 
@@ -110,12 +125,12 @@ function OrderCard({ order, tab, onShip, onAction }: {
         <View style={[styles.labelBox, styles.labelBoxProblem]}>
           <View style={styles.labelHeader}>
             <Ionicons name="alert-circle-outline" size={20} color={Colors.primaryDark} />
-            <Text style={styles.labelTitle}>No label yet</Text>
+            <Text style={styles.labelTitle}>{t('No label yet')}</Text>
           </View>
-          {!!order.label_error && <Text style={styles.labelText}>{order.label_error}</Text>}
+          {!!order.label_error && <Text style={styles.labelText}>{t(order.label_error)}</Text>}
           <View style={styles.actionRow}>
             <TouchableOpacity style={styles.primaryAction} onPress={() => onAction('retry_label')}>
-              <Text style={styles.primaryActionText}>Get label</Text>
+              <Text style={styles.primaryActionText}>{t('Get label')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -123,11 +138,16 @@ function OrderCard({ order, tab, onShip, onAction }: {
 
       {tab === 'Sales' && ['paid', 'processing', 'shipped'].includes(order.status) && (
         <View style={styles.addressBox}>
-          <Text style={styles.addressLabel}>SHIP TO</Text>
+          <Text style={styles.addressLabel}>{t('SHIP TO')}</Text>
           <Text style={styles.addressText}>{order.shipping_address.name}</Text>
           <Text style={styles.addressText}>{order.shipping_address.line1}{order.shipping_address.line2 ? `, ${order.shipping_address.line2}` : ''}</Text>
-          <Text style={styles.addressText}>{order.shipping_address.city}, {order.shipping_address.state} {order.shipping_address.postal_code}</Text>
-          {order.shipping_address.country === 'CA' && <Text style={styles.addressText}>Canada</Text>}
+          {order.shipping_address.country === 'FR' ? (
+            <Text style={styles.addressText}>{order.shipping_address.postal_code} {order.shipping_address.city}</Text>
+          ) : (
+            <Text style={styles.addressText}>{order.shipping_address.city}, {order.shipping_address.state} {order.shipping_address.postal_code}</Text>
+          )}
+          {order.shipping_address.country === 'CA' && <Text style={styles.addressText}>{t('Canada')}</Text>}
+          {order.shipping_address.country === 'FR' && <Text style={styles.addressText}>{t('France')}</Text>}
         </View>
       )}
 
@@ -139,22 +159,48 @@ function OrderCard({ order, tab, onShip, onAction }: {
         </TouchableOpacity>
       ) : null}
 
+      {!!order.return_requested_at && (
+        <View style={[styles.labelBox, styles.labelBoxProblem]}>
+          <View style={styles.labelHeader}>
+            <Ionicons name="return-down-back-outline" size={20} color={Colors.primaryDark} />
+            <Text style={styles.labelTitle}>{t('Return requested on {date}', { date: formatDate(order.return_requested_at) })}</Text>
+          </View>
+          {!!order.return_reason && <Text style={styles.labelText}>“{order.return_reason}”</Text>}
+          <Text style={styles.labelText}>
+            {tab === 'Sales'
+              ? t('The buyer is sending the item back. When it arrives, tap Refund buyer (within 14 days). The refund includes the original shipping.')
+              : t('Send the item back to the seller within 14 days (return shipping is yours). The seller refunds you, including the original shipping, once it arrives.')}
+          </Text>
+          {tab === 'Purchases' && !!order.return_address?.line1 && (
+            <View style={styles.addressBox}>
+              <Text style={styles.addressLabel}>{t('SEND IT BACK TO')}</Text>
+              {!!order.return_address.name && <Text style={styles.addressText}>{order.return_address.name}</Text>}
+              <Text style={styles.addressText}>{order.return_address.line1}{order.return_address.line2 ? `, ${order.return_address.line2}` : ''}</Text>
+              <Text style={styles.addressText}>{order.return_address.postal_code} {order.return_address.city}</Text>
+            </View>
+          )}
+        </View>
+      )}
+
       <View style={styles.actionRow}>
+        {tab === 'Purchases' && canRequestReturn(order) && (
+          <TouchableOpacity style={styles.secondaryAction} onPress={() => onAction('request_return')}><Text style={styles.secondaryActionText}>{t('Return it')}</Text></TouchableOpacity>
+        )}
         {tab === 'Sales' && order.status === 'paid' && (
-          <TouchableOpacity style={styles.secondaryAction} onPress={() => onAction('mark_processing')}><Text style={styles.secondaryActionText}>Start preparing</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.secondaryAction} onPress={() => onAction('mark_processing')}><Text style={styles.secondaryActionText}>{t('Start preparing')}</Text></TouchableOpacity>
         )}
         {isOpenSale && labelStatus !== 'purchased' && labelStatus !== 'pending' && (
           <TouchableOpacity style={labelStatus === 'failed' ? styles.secondaryAction : styles.primaryAction} onPress={onShip}>
             <Text style={labelStatus === 'failed' ? styles.secondaryActionText : styles.primaryActionText}>
-              {labelStatus === 'failed' ? 'Shipped another way' : 'Add tracking'}
+              {labelStatus === 'failed' ? t('Shipped another way') : t('Add tracking')}
             </Text>
           </TouchableOpacity>
         )}
         {tab === 'Purchases' && order.status === 'shipped' && (
-          <TouchableOpacity style={styles.primaryAction} onPress={() => onAction('confirm_delivered')}><Text style={styles.primaryActionText}>Confirm delivery</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.primaryAction} onPress={() => onAction('confirm_delivered')}><Text style={styles.primaryActionText}>{t('Confirm delivery')}</Text></TouchableOpacity>
         )}
         {tab === 'Sales' && ['paid', 'processing', 'shipped', 'delivered'].includes(order.status) && (
-          <TouchableOpacity style={styles.refundAction} onPress={() => onAction('refund')}><Text style={styles.refundActionText}>Refund buyer</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.refundAction} onPress={() => onAction('refund')}><Text style={styles.refundActionText}>{t('Refund buyer')}</Text></TouchableOpacity>
         )}
       </View>
     </View>
@@ -184,30 +230,54 @@ export default function OrdersScreen() {
       runOrderAction({ action: 'retry_label', order_id: order.id })
         .then((updated) => {
           if (updated.label_status === 'failed') {
-            Alert.alert('Label not created', updated.label_error ?? 'Please try again, or ship another way and add tracking.');
+            Alert.alert(t('Label not created'), updated.label_error ?? t('Please try again, or ship another way and add tracking.'));
           }
         })
-        .catch((error: any) => Alert.alert('Could not create label', error?.message ?? 'Please try again.'))
+        .catch((error: any) => Alert.alert(t('Could not create label'), error?.message ?? t('Please try again.')))
         .finally(() => setSaving(false));
       return;
     }
+    if (action === 'request_return') {
+      Alert.alert(
+        t('Return this order?'),
+        t('You bought from a professional seller, so you can return it within {days} days of delivery and get a refund. You pay the return shipping.', { days: RETURN_DAYS }),
+        [
+          { text: t('Cancel'), style: 'cancel' },
+          {
+            text: t('Return it'),
+            onPress: async () => {
+              try {
+                setSaving(true);
+                await runOrderAction({ action: 'request_return', order_id: order.id });
+                Alert.alert(t('Return requested'), t('The seller has been told. Pack the item and send it to the address shown on your order.'));
+              } catch (error: any) {
+                Alert.alert(t('Could not update order'), error?.message ?? t('Please try again.'));
+              } finally {
+                setSaving(false);
+              }
+            },
+          },
+        ],
+      );
+      return;
+    }
     const labels = {
-      mark_processing: ['Prepare order?', 'This tells the buyer you are getting their item ready.'],
-      confirm_delivered: ['Confirm delivery?', 'Confirm that you received this item.'],
-      refund: ['Refund this order?', 'The full payment will be returned and the seller transfer will be reversed. An unused label is refunded too.'],
-      dropped_off: ['Dropped off?', 'The buyer will see the order as shipped, with the tracking from your label.'],
+      mark_processing: [t('Prepare order?'), t('This tells the buyer you are getting their item ready.')],
+      confirm_delivered: [t('Confirm delivery?'), t('Confirm that you received this item.')],
+      refund: [t('Refund this order?'), t('The full payment will be returned and the seller transfer will be reversed. An unused label is refunded too.')],
+      dropped_off: [t('Dropped off?'), t('The buyer will see the order as shipped, with the tracking from your label.')],
     } as const;
     Alert.alert(labels[action][0], labels[action][1], [
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: action === 'refund' ? 'Refund' : 'Confirm',
+        text: action === 'refund' ? t('Refund') : t('Confirm'),
         style: action === 'refund' ? 'destructive' : 'default',
         onPress: async () => {
           try {
             setSaving(true);
             await runOrderAction({ action: action === 'dropped_off' ? 'mark_shipped' : action, order_id: order.id });
           } catch (error: any) {
-            Alert.alert('Could not update order', error?.message ?? 'Please try again.');
+            Alert.alert(t('Could not update order'), error?.message ?? t('Please try again.'));
           } finally {
             setSaving(false);
           }
@@ -225,7 +295,7 @@ export default function OrdersScreen() {
 
   const saveShipping = async () => {
     if (!shippingOrder || !carrier.trim() || !tracking.trim()) {
-      Alert.alert('Add tracking', 'Carrier and tracking number are required.');
+      Alert.alert(t('Add tracking'), t('Carrier and tracking number are required.'));
       return;
     }
     try {
@@ -238,9 +308,9 @@ export default function OrdersScreen() {
         tracking_url: trackingUrl,
       });
       setShippingOrder(null);
-      Alert.alert('Marked as shipped', 'The buyer can now see the tracking details.');
+      Alert.alert(t('Marked as shipped'), t('The buyer can now see the tracking details.'));
     } catch (error: any) {
-      Alert.alert('Could not add tracking', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not add tracking'), error?.message ?? t('Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -250,14 +320,14 @@ export default function OrdersScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}><Ionicons name="chevron-back" size={25} color={Colors.textPrimary} /></TouchableOpacity>
-        <Text style={styles.headerTitle}>Orders</Text>
+        <Text style={styles.headerTitle}>{t('Orders')}</Text>
         <TouchableOpacity style={styles.backButton} onPress={refreshOrders}><Ionicons name="refresh" size={20} color={Colors.textPrimary} /></TouchableOpacity>
       </View>
 
       <View style={styles.tabs}>
         {(['Purchases', 'Sales'] as OrdersTab[]).map((item) => (
           <TouchableOpacity key={item} style={[styles.tab, tab === item && styles.activeTab]} onPress={() => setTab(item)}>
-            <Text style={[styles.tabText, tab === item && styles.activeTabText]}>My {item}</Text>
+            <Text style={[styles.tabText, tab === item && styles.activeTabText]}>{item === 'Purchases' ? t('My Purchases') : t('My Sales')}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -273,8 +343,8 @@ export default function OrdersScreen() {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons name={tab === 'Purchases' ? 'bag-check-outline' : 'cube-outline'} size={48} color={Colors.mediumGray} />
-            <Text style={styles.emptyTitle}>No {tab.toLowerCase()} yet</Text>
-            <Text style={styles.emptyText}>{tab === 'Purchases' ? 'Items you buy will appear here with shipping updates.' : 'Paid orders from your listings will appear here.'}</Text>
+            <Text style={styles.emptyTitle}>{tab === 'Purchases' ? t('No purchases yet') : t('No sales yet')}</Text>
+            <Text style={styles.emptyText}>{tab === 'Purchases' ? t('Items you buy will appear here with shipping updates.') : t('Paid orders from your listings will appear here.')}</Text>
           </View>
         }
       />
@@ -285,16 +355,16 @@ export default function OrdersScreen() {
         <View style={styles.modalOverlay} />
         <View style={styles.sheet}>
           <View style={styles.sheetHandle} />
-          <Text style={styles.sheetTitle}>Add shipping tracking</Text>
-          <Text style={styles.inputLabel}>CARRIER</Text>
-          <TextInput style={styles.input} value={carrier} onChangeText={setCarrier} placeholder="USPS, UPS, FedEx..." placeholderTextColor={Colors.mediumGray} />
-          <Text style={styles.inputLabel}>TRACKING NUMBER</Text>
-          <TextInput style={styles.input} value={tracking} onChangeText={setTracking} placeholder="Tracking number" placeholderTextColor={Colors.mediumGray} autoCapitalize="characters" />
-          <Text style={styles.inputLabel}>TRACKING LINK (OPTIONAL)</Text>
-          <TextInput style={styles.input} value={trackingUrl} onChangeText={setTrackingUrl} placeholder="https://..." placeholderTextColor={Colors.mediumGray} autoCapitalize="none" keyboardType="url" />
+          <Text style={styles.sheetTitle}>{t('Add shipping tracking')}</Text>
+          <Text style={styles.inputLabel}>{t('CARRIER')}</Text>
+          <TextInput style={styles.input} value={carrier} onChangeText={setCarrier} placeholder={t('USPS, UPS, FedEx...')} placeholderTextColor={Colors.mediumGray} />
+          <Text style={styles.inputLabel}>{t('TRACKING NUMBER')}</Text>
+          <TextInput style={styles.input} value={tracking} onChangeText={setTracking} placeholder={t('Tracking number')} placeholderTextColor={Colors.mediumGray} autoCapitalize="characters" />
+          <Text style={styles.inputLabel}>{t('TRACKING LINK (OPTIONAL)')}</Text>
+          <TextInput style={styles.input} value={trackingUrl} onChangeText={setTrackingUrl} placeholder={t('https://...')} placeholderTextColor={Colors.mediumGray} autoCapitalize="none" keyboardType="url" />
           <View style={styles.sheetFooter}>
-            <TouchableOpacity style={styles.cancelButton} onPress={() => setShippingOrder(null)} disabled={saving}><Text style={styles.cancelText}>Cancel</Text></TouchableOpacity>
-            <TouchableOpacity style={[styles.saveButton, saving && styles.disabled]} onPress={saveShipping} disabled={saving}><Text style={styles.saveText}>{saving ? 'Saving...' : 'Save tracking'}</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.cancelButton} onPress={() => setShippingOrder(null)} disabled={saving}><Text style={styles.cancelText}>{t('Cancel')}</Text></TouchableOpacity>
+            <TouchableOpacity style={[styles.saveButton, saving && styles.disabled]} onPress={saveShipping} disabled={saving}><Text style={styles.saveText}>{saving ? t('Saving...') : t('Save tracking')}</Text></TouchableOpacity>
           </View>
         </View>
       </Modal>

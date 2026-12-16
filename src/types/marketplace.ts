@@ -1,3 +1,6 @@
+import { numberLocale, t } from '../i18n';
+import type { Country } from '../lib/address';
+
 export type ListingCondition = 'new_with_tags' | 'like_new' | 'good' | 'fair';
 export type ListingStatus = 'draft' | 'active' | 'reserved' | 'sold' | 'archived';
 export type OrderStatus =
@@ -26,11 +29,14 @@ export type ShippingRate = {
   price_ca_cents?: number;
   /** Between Canada and the United States (either way). */
   price_cross_border_cents?: number;
+  /** Within France, in euro cents. */
+  price_fr_cents?: number;
   sort_order: number;
 };
 
-/** Shipping price for a package from the seller's country to the buyer's. */
-export function shippingPriceFor(rate: ShippingRate, from: 'US' | 'CA' = 'US', to: 'US' | 'CA' = 'US'): number {
+/** Shipping price for a package from the seller's country to the buyer's (France: euros). */
+export function shippingPriceFor(rate: ShippingRate, from: Country = 'US', to: Country = 'US'): number {
+  if (from === 'FR' || to === 'FR') return rate.price_fr_cents ?? 0;
   if (from !== to) return rate.price_cross_border_cents ?? rate.price_cents;
   if (from === 'CA') return rate.price_ca_cents ?? rate.price_cents;
   return rate.price_cents;
@@ -38,9 +44,9 @@ export function shippingPriceFor(rate: ShippingRate, from: 'US' | 'CA' = 'US', t
 
 // Used until the rates load from the server; the server always decides the real price.
 export const DEFAULT_SHIPPING_RATES: ShippingRate[] = [
-  { package_size: 'small', label: 'Small', examples: 'T-shirts, tops, jewelry, small accessories', price_cents: 599, price_ca_cents: 999, price_cross_border_cents: 1499, sort_order: 1 },
-  { package_size: 'medium', label: 'Medium', examples: 'Dresses, jeans, sweaters, shoes, bags', price_cents: 999, price_ca_cents: 1499, price_cross_border_cents: 2499, sort_order: 2 },
-  { package_size: 'large', label: 'Large', examples: 'Coats, boots, outfits and bundles', price_cents: 1499, price_ca_cents: 1999, price_cross_border_cents: 3499, sort_order: 3 },
+  { package_size: 'small', label: 'Small', examples: 'T-shirts, tops, jewelry, small accessories', price_cents: 599, price_ca_cents: 999, price_cross_border_cents: 1499, price_fr_cents: 799, sort_order: 1 },
+  { package_size: 'medium', label: 'Medium', examples: 'Dresses, jeans, sweaters, shoes, bags', price_cents: 999, price_ca_cents: 1499, price_cross_border_cents: 2499, price_fr_cents: 1199, sort_order: 2 },
+  { package_size: 'large', label: 'Large', examples: 'Coats, boots, outfits and bundles', price_cents: 1499, price_ca_cents: 1999, price_cross_border_cents: 3499, price_fr_cents: 1799, sort_order: 3 },
 ];
 
 export type OutfitPiece = {
@@ -81,7 +87,7 @@ export type MarketplaceListing = {
   size?: string | null;
   condition: ListingCondition;
   image_urls: string[];
-  currency: 'usd';
+  currency: Currency;
   price_cents: number;
   shipping_price_cents: number;
   package_size: PackageSize;
@@ -115,7 +121,7 @@ export type ShippingAddress = {
   city: string;
   state: string;
   postal_code: string;
-  country: 'US' | 'CA';
+  country: Country;
   phone?: string;
 };
 
@@ -133,7 +139,7 @@ export type OrderSnapshot = {
   shipping_price_cents?: number;
   package_size?: PackageSize;
   discount_bps?: number;
-  currency?: 'usd';
+  currency?: Currency;
   pieces?: { title: string; category?: string | null; size?: string | null; image_url?: string | null }[];
   items?: OrderSnapshot[];
 };
@@ -150,7 +156,7 @@ export type MarketplaceOrder = {
   buyer_id: string | null;
   seller_id: string | null;
   status: OrderStatus;
-  currency: 'usd';
+  currency: Currency;
   item_amount_cents: number;
   shipping_amount_cents: number;
   tax_amount_cents: number;
@@ -168,22 +174,33 @@ export type MarketplaceOrder = {
   shipped_at?: string | null;
   delivered_at?: string | null;
   refunded_at?: string | null;
+  seller_type?: SellerType | null;
+  return_requested_at?: string | null;
+  return_reason?: string | null;
+  return_address?: { name?: string | null; line1?: string | null; line2?: string | null; city?: string | null; postal_code?: string | null } | null;
   created_at: string;
   buyer?: PublicProfile | null;
   seller?: PublicProfile | null;
 };
 
 export const CONDITION_LABELS: Record<ListingCondition, string> = {
-  new_with_tags: 'New with tags',
-  like_new: 'Like new',
-  good: 'Good',
-  fair: 'Fair',
+  new_with_tags: t('New with tags'),
+  like_new: t('Like new'),
+  good: t('Good'),
+  fair: t('Fair'),
 };
 
 export const PACKAGE_SIZE_LABELS: Record<PackageSize, string> = {
-  small: 'Small',
-  medium: 'Medium',
-  large: 'Large',
+  small: t('Small'),
+  medium: t('Medium'),
+  large: t('Large'),
+};
+
+/** What each box is for (the server's text is in English). */
+export const PACKAGE_SIZE_EXAMPLES: Record<PackageSize, string> = {
+  small: t('T-shirts, tops, jewelry, small accessories'),
+  medium: t('Dresses, jeans, sweaters, shoes, bags'),
+  large: t('Coats, boots, outfits and bundles'),
 };
 
 /** A sensible starting package size for a wardrobe category; the seller can change it. */
@@ -194,17 +211,60 @@ export function defaultPackageSize(category?: string | null): PackageSize {
   return 'medium';
 }
 
-export function formatUsd(cents: number): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+/** US dollars in Canada and the US, euros in France. */
+export type Currency = 'usd' | 'eur';
+
+/** The two marketplaces: Canada + US (USD) and France (EUR). Buyers shop in their own. */
+export type MarketRegion = 'NA' | 'FR';
+
+export function regionOfCountry(country?: string | null): MarketRegion {
+  return String(country ?? '').toUpperCase() === 'FR' ? 'FR' : 'NA';
 }
 
-/** Sellers pay no fee. Buyers pay Buyer Protection: $0.70 + 5% of the items (not shipping). */
+export function currencyOfCountry(country?: string | null): Currency {
+  return regionOfCountry(country) === 'FR' ? 'eur' : 'usd';
+}
+
+export function regionOfCurrency(currency?: string | null): MarketRegion {
+  return String(currency ?? '').toLowerCase() === 'eur' ? 'FR' : 'NA';
+}
+
+/** "$12.50", or "12,50 €" for euros (in French: "12,50 $US" and "12,50 €"). */
+export function formatMoney(cents: number, currency: string = 'usd'): string {
+  const code = String(currency || 'usd').toUpperCase();
+  try {
+    return new Intl.NumberFormat(code === 'EUR' ? 'fr-FR' : numberLocale, { style: 'currency', currency: code }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${code}`;
+  }
+}
+
+/** Kept for screens that only show US dollars. */
+export function formatUsd(cents: number): string {
+  return formatMoney(cents, 'usd');
+}
+
+/** Private person or registered business (EU law: buyers must be told which). */
+export type SellerType = 'private' | 'professional';
+
+export type SellerPublicInfo = {
+  country: Country;
+  seller_type: SellerType;
+  business_name?: string | null;
+  business_id?: string | null;
+};
+
+/** Days a buyer has to return an item bought from a professional seller (EU right of withdrawal). */
+export const RETURN_DAYS = 14;
+
+/** Sellers pay no fee. Buyers pay Buyer Protection: $0.70 (€0.70 in France) + 5% of the items (not shipping). */
 export const BUYER_PROTECTION_FIXED_CENTS = 70;
 export const BUYER_PROTECTION_BPS = 500;
 
-export const BUYER_PROTECTION_INFO =
+export const BUYER_PROTECTION_INFO = t(
   'If your item never arrives, or arrives significantly not as described, damaged or counterfeit, you can get a full refund, '
-  + 'including shipping and this fee (see our Refund Policy). Sellers pay no fees on ModTok: this fee is how ModTok runs.';
+  + 'including shipping and this fee (see our Refund Policy). Sellers pay no fees on ModTok: this fee is how ModTok runs.',
+);
 
 /** Same rule as the server. The server's amount is what Stripe charges. */
 export function buyerProtectionCents(itemsCents: number): number {

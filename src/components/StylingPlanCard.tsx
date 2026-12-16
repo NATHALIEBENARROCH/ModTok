@@ -5,6 +5,7 @@ import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import {
   LinkBilling, StylistServices, cancelMonthlyPlan, dollars, getLinkBilling, getServices, payClosetSetup, startMonthlyPlan,
 } from '../lib/stylingPayments';
+import { t } from '../i18n';
 
 const shortDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '');
 
@@ -31,9 +32,9 @@ export default function StylingPlanCard({ linkId, proId, stylistName }: { linkId
     try {
       setBusy(kind);
       const paid = kind === 'setup' ? await payClosetSetup(linkId) : await startMonthlyPlan(linkId);
-      if (paid) Alert.alert('Thank you!', kind === 'setup' ? `${stylistName} has been paid for your closet setup.` : `Your monthly plan with ${stylistName} is on.`);
+      if (paid) Alert.alert(t('Thank you!'), kind === 'setup' ? t('{stylistName} has been paid for your closet setup.', { stylistName: stylistName }) : t('Your monthly plan with {stylistName} is on.', { stylistName: stylistName }));
     } catch (e: any) {
-      Alert.alert('Payment did not go through', e?.message ?? 'Please try again.');
+      Alert.alert(t('Payment did not go through'), e?.message ?? t('Please try again.'));
     } finally {
       setBusy(null);
       void load();
@@ -43,17 +44,17 @@ export default function StylingPlanCard({ linkId, proId, stylistName }: { linkId
   const cancel = () => {
     if (!billing.monthly) return;
     const planId = billing.monthly.id;
-    Alert.alert('Cancel your monthly plan?', 'It stays on until the end of the month you already paid for.', [
-      { text: 'Keep it', style: 'cancel' },
+    Alert.alert(t('Cancel your monthly plan?'), t('It stays on until the end of the month you already paid for.'), [
+      { text: t('Keep it'), style: 'cancel' },
       {
-        text: 'Cancel plan',
+        text: t('Cancel plan'),
         style: 'destructive',
         onPress: async () => {
           try {
             setBusy('cancel');
             await cancelMonthlyPlan(planId);
           } catch (e: any) {
-            Alert.alert('Not canceled', e?.message ?? 'Please try again.');
+            Alert.alert(t('Not canceled'), e?.message ?? t('Please try again.'));
           } finally {
             setBusy(null);
             void load();
@@ -69,14 +70,14 @@ export default function StylingPlanCard({ linkId, proId, stylistName }: { linkId
       {!!services.setup_fee_cents && (
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Closet setup</Text>
-            <Text style={styles.text}>{dollars(services.setup_fee_cents)} one time</Text>
+            <Text style={styles.title}>{t('Closet setup')}</Text>
+            <Text style={styles.text}>{t('{amount} one time', { amount: dollars(services.setup_fee_cents) })}</Text>
           </View>
           {billing.setupPaid ? (
-            <View style={styles.paid}><Ionicons name="checkmark" size={14} color={Colors.green} /><Text style={styles.paidText}>Paid</Text></View>
+            <View style={styles.paid}><Ionicons name="checkmark" size={14} color={Colors.green} /><Text style={styles.paidText}>{t('Paid')}</Text></View>
           ) : (
             <TouchableOpacity style={styles.payBtn} onPress={() => run('setup')} disabled={!!busy}>
-              {busy === 'setup' ? <ActivityIndicator color={Colors.white} size="small" /> : <Text style={styles.payText}>Pay</Text>}
+              {busy === 'setup' ? <ActivityIndicator color={Colors.white} size="small" /> : <Text style={styles.payText}>{t('Pay')}</Text>}
             </TouchableOpacity>
           )}
         </View>
@@ -84,19 +85,19 @@ export default function StylingPlanCard({ linkId, proId, stylistName }: { linkId
       {!!services.monthly_cents && (
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Monthly plan · {dollars(services.monthly_cents)}/month</Text>
+            <Text style={styles.title}>{t('Monthly plan · {amount}/month', { amount: dollars(services.monthly_cents) })}</Text>
             {!!services.monthly_includes && <Text style={styles.text}>{services.monthly_includes}</Text>}
-            {plan?.status === 'canceling' && <Text style={styles.warn}>Ends {shortDate(plan.current_period_end)}</Text>}
-            {plan?.status === 'past_due' && <Text style={styles.warn}>Last payment failed. Check your card.</Text>}
-            {plan?.status === 'active' && !!plan.current_period_end && <Text style={styles.text}>Renews {shortDate(plan.current_period_end)}</Text>}
+            {plan?.status === 'canceling' && <Text style={styles.warn}>{t('Ends {date}', { date: shortDate(plan.current_period_end) })}</Text>}
+            {plan?.status === 'past_due' && <Text style={styles.warn}>{t('Last payment failed. Check your card.')}</Text>}
+            {plan?.status === 'active' && !!plan.current_period_end && <Text style={styles.text}>{t('Renews {date}', { date: shortDate(plan.current_period_end) })}</Text>}
           </View>
           {plan && plan.status !== 'canceling' ? (
             <TouchableOpacity onPress={cancel} disabled={!!busy}>
-              {busy === 'cancel' ? <ActivityIndicator color={Colors.primary} size="small" /> : <Text style={styles.cancelText}>Cancel</Text>}
+              {busy === 'cancel' ? <ActivityIndicator color={Colors.primary} size="small" /> : <Text style={styles.cancelText}>{t('Cancel')}</Text>}
             </TouchableOpacity>
           ) : !plan ? (
             <TouchableOpacity style={styles.payBtn} onPress={() => run('monthly')} disabled={!!busy}>
-              {busy === 'monthly' ? <ActivityIndicator color={Colors.white} size="small" /> : <Text style={styles.payText}>Start</Text>}
+              {busy === 'monthly' ? <ActivityIndicator color={Colors.white} size="small" /> : <Text style={styles.payText}>{t('Start')}</Text>}
             </TouchableOpacity>
           ) : null}
         </View>

@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography, BorderRadius } from '../theme';
 import { PersonSummary, useSocial } from '../context/SocialContext';
 import PersonRow from '../components/PersonRow';
+import { t } from '../i18n';
 
 export default function FindPeopleScreen({ navigation }: { navigation: any }) {
   const { searchPeople } = useSocial();
@@ -25,7 +26,7 @@ export default function FindPeopleScreen({ navigation }: { navigation: any }) {
         setError(null);
       } catch (err: any) {
         if (id !== requestId.current) return;
-        setError(err?.message ?? 'Could not search right now.');
+        setError(err?.message ?? t('Could not search right now.'));
       } finally {
         if (id === requestId.current) setLoading(false);
       }
@@ -36,17 +37,17 @@ export default function FindPeopleScreen({ navigation }: { navigation: any }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel={t('Back')}>
           <Ionicons name="chevron-back" size={26} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Find people</Text>
+        <Text style={styles.headerTitle}>{t('Find people')}</Text>
         <View style={styles.headerBtn} />
       </View>
       <View style={styles.searchBox}>
         <Ionicons name="search" size={18} color={Colors.mediumGray} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search by name or @username"
+          placeholder={t('Search by name or @username')}
           placeholderTextColor={Colors.mediumGray}
           value={term}
           onChangeText={setTerm}
@@ -56,12 +57,12 @@ export default function FindPeopleScreen({ navigation }: { navigation: any }) {
           returnKeyType="search"
         />
         {!!term && (
-          <TouchableOpacity onPress={() => setTerm('')} accessibilityLabel="Clear search">
+          <TouchableOpacity onPress={() => setTerm('')} accessibilityLabel={t('Clear search')}>
             <Ionicons name="close-circle" size={18} color={Colors.mediumGray} />
           </TouchableOpacity>
         )}
       </View>
-      {!term && <Text style={styles.sectionTitle}>Suggested for you</Text>}
+      {!term && <Text style={styles.sectionTitle}>{t('Suggested for you')}</Text>}
       {loading && results.length === 0 ? (
         <View style={styles.center}><ActivityIndicator color={Colors.primary} /></View>
       ) : error ? (
@@ -77,7 +78,7 @@ export default function FindPeopleScreen({ navigation }: { navigation: any }) {
           ListEmptyComponent={
             <View style={styles.center}>
               <Text style={styles.emptyText}>
-                {term ? 'No one found. Check the spelling or try their @username.' : 'No suggestions yet. Search for a friend by name or @username.'}
+                {term ? t('No one found. Check the spelling or try their @username.') : t('No suggestions yet. Search for a friend by name or @username.')}
               </Text>
             </View>
           }

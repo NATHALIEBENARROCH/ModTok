@@ -6,6 +6,7 @@ import { Colors, Spacing, Typography } from '../theme';
 import { ActivityItem, avatarFor, timeAgo, useSocial } from '../context/SocialContext';
 import { askForPushIfNeeded, clearBadge } from '../lib/pushNotifications';
 import { openActivity } from '../navigation/openActivity';
+import { t } from '../i18n';
 
 const ICONS: Record<string, any> = {
   sale: 'pricetag',
@@ -30,7 +31,7 @@ export default function ActivityScreen({ navigation }: { navigation: any }) {
       void markActivityRead();
       void clearBadge();
     } catch (err: any) {
-      setError(err?.message ?? 'Could not load activity.');
+      setError(err?.message ?? t('Could not load activity.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -44,7 +45,7 @@ export default function ActivityScreen({ navigation }: { navigation: any }) {
 
   const open = async (item: ActivityItem) => {
     const ok = await openActivity(navigation, social, { ...item.data, type: item.type, postId: item.post_id ?? item.data?.postId, userId: item.actor_id ?? item.data?.userId });
-    if (!ok) Alert.alert('Not available', 'This post may have been deleted.');
+    if (!ok) Alert.alert(t('Not available'), t('This post may have been deleted.'));
   };
 
   const renderItem = ({ item }: { item: ActivityItem }) => {
@@ -71,10 +72,10 @@ export default function ActivityScreen({ navigation }: { navigation: any }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel={t('Back')}>
           <Ionicons name="chevron-back" size={26} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Activity</Text>
+        <Text style={styles.headerTitle}>{t('Activity')}</Text>
         <View style={styles.headerBtn} />
       </View>
       {loading ? (
@@ -88,8 +89,8 @@ export default function ActivityScreen({ navigation }: { navigation: any }) {
           ListEmptyComponent={
             <View style={styles.empty}>
               <Ionicons name="notifications-outline" size={40} color={Colors.mediumGray} />
-              <Text style={styles.emptyTitle}>{error ?? 'Nothing yet'}</Text>
-              {!error && <Text style={styles.emptyText}>New followers, likes, comments and sales will show up here.</Text>}
+              <Text style={styles.emptyTitle}>{error ?? t('Nothing yet')}</Text>
+              {!error && <Text style={styles.emptyText}>{t('New followers, likes, comments and sales will show up here.')}</Text>}
             </View>
           }
         />

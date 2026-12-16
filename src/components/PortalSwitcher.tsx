@@ -3,13 +3,14 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { Portal, studioName, usePortal } from '../context/PortalContext';
+import { t } from '../i18n';
 
 /** "My closet | Stylist studio" switch. Only pros see it. */
 export default function PortalSwitcher() {
   const { isPro, portal, setPortal, accountType } = usePortal();
   if (!isPro) return null;
   const options: { key: Portal; label: string; icon: string }[] = [
-    { key: 'me', label: 'My closet', icon: 'shirt-outline' },
+    { key: 'me', label: t('My closet'), icon: 'shirt-outline' },
     { key: 'pro', label: studioName(accountType), icon: accountType === 'stylist' ? 'people-outline' : 'star-outline' },
   ];
   return (

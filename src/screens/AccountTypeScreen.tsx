@@ -6,6 +6,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import AccountTypePicker from '../components/AccountTypePicker';
 import { usePortal } from '../context/PortalContext';
 import { AccountType } from '../context/SocialContext';
+import { t } from '../i18n';
 
 // Settings > Account type. Anyone can become a stylist or influencer (or go back) at any time.
 export default function AccountTypeScreen({ navigation }: { navigation: any }) {
@@ -19,9 +20,9 @@ export default function AccountTypeScreen({ navigation }: { navigation: any }) {
       await setAccountType(choice);
       navigation.goBack();
     } catch (e: any) {
-      Alert.alert('Not saved', /account_type/.test(e?.message ?? '')
-        ? 'The stylist setup for the database has not been run yet.'
-        : e?.message ?? 'Please try again.');
+      Alert.alert(t('Not saved'), /account_type/.test(e?.message ?? '')
+        ? t('The stylist setup for the database has not been run yet.')
+        : e?.message ?? t('Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -29,10 +30,10 @@ export default function AccountTypeScreen({ navigation }: { navigation: any }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="Account type" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t('Account type')} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.intro}>
-          Stylists and influencers get their own studio in ModTok, and keep their own closet too. You can switch back any time.
+          {t('Stylists and influencers get their own studio in ModTok, and keep their own closet too. You can switch back any time.')}
         </Text>
         <AccountTypePicker value={choice} onChange={setChoice} disabled={saving} />
         <TouchableOpacity
@@ -40,7 +41,7 @@ export default function AccountTypeScreen({ navigation }: { navigation: any }) {
           onPress={save}
           disabled={saving || choice === accountType}
         >
-          {saving ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.saveText}>Save</Text>}
+          {saving ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.saveText}>{t('Save')}</Text>}
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

@@ -21,6 +21,7 @@ import Constants from 'expo-constants';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
 import { uploadImageToSupabase } from '../lib/uploadImage';
+import { t } from '../i18n';
 
 const SUPPORT_EMAIL = 'info@modtokapp.com';
 const MAX_LENGTH = 4000;
@@ -35,7 +36,7 @@ export default function ReportProblemScreen({ navigation }: { navigation: any })
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Photo access is needed to add a screenshot. You can still send your report without one.');
+        Alert.alert(t('Permission needed'), t('Photo access is needed to add a screenshot. You can still send your report without one.'));
         return;
       }
     }
@@ -48,23 +49,23 @@ export default function ReportProblemScreen({ navigation }: { navigation: any })
   };
 
   const emailInstead = (text: string) => {
-    const subject = encodeURIComponent('ModTok problem report');
+    const subject = encodeURIComponent(t('ModTok problem report'));
     const body = encodeURIComponent(text);
     void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`).catch(() => {
-      Alert.alert('Email us', `Please write to ${SUPPORT_EMAIL}`);
+      Alert.alert(t('Email us'), t('Please write to {SUPPORT_EMAIL}', { SUPPORT_EMAIL: SUPPORT_EMAIL }));
     });
   };
 
   const send = async () => {
     const text = message.trim();
     if (!text) {
-      Alert.alert('Tell us what happened', 'Please write a few words about the problem.');
+      Alert.alert(t('Tell us what happened'), t('Please write a few words about the problem.'));
       return;
     }
     setSending(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('not signed in');
+      if (!user) throw new Error(t('not signed in'));
 
       let screenshotUrl: string | null = null;
       if (screenshotUri) {
@@ -72,11 +73,11 @@ export default function ReportProblemScreen({ navigation }: { navigation: any })
         if (!screenshotUrl) {
           setSending(false);
           Alert.alert(
-            'Screenshot not uploaded',
-            'The screenshot could not be uploaded. Send your report without it?',
+            t('Screenshot not uploaded'),
+            t('The screenshot could not be uploaded. Send your report without it?'),
             [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Send without it', onPress: () => { setScreenshotUri(null); void sendReport(user.id, text, null); } },
+              { text: t('Cancel'), style: 'cancel' },
+              { text: t('Send without it'), onPress: () => { setScreenshotUri(null); void sendReport(user.id, text, null); } },
             ],
           );
           return;
@@ -102,8 +103,8 @@ export default function ReportProblemScreen({ navigation }: { navigation: any })
       if (error) throw error;
       setMessage('');
       setScreenshotUri(null);
-      Alert.alert('Thank you!', 'Your report was sent to the ModTok team. We read every one.', [
-        { text: 'OK', onPress: () => navigation.goBack() },
+      Alert.alert(t('Thank you!'), t('Your report was sent to the ModTok team. We read every one.'), [
+        { text: t('OK'), onPress: () => navigation.goBack() },
       ]);
     } catch {
       failed(text);
@@ -113,9 +114,9 @@ export default function ReportProblemScreen({ navigation }: { navigation: any })
   };
 
   const failed = (text: string) => {
-    Alert.alert('Report not sent', `Something went wrong. You can email it to ${SUPPORT_EMAIL} instead.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Email instead', onPress: () => emailInstead(text) },
+    Alert.alert(t('Report not sent'), t('Something went wrong. You can email it to {SUPPORT_EMAIL} instead.', { SUPPORT_EMAIL: SUPPORT_EMAIL }), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Email instead'), onPress: () => emailInstead(text) },
     ]);
   };
 
@@ -125,19 +126,19 @@ export default function ReportProblemScreen({ navigation }: { navigation: any })
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Report a problem</Text>
+        <Text style={styles.headerTitle}>{t('Report a problem')}</Text>
         <View style={{ width: 36 }} />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={styles.intro}>
-            Something not working? Tell us what happened and what you were trying to do. A screenshot helps a lot.
+            {t('Something not working? Tell us what happened and what you were trying to do. A screenshot helps a lot.')}
           </Text>
 
           <TextInput
             style={styles.input}
-            placeholder="What went wrong?"
+            placeholder={t('What went wrong?')}
             placeholderTextColor={Colors.mediumGray}
             value={message}
             onChangeText={setMessage}
@@ -157,7 +158,7 @@ export default function ReportProblemScreen({ navigation }: { navigation: any })
           ) : (
             <TouchableOpacity style={styles.addBtn} onPress={chooseScreenshot} disabled={sending} activeOpacity={0.8}>
               <Ionicons name="image-outline" size={20} color={Colors.primary} />
-              <Text style={styles.addText}>Add a screenshot (optional)</Text>
+              <Text style={styles.addText}>{t('Add a screenshot (optional)')}</Text>
             </TouchableOpacity>
           )}
 
@@ -167,11 +168,11 @@ export default function ReportProblemScreen({ navigation }: { navigation: any })
             disabled={!message.trim() || sending}
             activeOpacity={0.85}
           >
-            {sending ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.sendText}>Send report</Text>}
+            {sending ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.sendText}>{t('Send report')}</Text>}
           </TouchableOpacity>
 
           <TouchableOpacity onPress={() => emailInstead(message.trim())} style={styles.emailLink}>
-            <Text style={styles.emailText}>Or email us at {SUPPORT_EMAIL}</Text>
+            <Text style={styles.emailText}>{t('Or email us at {email}', { email: SUPPORT_EMAIL })}</Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>

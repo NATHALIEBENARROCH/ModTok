@@ -15,6 +15,7 @@ import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
 import AccountTypePicker from './AccountTypePicker';
 import { AccountType } from '../context/SocialContext';
+import { t, tn } from '../i18n';
 
 // Turns a guest into a full account. The guest's wardrobe and outfits stay with them,
 // because the same profile simply gets an email and password added to it.
@@ -59,17 +60,17 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
         .eq('id', user.id);
     }
     await supabase.auth.refreshSession();
-    Alert.alert('Welcome to ModTok!', 'Your account is ready, and your wardrobe and outfits are saved to it.');
+    Alert.alert(t('Welcome to ModTok!'), t('Your account is ready, and your wardrobe and outfits are saved to it.'));
     onDone?.();
   }
 
   function validatePasswords() {
     if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
+      setErrorMsg(t('Password must be at least 6 characters.'));
       return false;
     }
     if (password !== confirmPassword) {
-      setErrorMsg('Passwords do not match.');
+      setErrorMsg(t('Passwords do not match.'));
       return false;
     }
     return true;
@@ -77,8 +78,8 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
 
   async function createAccount() {
     const cleanEmail = email.trim().toLowerCase();
-    if (!name.trim()) return setErrorMsg('Please enter your name.');
-    if (!cleanEmail) return setErrorMsg('Please enter your email.');
+    if (!name.trim()) return setErrorMsg(t('Please enter your name.'));
+    if (!cleanEmail) return setErrorMsg(t('Please enter your email.'));
     if (!validatePasswords()) return;
 
     setLoading(true);
@@ -96,7 +97,7 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
         setPendingEmail(cleanEmail);
       }
     } catch (error: any) {
-      setErrorMsg(error?.message || 'We could not create your account. Please try again.');
+      setErrorMsg(error?.message || t('We could not create your account. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -113,10 +114,10 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
       if (confirmedEmail && confirmedEmail === pendingEmail.toLowerCase()) {
         await finishAccount(confirmedEmail);
       } else {
-        setErrorMsg('We have not seen the confirmation yet. Tap the link in the email, then try again.');
+        setErrorMsg(t('We have not seen the confirmation yet. Tap the link in the email, then try again.'));
       }
     } catch (error: any) {
-      setErrorMsg(error?.message || 'Something went wrong. Please try again.');
+      setErrorMsg(error?.message || t('Something went wrong. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -124,7 +125,7 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
 
   async function signIn() {
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !password) return setErrorMsg('Please enter your email and password.');
+    if (!cleanEmail || !password) return setErrorMsg(t('Please enter your email and password.'));
     const go = async () => {
       setLoading(true);
       setErrorMsg('');
@@ -135,11 +136,11 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
     };
     if (totalItems > 0) {
       Alert.alert(
-        'Sign in to another account?',
-        'The items you added as a guest stay on this guest profile and will not move to that account. To keep them, create a new account instead.',
+        t('Sign in to another account?'),
+        t('The items you added as a guest stay on this guest profile and will not move to that account. To keep them, create a new account instead.'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign In', onPress: go },
+          { text: t('Cancel'), style: 'cancel' },
+          { text: t('Sign In'), onPress: go },
         ],
       );
     } else {
@@ -153,7 +154,7 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
         <Ionicons name="lock-closed-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
         <TextInput
           style={styles.input}
-          placeholder="Password"
+          placeholder={t('Password')}
           placeholderTextColor={Colors.mediumGray}
           value={password}
           onChangeText={setPassword}
@@ -168,7 +169,7 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
           <Ionicons name="lock-closed-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
           <TextInput
             style={styles.input}
-            placeholder="Confirm Password"
+            placeholder={t('Confirm Password')}
             placeholderTextColor={Colors.mediumGray}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
@@ -183,16 +184,15 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
     return (
       <View style={styles.form}>
         <Text style={styles.pendingText}>
-          We sent a link to <Text style={styles.bold}>{pendingEmail}</Text>. Tap it to confirm your email, then come back
-          here, choose your password, and tap Finish.
+          {t('We sent a link to')}{' '} <Text style={styles.bold}>{pendingEmail}</Text>{t('. Tap it to confirm your email, then come back here, choose your password, and tap Finish.')}
         </Text>
         {passwordFields}
         {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
         <TouchableOpacity style={[styles.primaryBtn, loading && { opacity: 0.7 }]} onPress={checkConfirmed} disabled={loading}>
-          {loading ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.primaryBtnText}>Finish</Text>}
+          {loading ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.primaryBtnText}>{t('Finish')}</Text>}
         </TouchableOpacity>
         <TouchableOpacity onPress={() => { setPendingEmail(''); setErrorMsg(''); }} style={styles.toggleBtn}>
-          <Text style={styles.toggleLink}>Use a different email</Text>
+          <Text style={styles.toggleLink}>{t('Use a different email')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -202,7 +202,7 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
     <View style={styles.form}>
       {mode === 'create' && (
         <View style={styles.typeBlock}>
-          <Text style={styles.typeHeading}>Who are you using ModTok for?</Text>
+          <Text style={styles.typeHeading}>{t('Who are you using ModTok for?')}</Text>
           <AccountTypePicker value={accountType} onChange={setAccountType} disabled={loading} />
         </View>
       )}
@@ -211,7 +211,7 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
           <Ionicons name="person-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
           <TextInput
             style={styles.input}
-            placeholder="Full Name"
+            placeholder={t('Full Name')}
             placeholderTextColor={Colors.mediumGray}
             value={name}
             onChangeText={setName}
@@ -223,7 +223,7 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
         <Ionicons name="mail-outline" size={18} color={Colors.mediumGray} style={styles.inputIcon} />
         <TextInput
           style={styles.input}
-          placeholder="Email"
+          placeholder={t('Email')}
           placeholderTextColor={Colors.mediumGray}
           value={email}
           onChangeText={setEmail}
@@ -243,12 +243,12 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
         {loading ? (
           <ActivityIndicator color={Colors.white} />
         ) : (
-          <Text style={styles.primaryBtnText}>{mode === 'create' ? 'Create Free Account' : 'Sign In'}</Text>
+          <Text style={styles.primaryBtnText}>{mode === 'create' ? t('Create Free Account') : t('Sign In')}</Text>
         )}
       </TouchableOpacity>
 
       {mode === 'create' && totalItems > 0 && (
-        <Text style={styles.keepText}>Your {totalItems} {totalItems === 1 ? 'item' : 'items'} and outfits come with you.</Text>
+        <Text style={styles.keepText}>{tn(totalItems, 'Your {n} item and outfits come with you.', 'Your {n} items and outfits come with you.')}</Text>
       )}
 
       <TouchableOpacity
@@ -256,8 +256,8 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
         style={styles.toggleBtn}
       >
         <Text style={styles.toggleText}>
-          {mode === 'create' ? 'Already have an account? ' : 'New to ModTok? '}
-          <Text style={styles.toggleLink}>{mode === 'create' ? 'Sign In' : 'Create account'}</Text>
+          {mode === 'create' ? t('Already have an account? ') : t('New to ModTok? ')}
+          <Text style={styles.toggleLink}>{mode === 'create' ? t('Sign In') : t('Create account')}</Text>
         </Text>
       </TouchableOpacity>
     </View>

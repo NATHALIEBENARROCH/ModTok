@@ -29,6 +29,9 @@ import { Occasion, useOutfit } from '../context/OutfitContext';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
+import { t } from '../i18n';
+import { useMarketplace } from '../context/MarketplaceContext';
+import { formatMoney } from '../types/marketplace';
 
 
 const DEFAULT_STYLE_TAGS = [
@@ -70,6 +73,7 @@ function fallbackColorHex(label: string): string {
 }
 
 export default function ItemDetailScreen() {
+  const { sellerCurrency } = useMarketplace();
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
   const isNarrow = width < 480;
@@ -115,7 +119,7 @@ export default function ItemDetailScreen() {
       if (Platform.OS !== 'web') {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
-          Alert.alert('Permission needed', 'Photo library access is required.');
+          Alert.alert(t('Permission needed'), t('Photo library access is required.'));
           return;
         }
       }
@@ -125,7 +129,7 @@ export default function ItemDetailScreen() {
     const fromCamera = async () => {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Camera access is required.');
+        Alert.alert(t('Permission needed'), t('Camera access is required.'));
         return;
       }
       const result = await ImagePicker.launchCameraAsync({ quality: 0.9 });
@@ -135,10 +139,10 @@ export default function ItemDetailScreen() {
       void fromLibrary();
       return;
     }
-    Alert.alert('Add a photo', undefined, [
-      { text: 'Choose from Library', onPress: () => void fromLibrary() },
-      { text: 'Take a Photo', onPress: () => void fromCamera() },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Add a photo'), undefined, [
+      { text: t('Choose from Library'), onPress: () => void fromLibrary() },
+      { text: t('Take a Photo'), onPress: () => void fromCamera() },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   };
 
@@ -146,32 +150,32 @@ export default function ItemDetailScreen() {
     setPhotoBusy(kind);
     try {
       const url = await uploadImageToSupabase(uri, kind === 'main' ? 'item' : 'worn');
-      if (!url) throw new Error('The photo could not be uploaded.');
+      if (!url) throw new Error(t('The photo could not be uploaded.'));
       const updated = await updateItem(item.id, kind === 'main' ? { image: url } : { wornImage: url });
       if (!updated) {
         throw new Error(kind === 'worn'
-          ? 'The photo could not be saved. (Supabase step: run item-worn-photo.sql.)'
-          : 'The photo could not be saved.');
+          ? t('The photo could not be saved. (Supabase step: run item-worn-photo.sql.)')
+          : t('The photo could not be saved.'));
       }
       if (kind === 'main') setMainImage(url);
       else setWornImage(url);
     } catch (error: any) {
-      Alert.alert('Photo not saved', error?.message ?? 'Please try again.');
+      Alert.alert(t('Photo not saved'), error?.message ?? t('Please try again.'));
     } finally {
       setPhotoBusy(null);
     }
   };
 
   const removeWornPhoto = () => {
-    Alert.alert('Remove this photo?', 'The piece stays in your closet.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Remove this photo?'), t('The piece stays in your closet.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Remove',
+        text: t('Remove'),
         style: 'destructive',
         onPress: async () => {
           const updated = await updateItem(item.id, { wornImage: null });
           if (updated) setWornImage(null);
-          else Alert.alert('Could not remove the photo', 'Please try again.');
+          else Alert.alert(t('Could not remove the photo'), t('Please try again.'));
         },
       },
     ]);
@@ -290,7 +294,7 @@ export default function ItemDetailScreen() {
       setNewOccasion('');
       setShowOccasionInput(false);
     } catch {
-      Alert.alert('Could not save occasion', 'Please choose a different name and try again.');
+      Alert.alert(t('Could not save occasion'), t('Please choose a different name and try again.'));
     }
   };
 
@@ -303,18 +307,18 @@ export default function ItemDetailScreen() {
       setEditingOccasion(null);
       setOccasionLabelDraft('');
     } catch {
-      Alert.alert('Could not rename occasion', 'Please choose a different name and try again.');
+      Alert.alert(t('Could not rename occasion'), t('Please choose a different name and try again.'));
     }
   };
 
   const removeSharedOccasion = (occasion: Occasion) => {
     Alert.alert(
-      `Delete ${occasion.name}?`,
-      'This removes the reusable occasion. It does not delete any clothing items or outfits.',
+      t('Delete {name}?', { name: occasion.name }),
+      t('This removes the reusable occasion. It does not delete any clothing items or outfits.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: async () => {
             try {
@@ -322,7 +326,7 @@ export default function ItemDetailScreen() {
               setSelectedOccasions((previous) => previous.filter((name) => name !== occasion.name));
               if (editingOccasion?.id === occasion.id) setEditingOccasion(null);
             } catch {
-              Alert.alert('Could not delete occasion', 'Please try again.');
+              Alert.alert(t('Could not delete occasion'), t('Please try again.'));
             }
           },
         },
@@ -341,7 +345,7 @@ export default function ItemDetailScreen() {
       .single();
 
     if (error) {
-      Alert.alert('Could not rename choice', 'Please choose a different name and try again.');
+      Alert.alert(t('Could not rename choice'), t('Please choose a different name and try again.'));
       return;
     }
 
@@ -354,17 +358,17 @@ export default function ItemDetailScreen() {
 
   const deleteSavedChoice = (choice: SavedChoice) => {
     Alert.alert(
-      `Delete ${choice.label}?`,
-      'This removes the reusable choice. It does not delete any clothing items.',
+      t('Delete {label}?', { label: choice.label }),
+      t('This removes the reusable choice. It does not delete any clothing items.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: async () => {
             const { error } = await supabase.from('wardrobe_choices').delete().eq('id', choice.id);
             if (error) {
-              Alert.alert('Could not delete choice', 'Please try again.');
+              Alert.alert(t('Could not delete choice'), t('Please try again.'));
               return;
             }
             setSavedChoices((previous) => previous.filter((savedChoice) => savedChoice.id !== choice.id));
@@ -406,7 +410,7 @@ export default function ItemDetailScreen() {
     });
 
     if (!updatedItem) {
-      Alert.alert('Could not save changes', 'Please try again.');
+      Alert.alert(t('Could not save changes'), t('Please try again.'));
       return;
     }
 
@@ -452,7 +456,7 @@ export default function ItemDetailScreen() {
           <Image source={{ uri: mainImage }} style={styles.image} resizeMode="contain" />
           <TouchableOpacity style={styles.changePhotoOverlay} onPress={() => pickPhoto((uri) => void savePhoto('main', uri))} disabled={!!photoBusy}>
             {photoBusy === 'main' ? <ActivityIndicator color={Colors.white} size="small" /> : <Ionicons name="camera" size={18} color={Colors.white} />}
-            <Text style={styles.changePhotoText}>{photoBusy === 'main' ? 'Saving...' : 'Change Photo'}</Text>
+            <Text style={styles.changePhotoText}>{photoBusy === 'main' ? t('Saving...') : t('Change Photo')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -460,8 +464,8 @@ export default function ItemDetailScreen() {
         <View style={styles.wornCard}>
           <View style={styles.wornHeader}>
             <Ionicons name="person-outline" size={16} color={Colors.textPrimary} />
-            <Text style={styles.wornTitle}>Me wearing it</Text>
-            {!wornImage && !!feedPhoto && <Text style={styles.wornHint}>from your Feed</Text>}
+            <Text style={styles.wornTitle}>{t('Me wearing it')}</Text>
+            {!wornImage && !!feedPhoto && <Text style={styles.wornHint}>{t('from your Feed')}</Text>}
           </View>
           {shownWorn ? (
             <Image source={{ uri: shownWorn }} style={styles.wornImage} resizeMode="contain" />
@@ -471,10 +475,10 @@ export default function ItemDetailScreen() {
               {photoBusy === 'worn'
                 ? <ActivityIndicator color={Colors.primary} size="small" />
                 : <Ionicons name={shownWorn ? 'camera-outline' : 'add-circle-outline'} size={18} color={Colors.primary} />}
-              <Text style={styles.wornButtonText}>{photoBusy === 'worn' ? 'Saving...' : shownWorn ? 'Change photo' : 'Add a photo of me wearing it'}</Text>
+              <Text style={styles.wornButtonText}>{photoBusy === 'worn' ? t('Saving...') : shownWorn ? t('Change photo') : t('Add a photo of me wearing it')}</Text>
             </TouchableOpacity>
             {!!wornImage && (
-              <TouchableOpacity style={styles.wornRemove} onPress={removeWornPhoto} accessibilityLabel="Remove photo">
+              <TouchableOpacity style={styles.wornRemove} onPress={removeWornPhoto} accessibilityLabel={t('Remove photo')}>
                 <Ionicons name="trash-outline" size={18} color={Colors.primaryDark} />
               </TouchableOpacity>
             )}
@@ -484,35 +488,35 @@ export default function ItemDetailScreen() {
         {!!item.image && !!tryOnCategory(item.category) && (
           <TouchableOpacity style={styles.tryOnButton} onPress={() => setShowTryOn(true)}>
             <Ionicons name="sparkles-outline" size={19} color={Colors.white} />
-            <Text style={styles.tryOnButtonText}>Try it on</Text>
+            <Text style={styles.tryOnButtonText}>{t('Try it on')}</Text>
           </TouchableOpacity>
         )}
 
         {/* Name, Brand, Price, Caption */}
         <View style={styles.card}>
           <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>Item Name</Text>
+            <Text style={styles.fieldLabel}>{t('Item Name')}</Text>
             <TextInput
               style={styles.fieldInput}
               value={name}
               onChangeText={setName}
-              placeholder="Item name"
+              placeholder={t('Item name')}
               placeholderTextColor={Colors.mediumGray}
             />
           </View>
           <View style={[styles.fieldRow, isNarrow && styles.fieldRowNarrow]}>
             <View style={styles.fieldHalf}>
-              <Text style={styles.fieldLabel}>Brand</Text>
+              <Text style={styles.fieldLabel}>{t('Brand')}</Text>
               <TextInput
                 style={styles.fieldInput}
                 value={brand}
                 onChangeText={setBrand}
-                placeholder="e.g. Zara"
+                placeholder={t('e.g. Zara')}
                 placeholderTextColor={Colors.mediumGray}
               />
             </View>
             <View style={styles.fieldHalf}>
-              <Text style={styles.fieldLabel}>Price ($)</Text>
+              <Text style={styles.fieldLabel}>{t('Price ($)')}</Text>
               <TextInput
                 style={styles.fieldInput}
                 value={price}
@@ -525,12 +529,12 @@ export default function ItemDetailScreen() {
             </View>
           </View>
           <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>Caption</Text>
+            <Text style={styles.fieldLabel}>{t('Caption')}</Text>
             <TextInput
               style={[styles.fieldInput, styles.captionInput]}
               value={caption}
               onChangeText={setCaption}
-              placeholder="Add a caption..."
+              placeholder={t('Add a caption...')}
               placeholderTextColor={Colors.mediumGray}
               multiline
               textAlignVertical="top"
@@ -539,8 +543,8 @@ export default function ItemDetailScreen() {
         </View>
 
         {/* Category */}
-        <Text style={styles.sectionLabel}>Category</Text>
-        <Text style={styles.sectionSub}>Tap one. Change which categories you see in Sort, Edit categories.</Text>
+        <Text style={styles.sectionLabel}>{t('Category')}</Text>
+        <Text style={styles.sectionSub}>{t('Tap one. Change which categories you see in Sort, Edit categories.')}</Text>
         <View style={styles.tagGrid}>
           {categoryChoices.map((cat) => {
             const isActive = selectedCategories[0] === cat;
@@ -551,15 +555,15 @@ export default function ItemDetailScreen() {
                 onPress={() => toggleCategory(cat)}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.tagPillText, isActive && styles.tagPillTextActive]}>{cat}</Text>
+                <Text style={[styles.tagPillText, isActive && styles.tagPillTextActive]}>{t(cat)}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
 
         {/* Style Tags */}
-        <Text style={styles.sectionLabel}>Style</Text>
-        <Text style={styles.sectionSub}>Tag the vibe of this piece</Text>
+        <Text style={styles.sectionLabel}>{t('Style')}</Text>
+        <Text style={styles.sectionSub}>{t('Tag the vibe of this piece')}</Text>
         <View
           style={styles.tagGrid}
           onLayout={(event) => { styleSectionY.current = event.nativeEvent.layout.y; }}
@@ -573,7 +577,7 @@ export default function ItemDetailScreen() {
                 onPress={() => toggleStyleTag(tag)}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.tagPillText, isActive && styles.tagPillTextActive]}>{tag}</Text>
+                <Text style={[styles.tagPillText, isActive && styles.tagPillTextActive]}>{t(tag)}</Text>
               </TouchableOpacity>
             );
           })}
@@ -584,7 +588,7 @@ export default function ItemDetailScreen() {
                 style={styles.inlineInput}
                 value={newStyleTag}
                 onChangeText={setNewStyleTag}
-                placeholder="e.g. Parisian"
+                placeholder={t('e.g. Parisian')}
                 placeholderTextColor={Colors.mediumGray}
                 autoFocus
                 onFocus={() => bringFieldAboveKeyboard(styleSectionY.current)}
@@ -604,14 +608,14 @@ export default function ItemDetailScreen() {
               onPress={() => setShowStyleInput(true)}
             >
               <Ionicons name="add" size={14} color={Colors.primary} />
-              <Text style={styles.addPillText}>Add</Text>
+              <Text style={styles.addPillText}>{t('Add')}</Text>
             </TouchableOpacity>
           )}
         </View>
 
         {/* Season */}
-        <Text style={styles.sectionLabel}>Season</Text>
-        <Text style={styles.sectionSub}>Choose the time of year this piece works best.</Text>
+        <Text style={styles.sectionLabel}>{t('Season')}</Text>
+        <Text style={styles.sectionSub}>{t('Choose the time of year this piece works best.')}</Text>
         <View style={styles.seasonRow} onLayout={(event) => { seasonSectionY.current = event.nativeEvent.layout.y; }}>
           {allSeasons.map((season) => (
             <TouchableOpacity
@@ -619,14 +623,14 @@ export default function ItemDetailScreen() {
               onPress={() => setSelectedSeason(season)}
               style={[styles.seasonPill, selectedSeason === season && styles.seasonPillActive]}
             >
-              <Text style={[styles.seasonPillText, selectedSeason === season && styles.seasonPillTextActive]}>{season}</Text>
+              <Text style={[styles.seasonPillText, selectedSeason === season && styles.seasonPillTextActive]}>{t(season)}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
         {/* Shared occasions */}
-        <Text style={styles.sectionLabel}>Occasions</Text>
-        <Text style={styles.sectionSub}>Optional — select every occasion this item works for.</Text>
+        <Text style={styles.sectionLabel}>{t('Occasions')}</Text>
+        <Text style={styles.sectionSub}>{t('Optional — select every occasion this item works for.')}</Text>
         <View style={styles.seasonRow}>
           {occasions.filter((occasion, index, all) => all.findIndex((o) => o.name.trim().toLowerCase() === occasion.name.trim().toLowerCase()) === index).map((occasion) => {
             const isSelected = selectedOccasions.includes(occasion.name);
@@ -642,7 +646,7 @@ export default function ItemDetailScreen() {
           })}
           <TouchableOpacity style={styles.addPill} onPress={() => setShowOccasionInput(true)}>
             <Ionicons name="add" size={14} color={Colors.primary} />
-            <Text style={styles.addPillText}>Add</Text>
+            <Text style={styles.addPillText}>{t('Add')}</Text>
           </TouchableOpacity>
         </View>
         {showOccasionInput && (
@@ -651,7 +655,7 @@ export default function ItemDetailScreen() {
               style={styles.inlineInput}
               value={newOccasion}
               onChangeText={setNewOccasion}
-              placeholder="e.g. Vacation, Wedding, Work"
+              placeholder={t('e.g. Vacation, Wedding, Work')}
               placeholderTextColor={Colors.mediumGray}
               autoFocus
               onFocus={() => bringFieldAboveKeyboard(seasonSectionY.current)}
@@ -668,11 +672,11 @@ export default function ItemDetailScreen() {
         )}
         <TouchableOpacity style={styles.manageChoicesButton} onPress={() => setShowOccasionManager(true)}>
           <Ionicons name="create-outline" size={16} color={Colors.primary} />
-          <Text style={styles.manageChoicesButtonText}>Edit shared occasions</Text>
+          <Text style={styles.manageChoicesButtonText}>{t('Edit shared occasions')}</Text>
         </TouchableOpacity>
 
         {/* Color */}
-        <Text style={styles.sectionLabel}>Color</Text>
+        <Text style={styles.sectionLabel}>{t('Color')}</Text>
         <View style={styles.colorGrid}>
           {COLORS_LIST.map((color) => {
             const isSelected = selectedColor === color.name;
@@ -698,7 +702,7 @@ export default function ItemDetailScreen() {
                   )}
                 </View>
                 <Text style={[styles.colorLabel, isSelected && styles.colorLabelActive]}>
-                  {color.name}
+                  {t(color.name)}
                 </Text>
               </TouchableOpacity>
             );
@@ -725,23 +729,23 @@ export default function ItemDetailScreen() {
         </View>
         <TouchableOpacity style={styles.manageChoicesButton} onPress={() => setShowChoiceManager(true)}>
           <Ionicons name="create-outline" size={16} color={Colors.primary} />
-          <Text style={styles.manageChoicesButtonText}>Edit saved colors</Text>
+          <Text style={styles.manageChoicesButtonText}>{t('Edit saved colors')}</Text>
         </TouchableOpacity>
 
         {/* Added Date */}
-        <Text style={styles.addedDate}>Added {item.addedDate}</Text>
+        <Text style={styles.addedDate}>{t('Added {date}', { date: item.addedDate })}</Text>
 
         {/* Sell Item button only */}
         <View style={styles.actionRow}>
           {item.forSale ? (
             <View style={styles.listedBadge}>
               <Ionicons name="pricetag" size={16} color={Colors.primary} />
-              <Text style={styles.listedText}>Listed for ${item.salePrice}</Text>
+              <Text style={styles.listedText}>{t('Listed for {amount}', { amount: formatMoney(Math.round(Number(item.salePrice) * 100), sellerCurrency) })}</Text>
             </View>
           ) : (
             <TouchableOpacity style={styles.sellBtn}>
               <Ionicons name="pricetag-outline" size={18} color={Colors.primary} />
-              <Text style={styles.sellBtnText}>Sell Item</Text>
+              <Text style={styles.sellBtnText}>{t('Sell Item')}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -749,12 +753,12 @@ export default function ItemDetailScreen() {
         {/* Delete Button */}
         <TouchableOpacity style={styles.deleteButton} onPress={handleDelete} activeOpacity={0.85}>
           <Ionicons name="trash-outline" size={16} color={'#D93025'} />
-          <Text style={styles.deleteButtonText}>Delete Item</Text>
+          <Text style={styles.deleteButtonText}>{t('Delete Item')}</Text>
         </TouchableOpacity>
 
         {/* Save Button */}
         <TouchableOpacity style={styles.saveButton} onPress={handleSave} activeOpacity={0.85}>
-          <Text style={styles.saveButtonText}>Save Changes</Text>
+          <Text style={styles.saveButtonText}>{t('Save Changes')}</Text>
         </TouchableOpacity>
 
         <View style={{ height: 80 }} />
@@ -778,7 +782,7 @@ export default function ItemDetailScreen() {
           >
             <View style={styles.choiceManagerBox}>
               <View style={styles.choiceManagerHeader}>
-                <Text style={styles.choiceManagerTitle}>{editingChoice ? `Edit ${editingChoice.label}` : 'Saved colors'}</Text>
+                <Text style={styles.choiceManagerTitle}>{editingChoice ? t('Edit {label}', { label: editingChoice.label }) : t('Saved colors')}</Text>
                 <TouchableOpacity onPress={() => { setShowChoiceManager(false); setEditingChoice(null); }}>
                   <Ionicons name="close" size={22} color={Colors.textPrimary} />
                 </TouchableOpacity>
@@ -786,7 +790,7 @@ export default function ItemDetailScreen() {
 
               {editingChoice ? (
                 <>
-                  <Text style={styles.choiceManagerHint}>Correct the spelling or give this saved choice a clearer name.</Text>
+                  <Text style={styles.choiceManagerHint}>{t('Correct the spelling or give this saved choice a clearer name.')}</Text>
                   <TextInput
                     style={styles.choiceManagerInput}
                     value={choiceLabelDraft}
@@ -797,26 +801,26 @@ export default function ItemDetailScreen() {
                   />
                   <View style={styles.choiceManagerButtons}>
                     <TouchableOpacity style={styles.choiceManagerCancelButton} onPress={() => { setEditingChoice(null); setChoiceLabelDraft(''); }}>
-                      <Text style={styles.choiceManagerCancelText}>Cancel</Text>
+                      <Text style={styles.choiceManagerCancelText}>{t('Cancel')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.choiceManagerSaveButton} onPress={saveChoiceRename}>
-                      <Text style={styles.choiceManagerSaveText}>Save name</Text>
+                      <Text style={styles.choiceManagerSaveText}>{t('Save name')}</Text>
                     </TouchableOpacity>
                   </View>
                 </>
               ) : (
                 <>
-                  <Text style={styles.choiceManagerHint}>Tap the pencil to rename a color, or the trash icon to remove it from future selections.</Text>
+                  <Text style={styles.choiceManagerHint}>{t('Tap the pencil to rename a color, or the trash icon to remove it from future selections.')}</Text>
                   <ScrollView style={styles.choiceManagerList} contentContainerStyle={styles.choiceManagerListContent}>
                     {savedChoices.length === 0 ? (
-                      <Text style={styles.choiceManagerEmpty}>No saved custom choices yet.</Text>
+                      <Text style={styles.choiceManagerEmpty}>{t('No saved custom choices yet.')}</Text>
                     ) : savedChoices.map((choice) => (
                       <View key={choice.id} style={styles.choiceManagerRow}>
                         <View style={styles.choiceManagerChoiceInfo}>
                           <View style={[styles.choiceManagerSwatch, { backgroundColor: choice.color_hex || fallbackColorHex(choice.label) }]} />
                           <View>
                             <Text style={styles.choiceManagerLabel}>{choice.label}</Text>
-                            <Text style={styles.choiceManagerType}>Color</Text>
+                            <Text style={styles.choiceManagerType}>{t('Color')}</Text>
                           </View>
                         </View>
                         <View style={styles.choiceManagerActions}>
@@ -857,7 +861,7 @@ export default function ItemDetailScreen() {
           >
             <View style={styles.choiceManagerBox}>
               <View style={styles.choiceManagerHeader}>
-                <Text style={styles.choiceManagerTitle}>{editingOccasion ? `Edit ${editingOccasion.name}` : 'Shared occasions'}</Text>
+                <Text style={styles.choiceManagerTitle}>{editingOccasion ? t('Edit {name}', { name: editingOccasion.name }) : t('Shared occasions')}</Text>
                 <TouchableOpacity onPress={() => { setShowOccasionManager(false); setEditingOccasion(null); }}>
                   <Ionicons name="close" size={22} color={Colors.textPrimary} />
                 </TouchableOpacity>
@@ -865,7 +869,7 @@ export default function ItemDetailScreen() {
 
               {editingOccasion ? (
                 <>
-                  <Text style={styles.choiceManagerHint}>Correct the spelling or give this occasion a clearer name. It will update everywhere you use occasions.</Text>
+                  <Text style={styles.choiceManagerHint}>{t('Correct the spelling or give this occasion a clearer name. It will update everywhere you use occasions.')}</Text>
                   <TextInput
                     style={styles.choiceManagerInput}
                     value={occasionLabelDraft}
@@ -876,26 +880,26 @@ export default function ItemDetailScreen() {
                   />
                   <View style={styles.choiceManagerButtons}>
                     <TouchableOpacity style={styles.choiceManagerCancelButton} onPress={() => { setEditingOccasion(null); setOccasionLabelDraft(''); }}>
-                      <Text style={styles.choiceManagerCancelText}>Cancel</Text>
+                      <Text style={styles.choiceManagerCancelText}>{t('Cancel')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.choiceManagerSaveButton} onPress={saveOccasionRename}>
-                      <Text style={styles.choiceManagerSaveText}>Save name</Text>
+                      <Text style={styles.choiceManagerSaveText}>{t('Save name')}</Text>
                     </TouchableOpacity>
                   </View>
                 </>
               ) : (
                 <>
-                  <Text style={styles.choiceManagerHint}>These are the same occasions used by items and outfits. Tap the pencil to rename one or the trash icon to remove it from future selections.</Text>
+                  <Text style={styles.choiceManagerHint}>{t('These are the same occasions used by items and outfits. Tap the pencil to rename one or the trash icon to remove it from future selections.')}</Text>
                   <ScrollView style={styles.choiceManagerList} contentContainerStyle={styles.choiceManagerListContent}>
                     {occasions.length === 0 ? (
-                      <Text style={styles.choiceManagerEmpty}>No shared occasions yet.</Text>
+                      <Text style={styles.choiceManagerEmpty}>{t('No shared occasions yet.')}</Text>
                     ) : occasions.map((occasion) => (
                       <View key={occasion.id} style={styles.choiceManagerRow}>
                         <View style={styles.choiceManagerChoiceInfo}>
                           <Ionicons name="calendar-outline" size={18} color={Colors.primary} />
                           <View>
                             <Text style={styles.choiceManagerLabel}>{occasion.name}</Text>
-                            <Text style={styles.choiceManagerType}>Shared occasion</Text>
+                            <Text style={styles.choiceManagerType}>{t('Shared occasion')}</Text>
                           </View>
                         </View>
                         <View style={styles.choiceManagerActions}>
@@ -927,12 +931,12 @@ export default function ItemDetailScreen() {
           garmentImage={mainImage ?? item.image_url ?? item.image}
           category={tryOnCategory(item.category)!}
           title={item.name}
-          useLabel="Save as “Me wearing it”"
+          useLabel={t('Save as “Me wearing it”')}
           onUseResult={async (uri) => {
             const url = await uploadImageToSupabase(uri, 'worn');
-            if (!url) throw new Error('The photo could not be uploaded.');
+            if (!url) throw new Error(t('The photo could not be uploaded.'));
             const updated = await updateItem(item.id, { wornImage: url });
-            if (!updated) throw new Error('The photo could not be saved.');
+            if (!updated) throw new Error(t('The photo could not be saved.'));
             setWornImage(url);
           }}
         />
@@ -942,14 +946,14 @@ export default function ItemDetailScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <Ionicons name="trash-outline" size={32} color="#D93025" style={{ marginBottom: Spacing.sm }} />
-            <Text style={styles.modalTitle}>Delete Item</Text>
-            <Text style={styles.modalMessage}>Are you sure you want to permanently delete this item? This cannot be undone.</Text>
+            <Text style={styles.modalTitle}>{t('Delete Item')}</Text>
+            <Text style={styles.modalMessage}>{t('Are you sure you want to permanently delete this item? This cannot be undone.')}</Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setShowDeleteModal(false)}>
-                <Text style={styles.modalCancelText}>Cancel</Text>
+                <Text style={styles.modalCancelText}>{t('Cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalDeleteBtn} onPress={confirmDelete}>
-                <Text style={styles.modalDeleteText}>Delete</Text>
+                <Text style={styles.modalDeleteText}>{t('Delete')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -961,10 +965,10 @@ export default function ItemDetailScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <Ionicons name="alert-circle-outline" size={32} color={Colors.primary} style={{ marginBottom: Spacing.sm }} />
-            <Text style={styles.modalTitle}>Category Required</Text>
-            <Text style={styles.modalMessage}>Please select at least one category before saving.</Text>
+            <Text style={styles.modalTitle}>{t('Category Required')}</Text>
+            <Text style={styles.modalMessage}>{t('Please select at least one category before saving.')}</Text>
             <TouchableOpacity style={[styles.modalDeleteBtn, { backgroundColor: Colors.primary }]} onPress={() => setShowCategoryAlert(false)}>
-              <Text style={styles.modalDeleteText}>OK</Text>
+              <Text style={styles.modalDeleteText}>{t('OK')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -974,7 +978,7 @@ export default function ItemDetailScreen() {
       {saved && (
         <View style={styles.savedToast}>
           <Ionicons name="checkmark-circle" size={18} color={Colors.white} />
-          <Text style={styles.savedToastText}>Changes saved!</Text>
+          <Text style={styles.savedToastText}>{t('Changes saved!')}</Text>
         </View>
       )}
       <KeyboardDoneBar />

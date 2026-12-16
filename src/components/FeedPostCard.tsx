@@ -21,7 +21,8 @@ import { useMarketplace } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
 import OutfitMosaic, { isLook } from './OutfitMosaic';
 import FollowButton from './FollowButton';
-import { formatUsd } from '../types/marketplace';
+import { formatMoney } from '../types/marketplace';
+import { t, tn } from '../i18n';
 
 const MAX_APP_WIDTH = 430;
 
@@ -36,7 +37,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
   const { width } = useWindowDimensions();
   const imageWidth = Math.min(width, MAX_APP_WIDTH);
   const { myUserId, toggleLike, deletePost, reportPost, unfollow, isFollowing, refreshFeed } = useSocial();
-  const { blockSeller } = useMarketplace();
+  const { blockSeller, listings, myListings } = useMarketplace();
   const { isGuest } = useAccount();
   const [current, setCurrent] = useState(post);
   const [page, setPage] = useState(0);
@@ -66,7 +67,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
       setCurrent(updated);
       onChange?.(updated);
     } catch (error: any) {
-      Alert.alert('Could not update like', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not update like'), error?.message ?? t('Please try again.'));
     }
   };
 
@@ -107,27 +108,27 @@ export default function FeedPostCard({ post, onChange }: Props) {
 
   const showOptions = () => {
     if (own) {
-      Alert.alert('Your post', undefined, [
+      Alert.alert(t('Your post'), undefined, [
         {
-          text: 'Delete post',
+          text: t('Delete post'),
           style: 'destructive',
-          onPress: () => Alert.alert('Delete this post?', 'It will be removed from your profile and from your followers’ feeds.', [
-            { text: 'Cancel', style: 'cancel' },
+          onPress: () => Alert.alert(t('Delete this post?'), t('It will be removed from your profile and from your followers’ feeds.'), [
+            { text: t('Cancel'), style: 'cancel' },
             {
-              text: 'Delete',
+              text: t('Delete'),
               style: 'destructive',
               onPress: async () => {
                 try {
                   await deletePost(current.id);
                   onChange?.(null);
                 } catch (error: any) {
-                  Alert.alert('Could not delete post', error?.message ?? 'Please try again.');
+                  Alert.alert(t('Could not delete post'), error?.message ?? t('Please try again.'));
                 }
               },
             },
           ]),
         },
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
       ]);
       return;
     }
@@ -135,38 +136,38 @@ export default function FeedPostCard({ post, onChange }: Props) {
       const submit = async (reason: string) => {
         try {
           await reportPost(current.id, reason);
-          Alert.alert('Report received', 'Thank you. ModTok will review this post.');
+          Alert.alert(t('Report received'), t('Thank you. ModTok will review this post.'));
         } catch (error: any) {
-          Alert.alert('Could not report post', error?.message ?? 'Please try again.');
+          Alert.alert(t('Could not report post'), error?.message ?? t('Please try again.'));
         }
       };
-      Alert.alert('Report this post', 'Why are you reporting it?', [
-        { text: 'Spam', onPress: () => submit('spam') },
-        { text: 'Harassment', onPress: () => submit('harassment') },
-        { text: 'Inappropriate', onPress: () => submit('inappropriate') },
-        { text: 'Cancel', style: 'cancel' },
+      Alert.alert(t('Report this post'), t('Why are you reporting it?'), [
+        { text: t('Spam'), onPress: () => submit('spam') },
+        { text: t('Harassment'), onPress: () => submit('harassment') },
+        { text: t('Inappropriate'), onPress: () => submit('inappropriate') },
+        { text: t('Cancel'), style: 'cancel' },
       ]);
     };
-    const options: any[] = [{ text: 'Report post', onPress: report }];
+    const options: any[] = [{ text: t('Report post'), onPress: report }];
     if (isFollowing(current.user_id)) {
       options.push({
-        text: `Unfollow ${personName(current)}`,
+        text: t('Unfollow {name}', { name: personName(current) }),
         onPress: async () => {
           try {
             await unfollow(current.user_id);
           } catch (error: any) {
-            Alert.alert('Could not unfollow', error?.message ?? 'Please try again.');
+            Alert.alert(t('Could not unfollow'), error?.message ?? t('Please try again.'));
           }
         },
       });
     }
     options.push({
-      text: 'Block this user',
+      text: t('Block this user'),
       style: 'destructive',
-      onPress: () => Alert.alert('Block this user?', 'Their posts, stories and listings will no longer appear for you, and you will stop following each other.', [
-        { text: 'Cancel', style: 'cancel' },
+      onPress: () => Alert.alert(t('Block this user?'), t('Their posts, stories and listings will no longer appear for you, and you will stop following each other.'), [
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Block',
+          text: t('Block'),
           style: 'destructive',
           onPress: async () => {
             try {
@@ -174,14 +175,14 @@ export default function FeedPostCard({ post, onChange }: Props) {
               await refreshFeed();
               onChange?.(null);
             } catch (error: any) {
-              Alert.alert('Could not block user', error?.message ?? 'Please try again.');
+              Alert.alert(t('Could not block user'), error?.message ?? t('Please try again.'));
             }
           },
         },
       ]),
     });
-    options.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Post options', undefined, options);
+    options.push({ text: t('Cancel'), style: 'cancel' });
+    Alert.alert(t('Post options'), undefined, options);
   };
 
   const openComments = (focusInput = false) => {
@@ -205,7 +206,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
           </View>
         </TouchableOpacity>
         {offerFollow && !own && <FollowButton userId={current.user_id} compact style={styles.followButton} />}
-        <TouchableOpacity style={styles.iconButton} onPress={showOptions} accessibilityLabel="Post options">
+        <TouchableOpacity style={styles.iconButton} onPress={showOptions} accessibilityLabel={t('Post options')}>
           <Ionicons name="ellipsis-horizontal" size={20} color={Colors.textPrimary} />
         </TouchableOpacity>
       </View>
@@ -250,7 +251,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
         <TouchableOpacity style={styles.piecesChip} onPress={openPieces} activeOpacity={0.85}>
           <Ionicons name="shirt-outline" size={16} color={Colors.primary} />
           <Text style={styles.piecesChipText}>
-            {own && current.outfit_id ? 'See the whole outfit' : `See the ${pieceUrls.length} piece${pieceUrls.length === 1 ? '' : 's'}`}
+            {own && current.outfit_id ? t('See the whole outfit') : tn(pieceUrls.length, 'See the {n} piece', 'See the {n} pieces')}
           </Text>
           <Ionicons name="chevron-forward" size={16} color={Colors.primary} />
         </TouchableOpacity>
@@ -259,8 +260,8 @@ export default function FeedPostCard({ post, onChange }: Props) {
       <Modal visible={piecesVisible} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPiecesVisible(false)}>
         <View style={styles.piecesSheet}>
           <View style={styles.piecesHeader}>
-            <Text style={styles.piecesTitle}>What {personName(current)} is wearing</Text>
-            <TouchableOpacity onPress={() => setPiecesVisible(false)} style={styles.iconButton} accessibilityLabel="Close">
+            <Text style={styles.piecesTitle}>{t('What {name} is wearing', { name: personName(current) })}</Text>
+            <TouchableOpacity onPress={() => setPiecesVisible(false)} style={styles.iconButton} accessibilityLabel={t('Close')}>
               <Ionicons name="close" size={24} color={Colors.textPrimary} />
             </TouchableOpacity>
           </View>
@@ -275,10 +276,10 @@ export default function FeedPostCard({ post, onChange }: Props) {
       </Modal>
 
       <View style={styles.actions}>
-        <TouchableOpacity onPress={() => like()} style={styles.iconButton} accessibilityLabel={current.liked_by_me ? 'Unlike' : 'Like'}>
+        <TouchableOpacity onPress={() => like()} style={styles.iconButton} accessibilityLabel={current.liked_by_me ? t('Unlike') : t('Like')}>
           <Ionicons name={current.liked_by_me ? 'heart' : 'heart-outline'} size={27} color={current.liked_by_me ? Colors.primary : Colors.textPrimary} />
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => openComments(true)} style={styles.iconButton} accessibilityLabel="Comment">
+        <TouchableOpacity onPress={() => openComments(true)} style={styles.iconButton} accessibilityLabel={t('Comment')}>
           <Ionicons name="chatbubble-outline" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         {pages > 1 && (
@@ -296,7 +297,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
           >
             <Ionicons name="pricetag" size={14} color={Colors.primary} />
             <Text style={styles.shopChipText} numberOfLines={1}>
-              {current.listing_title}{current.listing_price_cents != null ? ` · ${formatUsd(current.listing_price_cents)}` : ''}
+              {current.listing_title}{current.listing_price_cents != null ? ` · ${formatMoney(current.listing_price_cents, [...listings, ...myListings].find((item) => item.id === current.tagged_listing_id)?.currency ?? 'usd')}` : ''}
             </Text>
           </TouchableOpacity>
         )}
@@ -304,7 +305,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
 
       <View style={styles.body}>
         {current.likes_count > 0 && (
-          <Text style={styles.likes}>{current.likes_count} like{current.likes_count === 1 ? '' : 's'}</Text>
+          <Text style={styles.likes}>{tn(current.likes_count, '{n} like', '{n} likes')}</Text>
         )}
         {!!current.caption && (
           <Text style={styles.caption}>
@@ -315,12 +316,12 @@ export default function FeedPostCard({ post, onChange }: Props) {
         {current.comments_count > 0 ? (
           <TouchableOpacity onPress={() => openComments(false)} accessibilityRole="button">
             <Text style={styles.viewComments}>
-              {current.comments_count === 1 ? 'View 1 comment' : `View all ${current.comments_count} comments`}
+              {current.comments_count === 1 ? t('View 1 comment') : t('View all {comments_count} comments', { comments_count: current.comments_count })}
             </Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity onPress={() => openComments(true)} accessibilityRole="button">
-            <Text style={styles.viewComments}>Add a comment…</Text>
+            <Text style={styles.viewComments}>{t('Add a comment…')}</Text>
           </TouchableOpacity>
         )}
       </View>
