@@ -75,7 +75,7 @@ function DiscountRow({ label, value, onChange }: { label: string; value: number;
 /** Seller's ship-from address (printed on prepaid labels) and bundle discounts. */
 export default function SellerShippingScreen() {
   const navigation = useNavigation<any>();
-  const { shipFrom, saveShipFrom, myBundleDiscount, saveBundleDiscount, sellerProfile, saveSellerProfile } = useMarketplace();
+  const { shipFrom, saveShipFrom, myBundleDiscount, saveBundleDiscount, sellerProfile, saveSellerProfile, franceReady } = useMarketplace();
   const [sellerType, setSellerType] = useState<SellerType>('private');
   const [businessName, setBusinessName] = useState('');
   const [businessId, setBusinessId] = useState('');
@@ -200,7 +200,7 @@ export default function SellerShippingScreen() {
 
           <Text style={styles.sectionTitle}>{t('Ship-from address')}</Text>
           <Text style={styles.sectionNote}>{t('Printed on your shipping labels as the return address.')}</Text>
-          <CountryToggle value={country} onChange={setCountry} options={['CA', 'US', 'FR']} />
+          <CountryToggle value={country} onChange={setCountry} options={franceReady || country === 'FR' ? ['CA', 'US', 'FR'] : ['CA', 'US']} />
           {country === 'FR' && (
             <Text style={styles.countryNote}>{t('From France you sell to buyers in France, in euros, with Colissimo labels. Payouts go to a French Stripe account.')}</Text>
           )}
