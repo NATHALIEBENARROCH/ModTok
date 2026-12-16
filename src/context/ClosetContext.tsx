@@ -7,6 +7,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { supabase } from '../lib/supabase';
+import { t } from '../i18n';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -176,7 +177,7 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
     async (item: Omit<ClothingItem, 'id' | 'addedDate'>): Promise<ClothingItem | null> => {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
-      if (!user) throw new Error('You are signed out. Please sign in again.');
+      if (!user) throw new Error(t('You are signed out. Please sign in again.'));
 
       const { data, error } = await supabase
         .from('closet_items')

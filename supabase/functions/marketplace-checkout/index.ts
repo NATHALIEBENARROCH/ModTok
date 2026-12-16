@@ -34,23 +34,30 @@ function listingIds(body: CheckoutRequest): string[] {
 
 function validateAddress(value?: ShippingAddress): Required<Omit<ShippingAddress, 'line2' | 'phone'>> & Pick<ShippingAddress, 'line2' | 'phone'> {
   const address = value ?? {};
-  const required = ['name', 'line1', 'city', 'state', 'postal_code'] as const;
+  const country = (address.country ?? 'US').toUpperCase();
+  if (country !== 'US' && country !== 'CA' && country !== 'FR') {
+    throw new Error('ModTok ships within Canada and the United States, and within France.');
+  }
+  // French addresses have no state or province.
+  const required = country === 'FR'
+    ? ['name', 'line1', 'city', 'postal_code'] as const
+    : ['name', 'line1', 'city', 'state', 'postal_code'] as const;
   for (const field of required) {
     if (!address[field]?.trim()) throw new Error(`Shipping ${field.replace('_', ' ')} is required.`);
   }
-  const country = (address.country ?? 'US').toUpperCase();
-  if (country !== 'US' && country !== 'CA') {
-    throw new Error('ModTok ships within Canada and the United States.');
+  const postal = address.postal_code!.trim().toUpperCase();
+  if (country === 'FR' && !/^\d{5}$/.test(postal.replace(/\s/g, ''))) {
+    throw new Error('Enter a 5-digit French postal code.');
   }
   return {
     name: address.name!.trim(),
     line1: address.line1!.trim(),
     line2: address.line2?.trim() || undefined,
     city: address.city!.trim(),
-    state: address.state!.trim().toUpperCase(),
+    state: country === 'FR' ? '' : address.state!.trim().toUpperCase(),
     postal_code: country === 'CA'
-      ? address.postal_code!.trim().toUpperCase().replace(/^([A-Z]\d[A-Z])\s*-?(\d[A-Z]\d)$/, '$1 $2')
-      : address.postal_code!.trim(),
+      ? postal.replace(/^([A-Z]\d[A-Z])\s*-?(\d[A-Z]\d)$/, '$1 $2')
+      : country === 'FR' ? postal.replace(/\s/g, '') : postal,
     country,
     phone: address.phone?.trim() || undefined,
   };
@@ -89,7 +96,7 @@ Deno.serve(async (request) => {
 
     const { data: sellerAccount, error: sellerError } = await supabaseAdmin
       .from('seller_accounts')
-      .select('stripe_account_id, charges_enabled, payouts_enabled')
+      .select('stripe_account_id, country, charges_enabled, payouts_enabled')
       .eq('user_id', order.seller_id)
       .single();
     if (sellerError) throw sellerError;
@@ -97,6 +104,8 @@ Deno.serve(async (request) => {
       throw new Error('This seller is not ready to accept payments.');
     }
 
+    // Euros in France, US dollars in Canada and the US (the order decides).
+    const currency = String(order.currency ?? 'usd').toLowerCase();
     let paymentIntent;
     if (order.stripe_payment_intent_id) {
       paymentIntent = await stripe.paymentIntents.retrieve(order.stripe_payment_intent_id);
@@ -104,7 +113,7 @@ Deno.serve(async (request) => {
       paymentIntent = await stripe.paymentIntents.create(
         {
           amount: order.total_amount_cents,
-          currency: 'usd',
+          currency,
           automatic_payment_methods: { enabled: true },
           // ModTok keeps the buyer's Buyer Protection fee plus the shipping money, which pays
           // for the prepaid label. The seller receives the full item price.
@@ -126,7 +135,7 @@ Deno.serve(async (request) => {
               line1: shipping.line1,
               line2: shipping.line2,
               city: shipping.city,
-              state: shipping.state,
+              state: shipping.state || undefined,
               postal_code: shipping.postal_code,
               country: shipping.country,
             },
@@ -154,7 +163,10 @@ Deno.serve(async (request) => {
       shipping_amount_cents: order.shipping_amount_cents,
       buyer_protection_cents: order.buyer_protection_cents ?? 0,
       package_size: order.package_size,
-      currency: 'usd',
+      currency,
+      // Apple Pay needs the country of the business taking the payment: the seller's
+      // (on_behalf_of makes the seller's account the merchant).
+      merchant_country: String(sellerAccount.country ?? 'US').toUpperCase(),
     });
   } catch (error) {
     console.error('marketplace-checkout error', error);

@@ -6,6 +6,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, Typography } from '../theme';
 import { PersonSummary, useSocial } from '../context/SocialContext';
 import PersonRow from '../components/PersonRow';
+import { t } from '../i18n';
 
 export default function FollowListScreen({ navigation, route }: { navigation: any; route: any }) {
   const { userId, type, name } = route?.params ?? {};
@@ -18,7 +19,7 @@ export default function FollowListScreen({ navigation, route }: { navigation: an
     let active = true;
     getFollowList(userId, type === 'following' ? 'following' : 'followers')
       .then((list) => { if (active) { setPeople(list); setError(null); } })
-      .catch((err) => { if (active) setError(err?.message ?? 'Could not load this list.'); })
+      .catch((err) => { if (active) setError(err?.message ?? t('Could not load this list.')); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [getFollowList, type, userId]));
@@ -28,7 +29,7 @@ export default function FollowListScreen({ navigation, route }: { navigation: an
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel={t('Back')}>
           <Ionicons name="chevron-back" size={26} color={Colors.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, alignItems: 'center' }}>
@@ -48,7 +49,7 @@ export default function FollowListScreen({ navigation, route }: { navigation: an
           renderItem={({ item }) => <PersonRow person={item} onPress={() => navigation.push('UserProfile', { userId: item.id })} />}
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyText}>{type === 'following' ? 'Not following anyone yet.' : 'No followers yet.'}</Text>
+              <Text style={styles.emptyText}>{type === 'following' ? t('Not following anyone yet.') : t('No followers yet.')}</Text>
             </View>
           }
           contentContainerStyle={{ paddingBottom: 60 }}

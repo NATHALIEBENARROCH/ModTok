@@ -17,10 +17,12 @@ import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
 import { ShareStory, useOutfit } from '../context/OutfitContext';
 import { useMarketplace } from '../context/MarketplaceContext';
+import { formatMoney } from '../types/marketplace';
 import { useAccount } from '../context/AccountContext';
 import { FeedPost, avatarFor, personHandle, useSocial } from '../context/SocialContext';
 import { useFocusEffect } from '@react-navigation/native';
 import ProBadge from '../components/ProBadge';
+import { t, tn } from '../i18n';
 
 // Turn on only once Premium is sold through Apple In-App Purchase.
 const SHOW_PREMIUM_BANNER = false;
@@ -28,7 +30,7 @@ const SHOW_PREMIUM_BANNER = false;
 export default function ProfileScreen({ navigation }: { navigation: any }) {
   const { items, totalItems } = useCloset();
   const { outfits, shareStories } = useOutfit();
-  const { purchases, sales } = useMarketplace();
+  const { purchases, sales, listings, myListings } = useMarketplace();
   const { isGuest } = useAccount();
   const [userEmail, setUserEmail] = useState('');
   const [userId, setUserId] = useState<string | null>(null);
@@ -98,8 +100,8 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
           <TouchableOpacity style={styles.guestBanner} onPress={() => navigation.navigate('CreateAccount')} activeOpacity={0.85}>
             <Ionicons name="sparkles-outline" size={20} color={Colors.primary} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.guestBannerTitle}>You're using ModTok as a guest</Text>
-              <Text style={styles.guestBannerText}>Create a free account to keep your wardrobe safe and to buy, sell and share.</Text>
+              <Text style={styles.guestBannerTitle}>{t('You\'re using ModTok as a guest')}</Text>
+              <Text style={styles.guestBannerText}>{t('Create a free account to keep your wardrobe safe and to buy, sell and share.')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={Colors.mediumGray} />
           </TouchableOpacity>
@@ -124,33 +126,33 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
           <View style={styles.profileInfo}>
             <Text style={styles.displayName}>{displayName}</Text>
             <ProBadge type={myProfile?.account_type} />
-            <Text style={styles.bio}>{myProfile?.bio?.trim() || 'My ModTok wardrobe'}</Text>
+            <Text style={styles.bio}>{myProfile?.bio?.trim() || t('My ModTok wardrobe')}</Text>
             <View style={styles.statsRow}>
               <View style={styles.stat}>
                 <Text style={styles.statNumber}>{totalItems}</Text>
-                <Text style={styles.statLabel}>Items</Text>
+                <Text style={styles.statLabel}>{t('Items')}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.stat}>
                 <Text style={styles.statNumber}>{outfits.length}</Text>
-                <Text style={styles.statLabel}>Outfits</Text>
+                <Text style={styles.statLabel}>{t('Outfits')}</Text>
               </View>
               <View style={styles.statDivider} />
               <TouchableOpacity style={styles.stat} onPress={() => openFollowList('followers')}>
                 <Text style={styles.statNumber}>{myProfile?.followers ?? 0}</Text>
-                <Text style={styles.statLabel}>Followers</Text>
+                <Text style={styles.statLabel}>{t('Followers')}</Text>
               </TouchableOpacity>
               <View style={styles.statDivider} />
               <TouchableOpacity style={styles.stat} onPress={() => openFollowList('following')}>
                 <Text style={styles.statNumber}>{myProfile?.following ?? 0}</Text>
-                <Text style={styles.statLabel}>Following</Text>
+                <Text style={styles.statLabel}>{t('Following')}</Text>
               </TouchableOpacity>
             </View>
             <View style={styles.actionRow}>
               <TouchableOpacity style={styles.editProfileBtn} onPress={() => navigation.navigate('EditProfile')}>
-                <Text style={styles.editProfileText}>Edit Profile</Text>
+                <Text style={styles.editProfileText}>{t('Edit Profile')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.shareProfileBtn} onPress={() => navigation.navigate('FindPeople')} accessibilityLabel="Find people">
+              <TouchableOpacity style={styles.shareProfileBtn} onPress={() => navigation.navigate('FindPeople')} accessibilityLabel={t('Find people')}>
                 <Feather name="user-plus" size={16} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -160,18 +162,18 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
         <View style={styles.marketActions}>
           <TouchableOpacity style={styles.marketAction} onPress={() => navigation.navigate('Marketplace')}>
             <Ionicons name="bag-handle-outline" size={20} color={Colors.primary} />
-            <Text style={styles.marketActionValue}>Shop</Text>
-            <Text style={styles.marketActionLabel}>Marketplace</Text>
+            <Text style={styles.marketActionValue}>{t('Shop')}</Text>
+            <Text style={styles.marketActionLabel}>{t('Marketplace')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.marketAction} onPress={() => navigation.navigate('Orders', { initialTab: 'Purchases' })}>
             <Ionicons name="receipt-outline" size={20} color={Colors.primary} />
             <Text style={styles.marketActionValue}>{purchases.length}</Text>
-            <Text style={styles.marketActionLabel}>Purchases</Text>
+            <Text style={styles.marketActionLabel}>{t('Purchases')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.marketAction} onPress={() => navigation.navigate('Orders', { initialTab: 'Sales' })}>
             <Ionicons name="cube-outline" size={20} color={Colors.primary} />
             <Text style={styles.marketActionValue}>{sales.length}</Text>
-            <Text style={styles.marketActionLabel}>Sales</Text>
+            <Text style={styles.marketActionLabel}>{t('Sales')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -181,19 +183,19 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
           <View style={styles.premiumBanner}>
             <Ionicons name="sparkles" size={18} color={Colors.primary} />
             <View style={styles.premiumText}>
-              <Text style={styles.premiumTitle}>Upgrade to ModTok Premium</Text>
-              <Text style={styles.premiumSubtitle}>Unlimited outfits, AI styling, analytics & more</Text>
+              <Text style={styles.premiumTitle}>{t('Upgrade to ModTok Premium')}</Text>
+              <Text style={styles.premiumSubtitle}>{t('Unlimited outfits, AI styling, analytics & more')}</Text>
             </View>
             <TouchableOpacity style={styles.premiumBtn}>
-              <Text style={styles.premiumBtnText}>Upgrade</Text>
+              <Text style={styles.premiumBtnText}>{t('Upgrade')}</Text>
             </TouchableOpacity>
           </View>
         )}
 
         <View style={styles.tabSwitch}>
           {([
-            { key: 'posts', label: 'Posts', icon: 'grid-outline' },
-            { key: 'looks', label: 'Saved Looks', icon: 'bookmark-outline' },
+            { key: 'posts', label: t('Posts'), icon: 'grid-outline' },
+            { key: 'looks', label: t('Saved Looks'), icon: 'bookmark-outline' },
           ] as const).map((tab) => {
             const active = profileTab === tab.key;
             return (
@@ -215,10 +217,10 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
           myPosts.length === 0 ? (
             <View style={styles.emptyLooks}>
               <Ionicons name="camera-outline" size={32} color={Colors.primary} />
-              <Text style={styles.emptyLooksTitle}>Share your first post</Text>
-              <Text style={styles.emptyLooksText}>Post an outfit, a closet piece or a photo. Your followers will see it in their Feed.</Text>
+              <Text style={styles.emptyLooksTitle}>{t('Share your first post')}</Text>
+              <Text style={styles.emptyLooksText}>{t('Post an outfit, a closet piece or a photo. Your followers will see it in their Feed.')}</Text>
               <TouchableOpacity style={styles.createLookBtn} onPress={() => navigation.navigate(isGuest ? 'CreateAccount' : 'NewPost')}>
-                <Text style={styles.createLookBtnText}>New Post</Text>
+                <Text style={styles.createLookBtnText}>{t('New Post')}</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -245,10 +247,10 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
         ) : outfitCards.length === 0 ? (
           <View style={styles.emptyLooks}>
             <Ionicons name="color-wand-outline" size={32} color={Colors.primary} />
-            <Text style={styles.emptyLooksTitle}>Your looks will live here</Text>
-            <Text style={styles.emptyLooksText}>Create and save an outfit in Style to build your profile gallery.</Text>
+            <Text style={styles.emptyLooksTitle}>{t('Your looks will live here')}</Text>
+            <Text style={styles.emptyLooksText}>{t('Create and save an outfit in Style to build your profile gallery.')}</Text>
             <TouchableOpacity style={styles.createLookBtn} onPress={() => navigation.navigate('Style')}>
-              <Text style={styles.createLookBtnText}>Create a Look</Text>
+              <Text style={styles.createLookBtnText}>{t('Create a Look')}</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -273,7 +275,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
                 </View>
                 <View style={styles.outfitCardInfo}>
                   <Text style={styles.outfitName} numberOfLines={1}>{outfit.name}</Text>
-                  <Text style={styles.outfitMeta}>{outfit.item_ids.length} items</Text>
+                  <Text style={styles.outfitMeta}>{tn(outfit.item_ids.length, '{n} item', '{n} items')}</Text>
                 </View>
               </TouchableOpacity>
             ))}
@@ -289,7 +291,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
               <View style={styles.storyMiniRing}>
                 <Image source={{ uri: avatarUri }} style={styles.storyMiniAvatar} />
               </View>
-              <Text style={styles.storyViewerName}>Your Story</Text>
+              <Text style={styles.storyViewerName}>{t('Your Story')}</Text>
             </View>
             <View style={styles.storyViewerContent}>
               <View style={styles.storyGrid}>
@@ -312,7 +314,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
                   }}
                 >
                   <Ionicons name="pricetag" size={16} color={Colors.primary} />
-                  <Text style={styles.storyTagText}>{viewerStory.tagged_item_name}{viewerStory.tagged_item_price ? ` · $${viewerStory.tagged_item_price.toFixed(2)}` : ''}</Text>
+                  <Text style={styles.storyTagText}>{viewerStory.tagged_item_name}{viewerStory.tagged_item_price ? ` · ${formatMoney(Math.round(viewerStory.tagged_item_price * 100), [...listings, ...myListings].find((item) => item.id === viewerStory.tagged_listing_id)?.currency ?? 'usd')}` : ''}</Text>
                   {!!viewerStory.tagged_listing_id && <Ionicons name="chevron-forward" size={16} color={Colors.primary} />}
                 </TouchableOpacity>
               )}
@@ -320,7 +322,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
             <View style={styles.storyViewerFooter}>
               <TouchableOpacity style={styles.closeStoryButton} onPress={() => setViewerStory(null)}>
                 <Ionicons name="close" size={19} color={Colors.white} />
-                <Text style={styles.closeStoryText}>Close</Text>
+                <Text style={styles.closeStoryText}>{t('Close')}</Text>
               </TouchableOpacity>
             </View>
           </SafeAreaContextView>

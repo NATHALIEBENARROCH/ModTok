@@ -15,10 +15,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { useOutfit } from '../context/OutfitContext';
-import { MarketplaceListing, PACKAGE_SIZE_LABELS, formatUsd } from '../types/marketplace';
+import { MarketplaceListing, PACKAGE_SIZE_LABELS, formatMoney } from '../types/marketplace';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
+import { t } from '../i18n';
 
 type SellTab = 'Active' | 'Sold' | 'Archived';
+const SELL_TAB_LABELS: Record<SellTab, string> = { Active: t('Active'), Sold: t('Sold'), Archived: t('Archived') };
 
 function ListingCard({ listing, onShare, onArchive }: { listing: MarketplaceListing; onShare: () => void; onArchive: () => void }) {
   const image = listing.image_urls?.[0];
@@ -30,33 +32,33 @@ function ListingCard({ listing, onShare, onArchive }: { listing: MarketplaceList
       <View style={styles.listingCopy}>
         {listing.listing_kind === 'outfit' && (
           <View style={styles.outfitBadge}>
-            <Text style={styles.outfitBadgeText}>OUTFIT · {listing.pieces?.length ?? 0} PIECES</Text>
+            <Text style={styles.outfitBadgeText}>{t('OUTFIT · {count} PIECES', { count: listing.pieces?.length ?? 0 })}</Text>
           </View>
         )}
         <Text style={styles.listingTitle} numberOfLines={2}>{listing.title}</Text>
         <Text style={styles.listingMeta}>
           {listing.listing_kind === 'outfit'
-            ? listing.allow_separate_sale ? 'Pieces also sold separately' : 'Sold as a whole'
-            : `${listing.category}${listing.size ? ` · ${listing.size}` : ''}`}
+            ? listing.allow_separate_sale ? t('Pieces also sold separately') : t('Sold as a whole')
+            : `${t(listing.category)}${listing.size ? ` · ${listing.size}` : ''}`}
         </Text>
-        <Text style={styles.listingPrice}>{formatUsd(listing.price_cents)}</Text>
+        <Text style={styles.listingPrice}>{formatMoney(listing.price_cents, listing.currency)}</Text>
         <Text style={styles.listingShipping}>
-          {PACKAGE_SIZE_LABELS[listing.package_size ?? 'medium']} package · buyer pays {formatUsd(listing.shipping_price_cents)}
+          {t('{size} package · buyer pays {price}', { size: PACKAGE_SIZE_LABELS[listing.package_size ?? 'medium'], price: formatMoney(listing.shipping_price_cents, listing.currency) })}
         </Text>
       </View>
       <View style={styles.listingActions}>
         {listing.status === 'active' && (
           <TouchableOpacity style={styles.shareButton} onPress={onShare}>
             <Ionicons name="paper-plane-outline" size={16} color={Colors.primary} />
-            <Text style={styles.shareText}>Story</Text>
+            <Text style={styles.shareText}>{t('Story')}</Text>
           </TouchableOpacity>
         )}
         {listing.status === 'active' && (
           <TouchableOpacity style={styles.archiveButton} onPress={onArchive}>
-            <Text style={styles.archiveText}>Unlist</Text>
+            <Text style={styles.archiveText}>{t('Unlist')}</Text>
           </TouchableOpacity>
         )}
-        {listing.status === 'reserved' && <Text style={styles.reservedText}>Checkout in progress</Text>}
+        {listing.status === 'reserved' && <Text style={styles.reservedText}>{t('Checkout in progress')}</Text>}
       </View>
     </View>
   );
@@ -75,6 +77,7 @@ export default function SellScreen() {
     openSellerDashboard,
     archiveListing,
     shipFrom,
+    sellerCurrency,
   } = useMarketplace();
   const { createShareStory } = useOutfit();
   const [activeTab, setActiveTab] = useState<SellTab>('Active');
@@ -100,13 +103,14 @@ export default function SellScreen() {
 
   const availableBalance = useMemo(() => sales
     .filter((order) => ['paid', 'processing', 'shipped', 'delivered'].includes(order.status))
-    .reduce((total, order) => total + order.seller_net_cents, 0), [sales]);
+    .filter((order) => (order.currency ?? 'usd') === sellerCurrency)
+    .reduce((total, order) => total + order.seller_net_cents, 0), [sales, sellerCurrency]);
 
   const openStripe = async () => {
     if (!sellerReady && !shipFrom) {
-      Alert.alert('First, your ship-from address', 'Add the address you ship from (Canada or the United States). Then set up payouts.', [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'Add address', onPress: () => navigation.navigate('SellerShipping') },
+      Alert.alert(t('First, your ship-from address'), t('Add the address you ship from (Canada, the United States or France). Then set up payouts.'), [
+        { text: t('Not now'), style: 'cancel' },
+        { text: t('Add address'), onPress: () => navigation.navigate('SellerShipping') },
       ]);
       return;
     }
@@ -115,7 +119,7 @@ export default function SellScreen() {
       const url = sellerReady ? await openSellerDashboard() : await startSellerOnboarding();
       await Linking.openURL(url);
     } catch (error: any) {
-      Alert.alert('Seller setup could not open', error?.message ?? 'Please try again.');
+      Alert.alert(t('Seller setup could not open'), error?.message ?? t('Please try again.'));
     } finally {
       setOpeningStripe(false);
     }
@@ -123,9 +127,9 @@ export default function SellScreen() {
 
   const listItem = () => {
     if (!sellerReady) {
-      Alert.alert('Set up seller payouts first', 'Stripe verifies sellers and sends proceeds to their bank account.', [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'Set up payouts', onPress: openStripe },
+      Alert.alert(t('Set up seller payouts first'), t('Stripe verifies sellers and sends proceeds to their bank account.'), [
+        { text: t('Not now'), style: 'cancel' },
+        { text: t('Set up payouts'), onPress: openStripe },
       ]);
       return;
     }
@@ -134,9 +138,9 @@ export default function SellScreen() {
 
   const listOutfit = () => {
     if (!sellerReady) {
-      Alert.alert('Set up seller payouts first', 'Stripe verifies sellers and sends proceeds to their bank account.', [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'Set up payouts', onPress: openStripe },
+      Alert.alert(t('Set up seller payouts first'), t('Stripe verifies sellers and sends proceeds to their bank account.'), [
+        { text: t('Not now'), style: 'cancel' },
+        { text: t('Set up payouts'), onPress: openStripe },
       ]);
       return;
     }
@@ -144,16 +148,16 @@ export default function SellScreen() {
   };
 
   const unlist = (listing: MarketplaceListing) => {
-    Alert.alert('Unlist this item?', 'It will immediately disappear from the marketplace.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Unlist this item?'), t('It will immediately disappear from the marketplace.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Unlist',
+        text: t('Unlist'),
         style: 'destructive',
         onPress: async () => {
           try {
             await archiveListing(listing.id);
           } catch (error: any) {
-            Alert.alert('Could not unlist item', error?.message ?? 'Please try again.');
+            Alert.alert(t('Could not unlist item'), error?.message ?? t('Please try again.'));
           }
         },
       },
@@ -162,21 +166,21 @@ export default function SellScreen() {
 
   const shareListing = async (listing: MarketplaceListing) => {
     const image = listing.image_urls?.[0];
-    if (!image) return Alert.alert('Photo required', 'This listing needs a photo before it can be shared.');
+    if (!image) return Alert.alert(t('Photo required'), t('This listing needs a photo before it can be shared.'));
     try {
       const created = await createShareStory({
         outfit_id: null,
-        caption: `${listing.title} is available in the ModTok marketplace.`,
+        caption: t('{name} is now available in the ModTok marketplace.', { name: listing.title }),
         image_urls: [image],
         tagged_item_id: listing.closet_item_id,
         tagged_listing_id: listing.id,
         tagged_item_name: listing.title,
         tagged_item_price: listing.price_cents / 100,
       });
-      if (!created) throw new Error('Please sign in again.');
-      Alert.alert('Added to Your Story', 'Viewers can tap the item to open its marketplace listing.');
+      if (!created) throw new Error(t('Please sign in again.'));
+      Alert.alert(t('Added to Your Story'), t('Viewers can tap the item to open its marketplace listing.'));
     } catch (error: any) {
-      Alert.alert('Could not share listing', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not share listing'), error?.message ?? t('Please try again.'));
     }
   };
 
@@ -184,8 +188,8 @@ export default function SellScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <View style={styles.headerSpacer} />
-        <Text style={styles.title}>Sell</Text>
-        <TouchableOpacity style={styles.infoButton} onPress={() => Alert.alert('How selling works', 'Add your ship-from address, set up Stripe payouts, then list a piece or a whole outfit. When it sells, print the prepaid label from My Sales and drop the package off.')}>
+        <Text style={styles.title}>{t('Sell')}</Text>
+        <TouchableOpacity style={styles.infoButton} onPress={() => Alert.alert(t('How selling works'), t('Add your ship-from address, set up Stripe payouts, then list a piece or a whole outfit. When it sells, print the prepaid label from My Sales and drop the package off.'))}>
           <Ionicons name="information-circle-outline" size={23} color={Colors.textPrimary} />
         </TouchableOpacity>
       </View>
@@ -200,9 +204,9 @@ export default function SellScreen() {
             <TouchableOpacity style={styles.shippingCard} onPress={() => navigation.navigate('SellerShipping')} activeOpacity={0.84}>
               <Ionicons name={shipFrom ? 'cube' : 'cube-outline'} size={22} color={shipFrom ? Colors.green : Colors.primary} />
               <View style={styles.sellerCopy}>
-                <Text style={styles.shippingTitle}>{shipFrom ? (sellerReady ? 'Shipping & bundles' : 'Step 1: Ship-from address ✓') : 'Step 1: Add your ship-from address'}</Text>
+                <Text style={styles.shippingTitle}>{shipFrom ? (sellerReady ? t('Shipping & bundles') : t('Step 1: Ship-from address ✓')) : t('Step 1: Add your ship-from address')}</Text>
                 <Text style={styles.shippingText} numberOfLines={1}>
-                  {shipFrom ? `Labels ship from ${shipFrom.city}, ${shipFrom.state}` : 'Needed for prepaid labels. It also sets your payout country.'}
+                  {shipFrom ? t('Labels ship from {place}', { place: [shipFrom.city, shipFrom.state].filter(Boolean).join(', ') }) : t('Needed for prepaid labels. It also sets your payout country.')}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
@@ -213,31 +217,31 @@ export default function SellScreen() {
                 <Ionicons name={sellerReady ? 'checkmark' : 'card-outline'} size={24} color={Colors.white} />
               </View>
               <View style={styles.sellerCopy}>
-                <Text style={styles.sellerTitle}>{sellerReady ? 'Payouts ready' : 'Step 2: Set up seller payouts'}</Text>
-                <Text style={styles.sellerText}>{sellerReady ? 'Your verified Stripe account is ready for sales.' : 'Stripe securely verifies your identity and bank details.'}</Text>
+                <Text style={styles.sellerTitle}>{sellerReady ? t('Payouts ready') : t('Step 2: Set up seller payouts')}</Text>
+                <Text style={styles.sellerText}>{sellerReady ? t('Your verified Stripe account is ready for sales.') : t('Stripe securely verifies your identity and bank details.')}</Text>
               </View>
               <TouchableOpacity style={styles.sellerButton} onPress={openStripe} disabled={openingStripe}>
-                <Text style={styles.sellerButtonText}>{openingStripe ? 'Opening...' : sellerReady ? 'Dashboard' : 'Start'}</Text>
+                <Text style={styles.sellerButtonText}>{openingStripe ? t('Opening...') : sellerReady ? t('Dashboard') : t('Start')}</Text>
               </TouchableOpacity>
             </View>
             <View style={styles.earningsCard}>
-              <View><Text style={styles.earningsLabel}>SALES IN PROGRESS</Text><Text style={styles.earningsAmount}>{formatUsd(availableBalance)}</Text></View>
-              <TouchableOpacity style={styles.ordersButton} onPress={() => navigation.navigate('Orders', { initialTab: 'Sales' })}><Ionicons name="cube-outline" size={18} color={Colors.white} /><Text style={styles.ordersText}>My Sales</Text></TouchableOpacity>
+              <View><Text style={styles.earningsLabel}>{t('SALES IN PROGRESS')}</Text><Text style={styles.earningsAmount}>{formatMoney(availableBalance, sellerCurrency)}</Text></View>
+              <TouchableOpacity style={styles.ordersButton} onPress={() => navigation.navigate('Orders', { initialTab: 'Sales' })}><Ionicons name="cube-outline" size={18} color={Colors.white} /><Text style={styles.ordersText}>{t('My Sales')}</Text></TouchableOpacity>
             </View>
 
             <View style={styles.quickActions}>
-              <TouchableOpacity style={styles.marketButton} onPress={listOutfit}><Ionicons name="albums-outline" size={19} color={Colors.textPrimary} /><Text style={styles.marketButtonText}>Sell an Outfit</Text></TouchableOpacity>
-              <TouchableOpacity style={styles.listButton} onPress={listItem}><Ionicons name="add" size={20} color={Colors.white} /><Text style={styles.listButtonText}>List an Item</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.marketButton} onPress={listOutfit}><Ionicons name="albums-outline" size={19} color={Colors.textPrimary} /><Text style={styles.marketButtonText}>{t('Sell an Outfit')}</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.listButton} onPress={listItem}><Ionicons name="add" size={20} color={Colors.white} /><Text style={styles.listButtonText}>{t('List an Item')}</Text></TouchableOpacity>
             </View>
             <TouchableOpacity style={styles.browseLink} onPress={() => navigation.navigate('Marketplace')}>
               <Ionicons name="bag-handle-outline" size={16} color={Colors.primaryDark} />
-              <Text style={styles.browseLinkText}>Browse marketplace</Text>
+              <Text style={styles.browseLinkText}>{t('Browse marketplace')}</Text>
             </TouchableOpacity>
 
             <View style={styles.tabs}>
               {(['Active', 'Sold', 'Archived'] as SellTab[]).map((tab) => (
                 <TouchableOpacity key={tab} style={[styles.tab, activeTab === tab && styles.activeTab]} onPress={() => setActiveTab(tab)}>
-                  <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>{tab}</Text>
+                  <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>{SELL_TAB_LABELS[tab]}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -247,8 +251,8 @@ export default function SellScreen() {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons name={activeTab === 'Sold' ? 'checkmark-done-outline' : 'pricetag-outline'} size={46} color={Colors.mediumGray} />
-            <Text style={styles.emptyTitle}>No {activeTab.toLowerCase()} listings</Text>
-            <Text style={styles.emptyText}>{activeTab === 'Active' ? 'Your live marketplace listings will appear here.' : `Your ${activeTab.toLowerCase()} items will appear here.`}</Text>
+            <Text style={styles.emptyTitle}>{activeTab === 'Active' ? t('No active listings') : activeTab === 'Sold' ? t('No sold listings') : t('No archived listings')}</Text>
+            <Text style={styles.emptyText}>{activeTab === 'Active' ? t('Your live marketplace listings will appear here.') : activeTab === 'Sold' ? t('Your sold items will appear here.') : t('Your archived items will appear here.')}</Text>
           </View>
         }
         ListFooterComponent={<View style={{ height: 118 }} />}

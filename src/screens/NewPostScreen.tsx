@@ -21,8 +21,9 @@ import { useOutfit } from '../context/OutfitContext';
 import { useCloset } from '../context/ClosetContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { FeedPostKind, useSocial } from '../context/SocialContext';
-import { formatUsd } from '../types/marketplace';
+import { formatMoney } from '../types/marketplace';
 import { uploadImageToSupabase } from '../lib/uploadImage';
+import { t } from '../i18n';
 
 const MAX_PHOTOS = 10;
 const MAX_CAPTION = 2200;
@@ -31,9 +32,9 @@ const MAX_CAPTION = 2200;
 const isShareable = (url?: string | null): url is string => Boolean(url && /^https?:\/\//.test(url));
 
 const SOURCES: { kind: FeedPostKind; label: string; icon: any }[] = [
-  { kind: 'outfit', label: 'Saved outfit', icon: 'color-wand-outline' },
-  { kind: 'item', label: 'Closet piece', icon: 'shirt-outline' },
-  { kind: 'photo', label: 'Photos', icon: 'images-outline' },
+  { kind: 'outfit', label: t('Saved outfit'), icon: 'color-wand-outline' },
+  { kind: 'item', label: t('Closet piece'), icon: 'shirt-outline' },
+  { kind: 'photo', label: t('Photos'), icon: 'images-outline' },
 ];
 
 export default function NewPostScreen({ navigation, route }: { navigation: any; route?: any }) {
@@ -79,7 +80,7 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Photo library access is required to post your photos.');
+        Alert.alert(t('Permission needed'), t('Photo library access is required to post your photos.'));
         return;
       }
     }
@@ -98,7 +99,7 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Camera access is required to take a photo.');
+        Alert.alert(t('Permission needed'), t('Camera access is required to take a photo.'));
         return;
       }
     }
@@ -111,8 +112,8 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
   const submit = async () => {
     if (previewImages.length === 0) {
       Alert.alert(
-        'Add a photo',
-        kind === 'photo' ? 'Choose at least one photo to post.' : 'Pick something with a photo to post.',
+        t('Add a photo'),
+        kind === 'photo' ? t('Choose at least one photo to post.') : t('Pick something with a photo to post.'),
       );
       return;
     }
@@ -122,7 +123,7 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
       if (kind === 'photo') {
         const uploaded = await Promise.all(photoUris.map((uri) => uploadImageToSupabase(uri, 'feed-post')));
         if (uploaded.some((url) => !url)) {
-          Alert.alert('Upload failed', 'One of your photos could not be uploaded. Please try again.');
+          Alert.alert(t('Upload failed'), t('One of your photos could not be uploaded. Please try again.'));
           return;
         }
         imageUrls = uploaded as string[];
@@ -136,14 +137,14 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
         tagged_listing_id: taggedListingId,
       });
       if (!created) {
-        Alert.alert('Could not post', 'Please sign in and try again.');
+        Alert.alert(t('Could not post'), t('Please sign in and try again.'));
         return;
       }
       // Take you to the Feed so you see your new post at the top.
       navigation.navigate('Main', { screen: 'Share', params: { justPosted: Date.now() } });
     } catch (error: any) {
       console.error('create post error:', error);
-      Alert.alert('Could not post', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not post'), error?.message ?? t('Please try again.'));
     } finally {
       setPosting(false);
     }
@@ -153,12 +154,12 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} disabled={posting} accessibilityLabel="Close">
+          <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} disabled={posting} accessibilityLabel={t('Close')}>
             <Ionicons name="close" size={24} color={Colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>New post</Text>
+          <Text style={styles.headerTitle}>{t('New post')}</Text>
           <TouchableOpacity style={[styles.postBtn, posting && styles.postBtnDisabled]} onPress={submit} disabled={posting}>
-            {posting ? <ActivityIndicator size="small" color={Colors.white} /> : <Text style={styles.postBtnText}>Share</Text>}
+            {posting ? <ActivityIndicator size="small" color={Colors.white} /> : <Text style={styles.postBtnText}>{t('Share')}</Text>}
           </TouchableOpacity>
         </View>
 
@@ -179,7 +180,7 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
             {previewImages.length === 0 ? (
               <View style={[styles.previewImage, styles.previewEmpty]}>
                 <Ionicons name="image-outline" size={34} color={Colors.mediumGray} />
-                <Text style={styles.previewEmptyText}>Your post preview</Text>
+                <Text style={styles.previewEmptyText}>{t('Your post preview')}</Text>
               </View>
             ) : (
               previewImages.map((url, index) => (
@@ -189,7 +190,7 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
                     <TouchableOpacity
                       style={styles.removePhoto}
                       onPress={() => setPhotoUris((previous) => previous.filter((_, i) => i !== index))}
-                      accessibilityLabel="Remove photo"
+                      accessibilityLabel={t('Remove photo')}
                     >
                       <Ionicons name="close" size={14} color={Colors.white} />
                     </TouchableOpacity>
@@ -201,9 +202,9 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
 
           {kind === 'outfit' && (
             <>
-              <Text style={styles.fieldLabel}>CHOOSE A SAVED OUTFIT</Text>
+              <Text style={styles.fieldLabel}>{t('CHOOSE A SAVED OUTFIT')}</Text>
               {outfits.length === 0 ? (
-                <Text style={styles.helperText}>Save an outfit in Style first, then come back to post it.</Text>
+                <Text style={styles.helperText}>{t('Save an outfit in Style first, then come back to post it.')}</Text>
               ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbRow}>
                   {outfits.map((outfit) => {
@@ -227,9 +228,9 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
 
           {kind === 'item' && (
             <>
-              <Text style={styles.fieldLabel}>CHOOSE A PIECE FROM YOUR CLOSET</Text>
+              <Text style={styles.fieldLabel}>{t('CHOOSE A PIECE FROM YOUR CLOSET')}</Text>
               {itemsWithPhotos.length === 0 ? (
-                <Text style={styles.helperText}>Add clothes with photos to your closet first.</Text>
+                <Text style={styles.helperText}>{t('Add clothes with photos to your closet first.')}</Text>
               ) : (
                 <View style={styles.grid}>
                   {itemsWithPhotos.map((item) => {
@@ -249,21 +250,21 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
             <View style={styles.photoButtons}>
               <TouchableOpacity style={styles.photoButton} onPress={pickPhotos} disabled={photoUris.length >= MAX_PHOTOS}>
                 <Ionicons name="images-outline" size={20} color={Colors.primary} />
-                <Text style={styles.photoButtonText}>Choose photos</Text>
+                <Text style={styles.photoButtonText}>{t('Choose photos')}</Text>
               </TouchableOpacity>
               {Platform.OS !== 'web' && (
                 <TouchableOpacity style={styles.photoButton} onPress={takePhoto} disabled={photoUris.length >= MAX_PHOTOS}>
                   <Ionicons name="camera-outline" size={20} color={Colors.primary} />
-                  <Text style={styles.photoButtonText}>Take a photo</Text>
+                  <Text style={styles.photoButtonText}>{t('Take a photo')}</Text>
                 </TouchableOpacity>
               )}
             </View>
           )}
 
-          <Text style={styles.fieldLabel}>CAPTION <Text style={styles.optionalLabel}>(OPTIONAL)</Text></Text>
+          <Text style={styles.fieldLabel}>{t('CAPTION')}{' '}<Text style={styles.optionalLabel}>{t('(OPTIONAL)')}</Text></Text>
           <TextInput
             style={styles.captionInput}
-            placeholder="Write a caption..."
+            placeholder={t('Write a caption...')}
             placeholderTextColor={Colors.mediumGray}
             value={caption}
             onChangeText={(text) => setCaption(text.slice(0, MAX_CAPTION))}
@@ -272,22 +273,22 @@ export default function NewPostScreen({ navigation, route }: { navigation: any; 
 
           {activeListings.length > 0 && (
             <>
-              <Text style={styles.fieldLabel}>TAG A PIECE YOU'RE SELLING <Text style={styles.optionalLabel}>(OPTIONAL)</Text></Text>
+              <Text style={styles.fieldLabel}>{t('TAG A PIECE YOU\'RE SELLING')}{' '}<Text style={styles.optionalLabel}>{t('(OPTIONAL)')}</Text></Text>
               <TouchableOpacity style={[styles.tagChoice, taggedListingId === null && styles.tagChoiceActive]} onPress={() => setTaggedListingId(null)}>
-                <Text style={[styles.tagChoiceText, taggedListingId === null && styles.tagChoiceTextActive]}>No tag</Text>
+                <Text style={[styles.tagChoiceText, taggedListingId === null && styles.tagChoiceTextActive]}>{t('No tag')}</Text>
               </TouchableOpacity>
               {activeListings.map((listing) => {
                 const active = taggedListingId === listing.id;
                 return (
                   <TouchableOpacity key={listing.id} style={[styles.tagChoice, active && styles.tagChoiceActive]} onPress={() => setTaggedListingId(listing.id)}>
-                    <Text style={[styles.tagChoiceText, active && styles.tagChoiceTextActive]} numberOfLines={1}>{listing.title} · {formatUsd(listing.price_cents)}</Text>
+                    <Text style={[styles.tagChoiceText, active && styles.tagChoiceTextActive]} numberOfLines={1}>{listing.title} · {formatMoney(listing.price_cents, listing.currency)}</Text>
                     {active && <Ionicons name="checkmark" size={16} color={Colors.white} />}
                   </TouchableOpacity>
                 );
               })}
             </>
           )}
-          <Text style={styles.helperText}>Posts stay on your profile and show in your followers' feeds. Only post photos you have the right to share.</Text>
+          <Text style={styles.helperText}>{t('Posts stay on your profile and show in your followers\' feeds. Only post photos you have the right to share.')}</Text>
           <View style={{ height: Spacing.xxl }} />
         </ScrollView>
       </KeyboardAvoidingView>

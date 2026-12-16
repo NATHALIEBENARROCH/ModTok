@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { t } from '../i18n';
 
 export interface Outfit {
   id: string;
@@ -224,7 +225,7 @@ export const OutfitProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const saveOutfit = useCallback(async (outfit: Omit<Outfit, 'id' | 'created_at'>): Promise<Outfit> => {
     const userId = await getCurrentUserId();
-    if (!userId) throw new Error('You need to sign in before saving an outfit.');
+    if (!userId) throw new Error(t('You need to sign in before saving an outfit.'));
 
     // The base outfit must always save, even if a newer optional photo column
     // has not yet been added to an older database.
@@ -260,7 +261,7 @@ export const OutfitProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     changes: Partial<Pick<Outfit, 'name' | 'occasion_id' | 'item_ids' | 'look_image_url'>>,
   ) => {
     const userId = await getCurrentUserId();
-    if (!userId) throw new Error('You need to sign in before editing a saved outfit.');
+    if (!userId) throw new Error(t('You need to sign in before editing a saved outfit.'));
 
     const payload: Record<string, unknown> = {};
     if (changes.name !== undefined) payload.name = changes.name.trim();

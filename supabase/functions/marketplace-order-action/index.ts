@@ -8,7 +8,8 @@ type OrderAction =
   | 'confirm_delivered'
   | 'cancel_checkout'
   | 'refund'
-  | 'retry_label';
+  | 'retry_label'
+  | 'request_return';
 
 type ActionRequest = {
   action?: OrderAction;
@@ -16,7 +17,10 @@ type ActionRequest = {
   tracking_carrier?: string;
   tracking_number?: string;
   tracking_url?: string;
+  reason?: string;
 };
+
+const RETURN_DAYS = 14;
 
 async function writeEvent(orderId: string, eventType: string, actorId: string, metadata: Record<string, unknown> = {}) {
   const { error } = await supabaseAdmin.from('order_events').insert({
@@ -150,6 +154,44 @@ Deno.serve(async (request) => {
       if (order.label_status === 'purchased') throw new Error('This order already has a label.');
       if (order.label_status === 'pending') throw new Error('The label is being created. Pull down to refresh in a moment.');
       await purchaseLabelForOrder(order.id);
+    } else if (body.action === 'request_return') {
+      // EU right of withdrawal: buying from a professional seller in France comes with 14 days
+      // from delivery to send the item back for a refund. Private sellers are not covered.
+      if (!isBuyer) throw new Error('Only the buyer can return this order.');
+      if (order.seller_type !== 'professional') {
+        throw new Error('Returns are offered by professional sellers. For a problem with this order, contact ModTok support.');
+      }
+      if (order.return_requested_at) throw new Error('You already asked to return this order.');
+      if (!['shipped', 'delivered'].includes(order.status)) throw new Error('You can return this order once it has been delivered.');
+      if (order.delivered_at && Date.now() - Date.parse(order.delivered_at) > RETURN_DAYS * 24 * 60 * 60 * 1000) {
+        throw new Error('The 14-day return period for this order has ended.');
+      }
+      // The buyer needs the seller's address to send the parcel back.
+      const { data: sellerSettings } = await supabaseAdmin
+        .from('seller_settings')
+        .select('ship_from, business_name')
+        .eq('user_id', order.seller_id)
+        .maybeSingle();
+      const from = (sellerSettings?.ship_from ?? {}) as Record<string, unknown>;
+      const returnAddress = {
+        name: sellerSettings?.business_name || from.name || null,
+        line1: from.line1 ?? null,
+        line2: from.line2 ?? null,
+        city: from.city ?? null,
+        postal_code: from.postal_code ?? null,
+        country: from.country ?? null,
+      };
+      const { error } = await supabaseAdmin
+        .from('orders')
+        .update({
+          return_requested_at: now,
+          return_reason: body.reason?.trim().slice(0, 500) || null,
+          return_address: returnAddress,
+        })
+        .eq('id', order.id)
+        .is('return_requested_at', null);
+      if (error) throw error;
+      await writeEvent(order.id, 'buyer_requested_return', user.id, { reason: body.reason?.trim().slice(0, 500) || null });
     } else {
       throw new Error('Unsupported order action.');
     }

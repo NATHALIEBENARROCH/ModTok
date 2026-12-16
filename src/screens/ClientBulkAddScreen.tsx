@@ -9,6 +9,7 @@ import { CLOTHING_CATEGORIES } from '../data/categories';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import { cleanUpPhoto } from '../lib/cleanPhoto';
 import { addPieceForClient } from '../lib/clientCloset';
+import { t } from '../i18n';
 
 type Status = 'waiting' | 'working' | 'done' | 'failed';
 type QueuedPhoto = { key: string; uri: string; category: string; status: Status; note?: string };
@@ -38,15 +39,15 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
           } catch (e: any) {
             // Daily clean-up limit or a hiccup: keep going with the original photo.
             cleanOn = false;
-            update(photo.key, { note: 'Saved without clean-up' });
+            update(photo.key, { note: t('Saved without clean-up') });
           }
         }
         if (!imageUrl) imageUrl = await uploadImageToSupabase(photo.uri, 'client-item');
-        if (!imageUrl) throw new Error('Photo upload failed.');
+        if (!imageUrl) throw new Error(t('Photo upload failed.'));
         await addPieceForClient(clientId, { category: photo.category, image_url: imageUrl });
         update(photo.key, { status: 'done' });
       } catch (e: any) {
-        update(photo.key, { status: 'failed', note: e?.message ?? 'Not saved' });
+        update(photo.key, { status: 'failed', note: e?.message ?? t('Not saved') });
       }
     }
     setBusy(false);
@@ -61,7 +62,7 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
   const choosePhotos = async () => {
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') return Alert.alert('Permission needed', 'Photo library access is required.');
+      if (status !== 'granted') return Alert.alert(t('Permission needed'), t('Photo library access is required.'));
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -75,7 +76,7 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
   const takePhoto = async () => {
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== 'granted') return Alert.alert('Permission needed', 'Camera access is required.');
+      if (status !== 'granted') return Alert.alert(t('Permission needed'), t('Camera access is required.'));
     }
     const result = await ImagePicker.launchCameraAsync({ quality: 0.9 });
     if (!result.canceled && result.assets.length > 0) {
@@ -89,9 +90,9 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title={`Add to ${name}'s closet`} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t('Add to {name}\'s closet', { name: name })} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.step}>1. What are you adding?</Text>
+        <Text style={styles.step}>{t('1. What are you adding?')}</Text>
         <View style={styles.chips}>
           {CLOTHING_CATEGORIES.map((cat) => (
             <TouchableOpacity key={cat} style={[styles.chip, category === cat && styles.chipActive]} onPress={() => setCategory(cat)}>
@@ -102,27 +103,27 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
 
         <View style={styles.cleanRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.cleanTitle}>Clean up backgrounds</Text>
-            <Text style={styles.cleanText}>Puts each piece on white. Up to 30 photos a day.</Text>
+            <Text style={styles.cleanTitle}>{t('Clean up backgrounds')}</Text>
+            <Text style={styles.cleanText}>{t('Puts each piece on white. Up to 30 photos a day.')}</Text>
           </View>
           <Switch value={cleanBackgrounds} onValueChange={setCleanBackgrounds} trackColor={{ true: Colors.primary, false: Colors.lightGray }} />
         </View>
 
-        <Text style={styles.step}>2. Add photos</Text>
+        <Text style={styles.step}>{t('2. Add photos')}</Text>
         <View style={styles.btnRow}>
           <TouchableOpacity style={styles.bigBtn} onPress={takePhoto}>
             <Ionicons name="camera-outline" size={22} color={Colors.white} />
-            <Text style={styles.bigBtnText}>Take photos</Text>
+            <Text style={styles.bigBtnText}>{t('Take photos')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.bigBtn, styles.bigBtnLight]} onPress={choosePhotos}>
             <Ionicons name="images-outline" size={22} color={Colors.textPrimary} />
-            <Text style={[styles.bigBtnText, { color: Colors.textPrimary }]}>Choose photos</Text>
+            <Text style={[styles.bigBtnText, { color: Colors.textPrimary }]}>{t('Choose photos')}</Text>
           </TouchableOpacity>
         </View>
 
         {queue.length > 0 && (
           <Text style={styles.progress}>
-            {busy ? <ActivityIndicator size="small" color={Colors.primary} /> : null} {doneCount} of {queue.length} added to {name}'s closet
+            {busy ? <ActivityIndicator size="small" color={Colors.primary} /> : null} {t('{done} of {total} added to {name}\'s closet', { done: doneCount, total: queue.length, name })}
           </Text>
         )}
         <View style={styles.grid}>

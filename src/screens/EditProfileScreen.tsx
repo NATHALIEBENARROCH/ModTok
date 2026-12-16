@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
 import { avatarFor, useSocial } from '../context/SocialContext';
+import { t } from '../i18n';
 
 type EditProfileScreenProps = {
   navigation: any;
@@ -58,7 +59,7 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Photo library access is required to choose a profile photo.');
+        Alert.alert(t('Permission needed'), t('Photo library access is required to choose a profile photo.'));
         return;
       }
     }
@@ -72,10 +73,10 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
     setPhotoBusy(true);
     try {
       const url = await uploadImageToSupabase(result.assets[0].uri, 'avatar');
-      if (!url) throw new Error('The photo could not be uploaded.');
+      if (!url) throw new Error(t('The photo could not be uploaded.'));
       await updateMyProfile({ avatar_url: url });
     } catch (error: any) {
-      Alert.alert('Could not change photo', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not change photo'), error?.message ?? t('Please try again.'));
     } finally {
       setPhotoBusy(false);
     }
@@ -84,7 +85,7 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
   const save = async () => {
     const cleanUsername = username.trim().replace(/^@/, '').toLowerCase();
     if (!/^[a-z0-9._]{3,30}$/.test(cleanUsername)) {
-      Alert.alert('Check your username', 'Use 3 to 30 letters, numbers, dots or underscores, with no spaces.');
+      Alert.alert(t('Check your username'), t('Use 3 to 30 letters, numbers, dots or underscores, with no spaces.'));
       return;
     }
     setSaving(true);
@@ -97,7 +98,7 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
       });
       navigation.goBack();
     } catch (error: any) {
-      Alert.alert('Could not save your profile', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not save your profile'), error?.message ?? t('Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -112,9 +113,9 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn}>
           <Ionicons name="close" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Edit Profile</Text>
+        <Text style={styles.headerTitle}>{t('Edit Profile')}</Text>
         <TouchableOpacity style={styles.doneBtn} onPress={save} disabled={saving}>
-          {saving ? <ActivityIndicator size="small" color={Colors.white} /> : <Text style={styles.doneBtnText}>Done</Text>}
+          {saving ? <ActivityIndicator size="small" color={Colors.white} /> : <Text style={styles.doneBtnText}>{t('Done')}</Text>}
         </TouchableOpacity>
       </View>
 
@@ -125,7 +126,7 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
             <Image source={{ uri: avatarFor({ avatar_url: myProfile?.avatar_url, display_name: name || 'user' }) }} style={styles.avatar} />
           </View>
           <TouchableOpacity activeOpacity={0.7} onPress={changePhoto} disabled={photoBusy}>
-            <Text style={styles.changePhotoText}>{photoBusy ? 'Uploading…' : 'Change photo'}</Text>
+            <Text style={styles.changePhotoText}>{photoBusy ? t('Uploading…') : t('Change photo')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -134,12 +135,12 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
 
           {/* Name */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Name</Text>
+            <Text style={styles.fieldLabel}>{t('Name')}</Text>
             <TextInput
               style={styles.fieldInput}
               value={name}
               onChangeText={setName}
-              placeholder="Name"
+              placeholder={t('Name')}
               placeholderTextColor={Colors.mediumGray}
               returnKeyType="next"
             />
@@ -148,12 +149,12 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
 
           {/* Username */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Username</Text>
+            <Text style={styles.fieldLabel}>{t('Username')}</Text>
             <TextInput
               style={styles.fieldInput}
               value={username}
               onChangeText={setUsername}
-              placeholder="Username"
+              placeholder={t('Username')}
               placeholderTextColor={Colors.mediumGray}
               autoCapitalize="none"
               returnKeyType="next"
@@ -163,12 +164,12 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
 
           {/* Website */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Website</Text>
+            <Text style={styles.fieldLabel}>{t('Website')}</Text>
             <TextInput
               style={styles.fieldInput}
               value={website}
               onChangeText={setWebsite}
-              placeholder="Website"
+              placeholder={t('Website')}
               placeholderTextColor={Colors.mediumGray}
               autoCapitalize="none"
               keyboardType="url"
@@ -179,13 +180,13 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
 
           {/* Bio */}
           <View style={[styles.fieldGroup, { alignItems: 'flex-start' }]}>
-            <Text style={[styles.fieldLabel, { paddingTop: 4 }]}>Bio</Text>
+            <Text style={[styles.fieldLabel, { paddingTop: 4 }]}>{t('Bio')}</Text>
             <View style={styles.bioWrapper}>
               <TextInput
                 style={styles.bioInput}
                 value={bio}
                 onChangeText={(t) => t.length <= MAX_BIO && setBio(t)}
-                placeholder="Bio"
+                placeholder={t('Bio')}
                 placeholderTextColor={Colors.mediumGray}
                 multiline
                 numberOfLines={4}
@@ -198,10 +199,10 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
 
           {/* Gender */}
           <TouchableOpacity style={styles.fieldGroup} activeOpacity={0.7}>
-            <Text style={styles.fieldLabel}>Gender</Text>
+            <Text style={styles.fieldLabel}>{t('Gender')}</Text>
             <View style={styles.fieldRow}>
               <Text style={[styles.fieldInput, { color: gender ? Colors.textPrimary : Colors.mediumGray }]}>
-                {gender || 'Prefer not to say'}
+                {gender || t('Prefer not to say')}
               </Text>
               <Ionicons name="chevron-forward" size={18} color={Colors.mediumGray} />
             </View>
@@ -212,7 +213,7 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
 
         {/* Switch to Professional Account */}
         <TouchableOpacity style={styles.proRow} activeOpacity={0.7}>
-          <Text style={styles.proText}>Switch to Professional Account</Text>
+          <Text style={styles.proText}>{t('Switch to Professional Account')}</Text>
           <Ionicons name="chevron-forward" size={18} color={Colors.primary} />
         </TouchableOpacity>
 

@@ -35,12 +35,15 @@ import {
   bundleDiscountBps,
   bundlePackageSize,
   buyerProtectionCents,
-  formatUsd,
+  formatMoney,
+  RETURN_DAYS,
+  SellerType,
   shippingPriceFor,
 } from '../types/marketplace';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import CountryToggle from '../components/CountryToggle';
-import { addressLabels, addressProblem, Country, normalizePostalCode } from '../lib/address';
+import { addressLabels, addressProblem, countriesServedFrom, Country, hasRegion, normalizePostalCode, toCountry } from '../lib/address';
+import { t, tn } from '../i18n';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 
 function CheckoutField({ label, value, onChangeText, placeholder, half = false, keyboardType, autoCapitalize }: {
@@ -81,6 +84,7 @@ export default function CheckoutScreen() {
     refreshListings,
     shippingRate,
     getBundleDiscount,
+    getSellerInfo,
     bundle,
     removeFromBundle,
     clearBundle,
@@ -113,14 +117,20 @@ export default function CheckoutScreen() {
   // Where the seller ships from decides the shipping price (Canada, US, or cross-border).
   const [sellerCountry, setSellerCountry] = useState<Country>('US');
   const [countryTouched, setCountryTouched] = useState(false);
+  const [sellerType, setSellerType] = useState<SellerType>('private');
+  // Euros for sellers in France, US dollars in Canada and the US.
+  const currency = listing?.currency ?? 'usd';
+  const money = (cents: number) => formatMoney(cents, currency);
 
   useEffect(() => {
     if (!listing?.seller_id) return;
-    supabase.rpc('seller_ship_from_country', { p_seller: listing.seller_id }).then(({ data }) => {
-      const from: Country = data === 'CA' ? 'CA' : 'US';
+    getSellerInfo(listing.seller_id).then((info) => {
+      const from = toCountry(info.country);
       setSellerCountry(from);
-      if (!countryTouched) setCountry(from); // most buyers live in the seller's country
-    });
+      setSellerType(info.seller_type);
+      // Most buyers live in the seller's country; France ships within France only.
+      if (!countryTouched || !countriesServedFrom(from).includes(country)) setCountry(from);
+    }).catch(() => undefined);
   }, [listing?.seller_id]);
 
   useEffect(() => {
@@ -153,8 +163,14 @@ export default function CheckoutScreen() {
 
   const validate = (): ShippingAddress | null => {
     const labels = addressLabels(country);
-    if (![name, line1, city, state, postalCode].every((value) => value.trim())) {
-      Alert.alert('Complete shipping address', `Name, address, city, ${labels.region.toLowerCase()} and ${labels.postal.toLowerCase()} are required.`);
+    const required = hasRegion(country) ? [name, line1, city, state, postalCode] : [name, line1, city, postalCode];
+    if (!required.every((value) => value.trim())) {
+      Alert.alert(
+        t('Complete shipping address'),
+        hasRegion(country)
+          ? t('Name, address, city, {region} and {postal} are required.', { region: labels.region.toLowerCase(), postal: labels.postal.toLowerCase() })
+          : t('Name, address, city and {postal} are required.', { postal: labels.postal.toLowerCase() }),
+      );
       return null;
     }
     const problem = addressProblem(country, state, postalCode);
@@ -163,7 +179,7 @@ export default function CheckoutScreen() {
       return null;
     }
     if (country !== sellerCountry && !phone.trim()) {
-      Alert.alert('Add a phone number', 'The carrier needs a phone number for packages between Canada and the US.');
+      Alert.alert(t('Add a phone number'), t('The carrier needs a phone number for packages between Canada and the US.'));
       return null;
     }
     return {
@@ -171,7 +187,7 @@ export default function CheckoutScreen() {
       line1: line1.trim(),
       line2: line2.trim() || undefined,
       city: city.trim(),
-      state: state.trim().toUpperCase(),
+      state: hasRegion(country) ? state.trim().toUpperCase() : '',
       postal_code: normalizePostalCode(country, postalCode),
       country,
       phone: phone.trim() || undefined,
@@ -183,9 +199,9 @@ export default function CheckoutScreen() {
     const { data, error } = await supabase.functions.invoke('marketplace-checkout', {
       body: { listing_ids: items.map((item) => item.id), shipping_address: shippingAddress },
     });
-    if (error) throw await functionError(error, 'Could not start checkout.');
+    if (error) throw await functionError(error, t('Could not start checkout.'));
     if (!data?.payment_intent_client_secret || !data?.publishable_key || !data?.order_id) {
-      throw new Error('Checkout is not fully configured yet.');
+      throw new Error(t('Checkout is not fully configured yet.'));
     }
     await initStripe({
       publishableKey: data.publishable_key,
@@ -197,6 +213,9 @@ export default function CheckoutScreen() {
       clientSecret: data.payment_intent_client_secret as string,
       // The server's total is what Stripe charges, so Apple Pay shows that amount.
       amountCents: typeof data.amount_cents === 'number' ? data.amount_cents as number : total,
+      currency: String(data.currency ?? currency).toUpperCase(),
+      // The seller's account takes the payment, so Apple Pay uses the seller's country.
+      merchantCountry: String(data.merchant_country ?? (sellerCountry === 'FR' ? 'FR' : 'US')).toUpperCase(),
     };
   };
 
@@ -215,8 +234,8 @@ export default function CheckoutScreen() {
     setPaidItems(items);
     if (isBundleCheckout) clearBundle();
     await Promise.all([refreshOrders(), refreshListings()]);
-    Alert.alert('Payment received', 'Your purchase is confirmed. You can follow shipping in My Purchases.', [
-      { text: 'View purchases', onPress: showPurchases },
+    Alert.alert(t('Payment received'), t('Your purchase is confirmed. You can follow shipping in My Purchases.'), [
+      { text: t('View purchases'), onPress: showPurchases },
     ]);
   };
 
@@ -228,13 +247,13 @@ export default function CheckoutScreen() {
         // A successful payment cannot be canceled here; the webhook will confirm it.
       }
     }
-    Alert.alert('Checkout could not continue', error?.message ?? 'Please try again.');
+    Alert.alert(t('Checkout could not continue'), error?.message ?? t('Please try again.'));
   };
 
   const pay = async () => {
     if (!listing) return;
     if (Platform.OS === 'web') {
-      Alert.alert('Use ModTok on your phone', 'Secure card checkout opens in the iOS or Android app.');
+      Alert.alert(t('Use ModTok on your phone'), t('Secure card checkout opens in the iOS or Android app.'));
       return;
     }
     const shippingAddress = validate();
@@ -252,7 +271,7 @@ export default function CheckoutScreen() {
         returnURL: 'modtok://stripe-redirect',
         allowsDelayedPaymentMethods: false,
         // Apple Pay also shows at the top of the payment sheet on devices that have it set up.
-        applePay: { merchantCountryCode: 'US' },
+        applePay: { merchantCountryCode: checkout.merchantCountry },
         defaultBillingDetails: { name: shippingAddress.name, phone: shippingAddress.phone },
         style: 'automatic',
       });
@@ -292,10 +311,10 @@ export default function CheckoutScreen() {
 
       const { error: paymentError } = await confirmPlatformPayPayment(checkout.clientSecret, {
         applePay: {
-          merchantCountryCode: 'US',
-          currencyCode: 'USD',
+          merchantCountryCode: checkout.merchantCountry,
+          currencyCode: checkout.currency,
           cartItems: [
-            { label: 'ModTok', amount: (checkout.amountCents / 100).toFixed(2), paymentType: PlatformPay.PaymentType.Immediate },
+            { label: t('ModTok'), amount: (checkout.amountCents / 100).toFixed(2), paymentType: PlatformPay.PaymentType.Immediate },
           ],
         },
       });
@@ -317,8 +336,8 @@ export default function CheckoutScreen() {
   if (!listing || (!paidItems && items.length !== listingIds.length)) {
     return (
       <SafeAreaView style={styles.center}>
-        <Text style={styles.title}>{listing ? 'Something in this order is no longer available.' : 'This item is no longer available.'}</Text>
-        <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}><Text style={styles.cancelText}>Go back</Text></TouchableOpacity>
+        <Text style={styles.title}>{listing ? t('Something in this order is no longer available.') : t('This item is no longer available.')}</Text>
+        <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}><Text style={styles.cancelText}>{t('Go back')}</Text></TouchableOpacity>
       </SafeAreaView>
     );
   }
@@ -329,16 +348,16 @@ export default function CheckoutScreen() {
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} disabled={processing}>
           <Ionicons name="chevron-back" size={25} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Secure checkout</Text>
+        <Text style={styles.headerTitle}>{t('Secure checkout')}</Text>
         <View style={styles.backButton} />
       </View>
 
       <KeyboardAvoidingView style={styles.keyboard} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>
           <View style={styles.totalCard}>
-            <Text style={styles.totalEyebrow}>PAYMENT TOTAL</Text>
-            <Text style={styles.total}>{formatUsd(total)}</Text>
-            <Text style={styles.totalNote}>USD · {items.length > 1 ? `${items.length} items from ${sellerName}` : listing.title}</Text>
+            <Text style={styles.totalEyebrow}>{t('PAYMENT TOTAL')}</Text>
+            <Text style={styles.total}>{money(total)}</Text>
+            <Text style={styles.totalNote}>{currency.toUpperCase()} · {items.length > 1 ? tn(items.length, '{n} item from {seller}', '{n} items from {seller}', { seller: sellerName }) : listing.title}</Text>
           </View>
 
           <View style={styles.itemsCard}>
@@ -350,50 +369,69 @@ export default function CheckoutScreen() {
                 <View style={styles.itemCopy}>
                   <Text style={styles.itemTitle} numberOfLines={1}>{item.title}</Text>
                   <Text style={styles.itemMeta} numberOfLines={1}>
-                    {item.listing_kind === 'outfit' ? `Outfit · ${item.pieces?.length ?? 0} pieces` : [item.brand, item.size ? `Size ${item.size}` : null].filter(Boolean).join(' · ') || item.category}
+                    {item.listing_kind === 'outfit' ? t('Outfit · {count} pieces', { count: item.pieces?.length ?? 0 }) : [item.brand, item.size ? `Size ${item.size}` : null].filter(Boolean).join(' · ') || t(item.category)}
                   </Text>
                 </View>
-                <Text style={styles.itemPrice}>{formatUsd(item.price_cents)}</Text>
+                <Text style={styles.itemPrice}>{money(item.price_cents)}</Text>
                 {isBundleCheckout && (
-                  <TouchableOpacity style={styles.removeButton} onPress={() => removeFromBundle(item.id)} disabled={processing} accessibilityLabel={`Remove ${item.title}`}>
+                  <TouchableOpacity style={styles.removeButton} onPress={() => removeFromBundle(item.id)} disabled={processing} accessibilityLabel={t('Remove {title}', { title: item.title })}>
                     <Ionicons name="close" size={16} color={Colors.textSecondary} />
                   </TouchableOpacity>
                 )}
               </View>
             ))}
             <View style={styles.divider} />
-            <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Items</Text><Text style={styles.summaryValue}>{formatUsd(quote.subtotal)}</Text></View>
+            <View style={styles.summaryRow}><Text style={styles.summaryLabel}>{t('Items')}</Text><Text style={styles.summaryValue}>{money(quote.subtotal)}</Text></View>
             {quote.discountCents > 0 && (
-              <View style={styles.summaryRow}><Text style={styles.discountLabel}>Bundle discount ({Math.round(quote.discountBps / 100)}%)</Text><Text style={styles.discountLabel}>−{formatUsd(quote.discountCents)}</Text></View>
+              <View style={styles.summaryRow}><Text style={styles.discountLabel}>{t('Bundle discount ({percent}%)', { percent: Math.round(quote.discountBps / 100) })}</Text><Text style={styles.discountLabel}>−{money(quote.discountCents)}</Text></View>
             )}
-            <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Shipping · {PACKAGE_SIZE_LABELS[quote.size]} package, tracked</Text><Text style={styles.summaryValue}>{formatUsd(quote.shipping)}</Text></View>
-            <TouchableOpacity style={styles.summaryRow} onPress={() => Alert.alert('Buyer Protection', BUYER_PROTECTION_INFO)} accessibilityRole="button" accessibilityLabel="About Buyer Protection">
+            <View style={styles.summaryRow}><Text style={styles.summaryLabel}>{t('Shipping · {size} package, tracked', { size: PACKAGE_SIZE_LABELS[quote.size] })}</Text><Text style={styles.summaryValue}>{money(quote.shipping)}</Text></View>
+            <TouchableOpacity style={styles.summaryRow} onPress={() => Alert.alert(t('Buyer Protection'), BUYER_PROTECTION_INFO)} accessibilityRole="button" accessibilityLabel={t('About Buyer Protection')}>
               <View style={styles.protectionLabel}>
                 <Ionicons name="shield-checkmark-outline" size={15} color={Colors.green} />
-                <Text style={styles.summaryLabel}>Buyer Protection</Text>
+                <Text style={styles.summaryLabel}>{t('Buyer Protection')}</Text>
                 <Ionicons name="information-circle-outline" size={15} color={Colors.textSecondary} />
               </View>
-              <Text style={styles.summaryValue}>{formatUsd(quote.protection)}</Text>
+              <Text style={styles.summaryValue}>{money(quote.protection)}</Text>
             </TouchableOpacity>
           </View>
 
           {isBundleCheckout && (
             <TouchableOpacity style={styles.addMore} onPress={() => navigation.navigate('Marketplace', { sellerId: listing.seller_id })} disabled={processing}>
               <Ionicons name="add-circle-outline" size={18} color={Colors.primaryDark} />
-              <Text style={styles.addMoreText}>Add more from {sellerName} · one shipping</Text>
+              <Text style={styles.addMoreText}>{t('Add more from {name} · one shipping', { name: sellerName })}</Text>
             </TouchableOpacity>
           )}
 
-          <Text style={styles.sectionTitle}>Shipping address</Text>
-          <Text style={styles.sectionNote}>Delivery in Canada and the United States.</Text>
-          <CountryToggle value={country} onChange={(next) => { setCountry(next); setCountryTouched(true); }} />
+          {sellerCountry === 'FR' && (
+            <View style={styles.rightsCard}>
+              <Ionicons name={sellerType === 'professional' ? 'return-down-back-outline' : 'information-circle-outline'} size={18} color={Colors.textPrimary} />
+              <Text style={styles.rightsText}>
+                {sellerType === 'professional'
+                  ? t('Professional seller: you can return this order within {days} days of delivery for a refund (right of withdrawal).', { days: RETURN_DAYS })
+                  : t('Private seller: the 14-day right of withdrawal does not apply. Buyer Protection still covers items that never arrive or are not as described.')}
+              </Text>
+            </View>
+          )}
 
-          <CheckoutField label="Full name" value={name} onChangeText={setName} placeholder="Name on the delivery" />
-          <CheckoutField label="Street address" value={line1} onChangeText={setLine1} placeholder="123 Main Street" />
-          <CheckoutField label="Apartment, suite (optional)" value={line2} onChangeText={setLine2} placeholder="Apt 4B" />
-          <CheckoutField label="City" value={city} onChangeText={setCity} placeholder="City" />
+          <Text style={styles.sectionTitle}>{t('Shipping address')}</Text>
+          <Text style={styles.sectionNote}>{sellerCountry === 'FR' ? t('This seller ships within France.') : t('Delivery in Canada and the United States.')}</Text>
+          {countriesServedFrom(sellerCountry).length > 1 && (
+            <CountryToggle
+              value={country}
+              options={countriesServedFrom(sellerCountry)}
+              onChange={(next) => { setCountry(next); setCountryTouched(true); }}
+            />
+          )}
+
+          <CheckoutField label={t('Full name')} value={name} onChangeText={setName} placeholder={t('Name on the delivery')} />
+          <CheckoutField label={t('Street address')} value={line1} onChangeText={setLine1} placeholder={t('123 Main Street')} />
+          <CheckoutField label={t('Apartment, suite (optional)')} value={line2} onChangeText={setLine2} placeholder={t('Apt 4B')} />
+          <CheckoutField label={t('City')} value={city} onChangeText={setCity} placeholder={t('City')} />
           <View style={styles.fieldRow}>
-            <CheckoutField label={addressLabels(country).region} value={state} onChangeText={setState} placeholder={addressLabels(country).regionPlaceholder} half autoCapitalize="characters" />
+            {hasRegion(country) && (
+              <CheckoutField label={addressLabels(country).region} value={state} onChangeText={setState} placeholder={addressLabels(country).regionPlaceholder} half autoCapitalize="characters" />
+            )}
             <CheckoutField
               label={addressLabels(country).postal}
               value={postalCode}
@@ -404,7 +442,7 @@ export default function CheckoutScreen() {
               keyboardType={country === 'CA' ? 'default' : 'number-pad'}
             />
           </View>
-          <CheckoutField label={country !== sellerCountry ? 'Phone' : 'Phone (optional)'} value={phone} onChangeText={setPhone} placeholder="For delivery updates" keyboardType="phone-pad" />
+          <CheckoutField label={country !== sellerCountry ? t('Phone') : t('Phone (optional)')} value={phone} onChangeText={setPhone} placeholder={t('For delivery updates')} keyboardType="phone-pad" />
 
           {Platform.OS === 'ios' && (
             <View style={styles.applePayWrap}>
@@ -417,7 +455,7 @@ export default function CheckoutScreen() {
                 style={styles.applePayButton}
               />
               <Text style={styles.applePayNote}>
-                {applePayReady ? 'Pay instantly with Apple Pay.' : 'Add a card to Wallet to pay with Apple Pay.'}
+                {applePayReady ? t('Pay instantly with Apple Pay.') : t('Add a card to Wallet to pay with Apple Pay.')}
               </Text>
             </View>
           )}
@@ -425,8 +463,8 @@ export default function CheckoutScreen() {
           <View style={styles.paymentCard}>
             <Ionicons name="card-outline" size={24} color={Colors.primary} />
             <View style={styles.paymentCopy}>
-              <Text style={styles.paymentTitle}>Or pay by card</Text>
-              <Text style={styles.paymentText}>Tap Pay below to use a card on Stripe’s secure payment sheet. ModTok never stores your card number.</Text>
+              <Text style={styles.paymentTitle}>{t('Or pay by card')}</Text>
+              <Text style={styles.paymentText}>{t('Tap Pay below to use a card on Stripe’s secure payment sheet. ModTok never stores your card number.')}</Text>
             </View>
           </View>
           <View style={{ height: 118 }} />
@@ -434,11 +472,11 @@ export default function CheckoutScreen() {
 
         <View style={styles.footer}>
           <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()} disabled={processing}>
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={styles.cancelText}>{t('Cancel')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.payButton, processing && styles.disabled]} onPress={pay} disabled={processing}>
             {processing ? <ActivityIndicator color={Colors.white} /> : <Ionicons name="lock-closed" size={17} color={Colors.white} />}
-            <Text style={styles.payText}>{processing ? 'Opening payment...' : `Pay ${formatUsd(total)}`}</Text>
+            <Text style={styles.payText}>{processing ? t('Opening payment...') : t('Pay {amount}', { amount: money(total) })}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -455,6 +493,8 @@ const styles = StyleSheet.create({
   backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, textAlign: 'center', color: Colors.textPrimary, fontSize: Typography.fontSize.lg, fontWeight: '800' },
   content: { padding: Spacing.base },
+  rightsCard: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginTop: Spacing.base, padding: Spacing.md, borderRadius: BorderRadius.lg, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.cardBorder },
+  rightsText: { flex: 1, color: Colors.textSecondary, fontSize: Typography.fontSize.xs, lineHeight: 18 },
   totalCard: { alignItems: 'center', padding: Spacing.xl, backgroundColor: Colors.black, borderRadius: BorderRadius.xl },
   totalEyebrow: { color: Colors.primaryLight, fontSize: Typography.fontSize.xs, fontWeight: '800', letterSpacing: 1 },
   total: { marginTop: 4, color: Colors.white, fontSize: 38, fontWeight: '800' },

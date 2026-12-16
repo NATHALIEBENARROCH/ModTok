@@ -3,11 +3,15 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import { COUNTRY_NAMES, Country } from '../lib/address';
 
-/** Canada / United States switch for address forms. */
-export default function CountryToggle({ value, onChange }: { value: Country; onChange: (country: Country) => void }) {
+/** Country switch for address forms (Canada / United States, and France where offered). */
+export default function CountryToggle({ value, onChange, options = ['CA', 'US'] }: {
+  value: Country;
+  onChange: (country: Country) => void;
+  options?: Country[];
+}) {
   return (
     <View style={styles.wrap}>
-      {(['CA', 'US'] as Country[]).map((country) => {
+      {options.map((country) => {
         const selected = value === country;
         return (
           <TouchableOpacity

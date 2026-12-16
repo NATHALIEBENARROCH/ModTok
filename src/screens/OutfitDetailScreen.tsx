@@ -26,6 +26,7 @@ import TryOnSheet from '../components/TryOnSheet';
 import { shareOutfitMenu } from '../lib/shareOutfit';
 import { useSocial } from '../context/SocialContext';
 import { tryOnCategory } from '../lib/tryOn';
+import { t, tn } from '../i18n';
 
 const PAGE_WIDTH = Dimensions.get('window').width - Spacing.base * 2;
 const GRID_GAP = Spacing.sm;
@@ -58,10 +59,10 @@ function OutfitPieceRow({
   return (
     <View style={styles.pieceCard}>
       <View style={styles.pieceHeader}>
-        <Text style={styles.pieceCategory} numberOfLines={1}>{current?.category ?? 'Item'}</Text>
-        <Text style={styles.pieceCounter}>{index + 1} of {candidates.length}</Text>
+        <Text style={styles.pieceCategory} numberOfLines={1}>{current?.category ?? t('Item')}</Text>
+        <Text style={styles.pieceCounter}>{t('{index} of {total}', { index: index + 1, total: candidates.length })}</Text>
         <TouchableOpacity onPress={onSeeAll} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Text style={styles.pieceSeeAll}>See all</Text>
+          <Text style={styles.pieceSeeAll}>{t('See all')}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onRemove} style={styles.pieceRemove} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons name="close" size={18} color={Colors.textSecondary} />
@@ -178,13 +179,13 @@ export default function OutfitDetailScreen() {
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={24} color={Colors.black} />
           </TouchableOpacity>
-          <Text style={styles.title}>Outfit</Text>
+          <Text style={styles.title}>{t('Outfit')}</Text>
           <View style={styles.headerSpacer} />
         </View>
         <View style={styles.emptyState}>
           <Ionicons name="bookmark-outline" size={48} color={Colors.lightGray} />
-          <Text style={styles.emptyTitle}>This outfit is no longer available</Text>
-          <Text style={styles.emptyText}>Return to Save to choose another outfit.</Text>
+          <Text style={styles.emptyTitle}>{t('This outfit is no longer available')}</Text>
+          <Text style={styles.emptyText}>{t('Return to Save to choose another outfit.')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -214,7 +215,7 @@ export default function OutfitDetailScreen() {
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Photo library access is needed to add a photo wearing this look.');
+        Alert.alert(t('Permission needed'), t('Photo library access is needed to add a photo wearing this look.'));
         return;
       }
     }
@@ -249,11 +250,11 @@ export default function OutfitDetailScreen() {
   const saveChanges = async () => {
     const nextName = nameDraft.trim();
     if (!nextName) {
-      Alert.alert('Name required', 'Please give this outfit a name.');
+      Alert.alert(t('Name required'), t('Please give this outfit a name.'));
       return;
     }
     if (selectedItemIds.length === 0) {
-      Alert.alert('Add an item', 'Choose at least one item for this outfit.');
+      Alert.alert(t('Add an item'), t('Choose at least one item for this outfit.'));
       return;
     }
 
@@ -263,7 +264,7 @@ export default function OutfitDetailScreen() {
       if (lookPhotoUri && !lookPhotoUri.startsWith('http')) {
         lookImageUrl = await uploadImageToSupabase(lookPhotoUri, 'worn-look');
         if (!lookImageUrl) {
-          Alert.alert('Could not upload photo', 'Please choose the photo again and retry.');
+          Alert.alert(t('Could not upload photo'), t('Please choose the photo again and retry.'));
           return;
         }
       }
@@ -277,7 +278,7 @@ export default function OutfitDetailScreen() {
       setSavedConfirmation(true);
       setTimeout(() => setSavedConfirmation(false), 2500);
     } catch (error) {
-      Alert.alert('Could not update outfit', 'Run the saved-outfit repair in Supabase, then try again.');
+      Alert.alert(t('Could not update outfit'), t('Run the saved-outfit repair in Supabase, then try again.'));
       console.error('update outfit error:', error);
     } finally {
       setSaving(false);
@@ -291,7 +292,7 @@ export default function OutfitDetailScreen() {
           <Ionicons name="chevron-back" size={24} color={Colors.black} />
         </TouchableOpacity>
         <Text style={styles.title} numberOfLines={1}>{outfit.name}</Text>
-        <TouchableOpacity style={styles.headerEditButton} onPress={shareThis} accessibilityLabel="Share outfit">
+        <TouchableOpacity style={styles.headerEditButton} onPress={shareThis} accessibilityLabel={t('Share outfit')}>
           <Ionicons name="share-outline" size={21} color={Colors.primary} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.headerEditButton} onPress={openEditor}>
@@ -302,7 +303,7 @@ export default function OutfitDetailScreen() {
       {savedConfirmation && (
         <View style={styles.savedConfirmation}>
           <Ionicons name="checkmark-circle" size={17} color={Colors.white} />
-          <Text style={styles.savedConfirmationText}>Outfit updated</Text>
+          <Text style={styles.savedConfirmationText}>{t('Outfit updated')}</Text>
         </View>
       )}
 
@@ -312,7 +313,7 @@ export default function OutfitDetailScreen() {
           <View style={styles.heroCopy}>
             <Text style={styles.heroTitle}>{outfit.name}</Text>
             <Text style={styles.heroSubtitle}>
-              {outfit.from_stylist ? 'From your stylist · ' : ''}{outfitItems.length} item{outfitItems.length === 1 ? '' : 's'} in this look
+              {outfit.from_stylist ? t('From your stylist · ') : ''}{tn(outfitItems.length, '{n} item in this look', '{n} items in this look')}
             </Text>
           </View>
         </View>
@@ -320,20 +321,20 @@ export default function OutfitDetailScreen() {
         {outfit.look_image_url && (
           <View style={styles.lookPhotoHero}>
             <Image source={{ uri: outfit.look_image_url }} style={styles.lookPhotoHeroImage} resizeMode="contain" />
-            <View style={styles.lookPhotoLabel}><Ionicons name="person-outline" size={14} color={Colors.white} /><Text style={styles.lookPhotoLabelText}>Wearing this look</Text></View>
+            <View style={styles.lookPhotoLabel}><Ionicons name="person-outline" size={14} color={Colors.white} /><Text style={styles.lookPhotoLabelText}>{t('Wearing this look')}</Text></View>
           </View>
         )}
 
         <View style={styles.metaRow}>
           <View style={styles.metaTag}>
             <Ionicons name="calendar-outline" size={14} color={Colors.textPrimary} />
-            <Text style={styles.metaText}>{selectedOccasion?.name ?? 'No occasion selected'}</Text>
+            <Text style={styles.metaText}>{selectedOccasion?.name ?? t('No occasion selected')}</Text>
           </View>
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Your outfit</Text>
-          <Text style={styles.sectionCount}>{outfitItems.length} selected</Text>
+          <Text style={styles.sectionTitle}>{t('Your outfit')}</Text>
+          <Text style={styles.sectionCount}>{t('{count} selected', { count: outfitItems.length })}</Text>
         </View>
 
         {outfitItems.length > 0 ? outfitItems.map((item) => (
@@ -349,7 +350,7 @@ export default function OutfitDetailScreen() {
               resizeMode="contain"
             />
             <View style={styles.itemInfo}>
-              <Text style={styles.itemCategory}>{item.category}</Text>
+              <Text style={styles.itemCategory}>{t(item.category)}</Text>
               <Text style={styles.itemName}>{item.name}</Text>
               {!!item.brand && <Text style={styles.itemBrand}>{item.brand}</Text>}
             </View>
@@ -358,23 +359,23 @@ export default function OutfitDetailScreen() {
         )) : (
           <View style={styles.noItemsCard}>
             <Ionicons name="shirt-outline" size={30} color={Colors.lightGray} />
-            <Text style={styles.emptyText}>The original items are no longer in your closet.</Text>
+            <Text style={styles.emptyText}>{t('The original items are no longer in your closet.')}</Text>
           </View>
         )}
 
         {canTryOnOutfit && (
           <TouchableOpacity style={styles.tryOnButton} onPress={() => setShowTryOn(true)}>
             <Ionicons name="sparkles-outline" size={18} color={Colors.white} />
-            <Text style={styles.editButtonText}>Try on the whole outfit</Text>
+            <Text style={styles.editButtonText}>{t('Try on the whole outfit')}</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity style={[styles.editButton, { backgroundColor: Colors.primary }]} onPress={shareThis}>
           <Ionicons name="share-outline" size={18} color={Colors.white} />
-          <Text style={styles.editButtonText}>Share Outfit</Text>
+          <Text style={styles.editButtonText}>{t('Share Outfit')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.editButton} onPress={openEditor}>
           <Ionicons name="create-outline" size={18} color={Colors.white} />
-          <Text style={styles.editButtonText}>Edit Outfit</Text>
+          <Text style={styles.editButtonText}>{t('Edit Outfit')}</Text>
         </TouchableOpacity>
         <View style={{ height: 100 }} />
       </ScrollView>
@@ -386,11 +387,11 @@ export default function OutfitDetailScreen() {
           category="outfit"
           outfitImages={tryOnImages}
           title={outfit?.name}
-          useLabel="Save to this outfit"
+          useLabel={t('Save to this outfit')}
           onUseResult={async (uri) => {
             if (!outfit) return;
             const url = await uploadImageToSupabase(uri, 'worn-look');
-            if (!url) throw new Error('The photo could not be uploaded.');
+            if (!url) throw new Error(t('The photo could not be uploaded.'));
             await updateOutfit(outfit.id, { look_image_url: url });
           }}
         />
@@ -403,7 +404,7 @@ export default function OutfitDetailScreen() {
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
             <View style={styles.editorHeader}>
-              <Text style={styles.editorTitle}>Edit Outfit</Text>
+              <Text style={styles.editorTitle}>{t('Edit Outfit')}</Text>
             </View>
 
             <ScrollView
@@ -411,32 +412,32 @@ export default function OutfitDetailScreen() {
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              <Text style={styles.fieldLabel}>OUTFIT NAME</Text>
+              <Text style={styles.fieldLabel}>{t('OUTFIT NAME')}</Text>
               <TextInput
                 style={styles.nameInput}
                 value={nameDraft}
                 onChangeText={setNameDraft}
-                placeholder="Name this outfit"
+                placeholder={t('Name this outfit')}
                 placeholderTextColor={Colors.mediumGray}
                 returnKeyType="done"
               />
 
-              <Text style={styles.fieldLabel}>PHOTO WEARING THIS LOOK <Text style={styles.optionalLabel}>(OPTIONAL)</Text></Text>
+              <Text style={styles.fieldLabel}>{t('PHOTO WEARING THIS LOOK')}{' '}<Text style={styles.optionalLabel}>{t('(OPTIONAL)')}</Text></Text>
               <TouchableOpacity style={styles.lookPhotoEditorCard} onPress={chooseLookPhoto} activeOpacity={0.82}>
                 {lookPhotoUri ? <Image source={{ uri: lookPhotoUri }} style={styles.lookPhotoEditorPreview} resizeMode="cover" /> : <View style={styles.lookPhotoEditorIcon}><Ionicons name="person-add-outline" size={22} color={Colors.primary} /></View>}
                 <View style={styles.lookPhotoEditorCopy}>
-                  <Text style={styles.lookPhotoEditorTitle}>{lookPhotoUri ? 'Photo ready to save' : 'Add a photo wearing this look'}</Text>
-                  <Text style={styles.lookPhotoEditorText}>{lookPhotoUri ? 'Tap to choose another image' : 'Use it for Saved, Profile, and Share.'}</Text>
+                  <Text style={styles.lookPhotoEditorTitle}>{lookPhotoUri ? t('Photo ready to save') : t('Add a photo wearing this look')}</Text>
+                  <Text style={styles.lookPhotoEditorText}>{lookPhotoUri ? t('Tap to choose another image') : t('Use it for Saved, Profile, and Share.')}</Text>
                 </View>
                 {lookPhotoUri ? <TouchableOpacity style={styles.removeLookPhotoBtn} onPress={() => setLookPhotoUri(null)}><Ionicons name="close-circle" size={22} color={Colors.textSecondary} /></TouchableOpacity> : <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />}
               </TouchableOpacity>
 
-              <Text style={styles.fieldLabel}>OCCASION <Text style={styles.optionalLabel}>(OPTIONAL)</Text></Text>
+              <Text style={styles.fieldLabel}>{t('OCCASION')}{' '}<Text style={styles.optionalLabel}>{t('(OPTIONAL)')}</Text></Text>
               <TouchableOpacity
                 style={[styles.occasionChip, occasionDraft === '' && styles.occasionChipActive]}
                 onPress={() => setOccasionDraft('')}
               >
-                <Text style={[styles.occasionChipText, occasionDraft === '' && styles.occasionChipTextActive]}>No occasion</Text>
+                <Text style={[styles.occasionChipText, occasionDraft === '' && styles.occasionChipTextActive]}>{t('No occasion')}</Text>
               </TouchableOpacity>
               <View style={styles.occasionList}>
                 {occasions.map((occasion) => {
@@ -454,10 +455,10 @@ export default function OutfitDetailScreen() {
               </View>
 
               <View style={styles.itemsEditorHeader}>
-                <Text style={styles.fieldLabel}>ITEMS</Text>
-                <Text style={styles.itemsSelectionCount}>{selectedItemIds.length} selected</Text>
+                <Text style={styles.fieldLabel}>{t('ITEMS')}</Text>
+                <Text style={styles.itemsSelectionCount}>{t('{count} selected', { count: selectedItemIds.length })}</Text>
               </View>
-              <Text style={styles.editorHint}>Swipe a piece left or right to swap it for another from the same category.</Text>
+              <Text style={styles.editorHint}>{t('Swipe a piece left or right to swap it for another from the same category.')}</Text>
 
               {editorRows.map((row) => {
                 const rowItem = items.find((item) => item.id === row.itemId);
@@ -480,13 +481,13 @@ export default function OutfitDetailScreen() {
                   onPress={() => setPicker({ rowKey: null, category: categories[0] })}
                 >
                   <Ionicons name="add" size={20} color={Colors.primary} />
-                  <Text style={styles.addPieceText}>Add a piece</Text>
+                  <Text style={styles.addPieceText}>{t('Add a piece')}</Text>
                 </TouchableOpacity>
               )}
 
               {items.length === 0 && (
                 <View style={styles.noItemsCard}>
-                  <Text style={styles.emptyText}>Add clothing to your closet before editing an outfit.</Text>
+                  <Text style={styles.emptyText}>{t('Add clothing to your closet before editing an outfit.')}</Text>
                 </View>
               )}
               <View style={{ height: Spacing.md }} />
@@ -499,7 +500,7 @@ export default function OutfitDetailScreen() {
                 disabled={saving}
               >
                 <Ionicons name="close" size={18} color={Colors.textPrimary} />
-                <Text style={styles.footerCancelText}>Cancel</Text>
+                <Text style={styles.footerCancelText}>{t('Cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.footerSaveButton, saving && styles.footerSaveButtonDisabled]}
@@ -507,7 +508,7 @@ export default function OutfitDetailScreen() {
                 disabled={saving}
               >
                 <Ionicons name="checkmark" size={19} color={Colors.white} />
-                <Text style={styles.footerSaveText}>{saving ? 'Saving...' : 'Save changes'}</Text>
+                <Text style={styles.footerSaveText}>{saving ? t('Saving...') : t('Save changes')}</Text>
               </TouchableOpacity>
             </View>
 
@@ -518,7 +519,7 @@ export default function OutfitDetailScreen() {
                     <Ionicons name="chevron-back" size={24} color={Colors.black} />
                   </TouchableOpacity>
                   <Text style={styles.title} numberOfLines={1}>
-                    {picker.rowKey ? picker.category : 'Add a piece'}
+                    {picker.rowKey ? picker.category : t('Add a piece')}
                   </Text>
                   <View style={styles.headerSpacer} />
                 </View>

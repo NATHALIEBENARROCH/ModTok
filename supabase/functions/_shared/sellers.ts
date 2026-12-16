@@ -34,6 +34,16 @@ async function stripeV2(method: 'GET' | 'POST', path: string, body?: unknown): P
   return json;
 }
 
+export type SellerCountry = 'US' | 'CA' | 'FR';
+
+const SELLER_CURRENCY: Record<SellerCountry, string> = { US: 'usd', CA: 'cad', FR: 'eur' };
+
+/** The ship-from country as a seller country, or null when it is not one ModTok supports. */
+export function sellerCountry(value: unknown): SellerCountry | null {
+  const code = String(value ?? '').toUpperCase();
+  return code === 'US' || code === 'CA' || code === 'FR' ? code : null;
+}
+
 export interface SellerState {
   stripe_account_id: string;
   country: string;
@@ -76,7 +86,7 @@ const V2_INCLUDES =
 /** Creates the Stripe account for a new seller and returns its current state. */
 export async function createSellerAccount(
   user: { id: string; email?: string | null },
-  country: 'US' | 'CA' = 'US',
+  country: SellerCountry = 'US',
 ): Promise<SellerState> {
   const account = await stripeV2('POST', '/v2/core/accounts', {
     ...(user.email ? { contact_email: user.email } : {}),
@@ -88,7 +98,8 @@ export async function createSellerAccount(
       recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
     },
     defaults: {
-      currency: country === 'CA' ? 'cad' : 'usd',
+      // Payouts in the seller's own money: euros in France, Canadian dollars in Canada.
+      currency: SELLER_CURRENCY[country],
       // Required pairing for destination charges and for the Express dashboard.
       responsibilities: { fees_collector: 'application', losses_collector: 'application' },
     },

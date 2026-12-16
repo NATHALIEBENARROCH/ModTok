@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Image, Text, StyleSheet } from "react-native";
+import { t } from '../i18n';
 
 interface ModTokLogoProps {
   size?: "small" | "medium" | "large";
@@ -23,7 +24,7 @@ export default function ModTokLogo({
       />
       {showTagline && (
         <Text style={[styles.tagline, { fontSize: taglineSize }]}>
-          Sort · Style · Save · Share · Sell
+          {t('Sort · Style · Save · Share · Sell')}
         </Text>
       )}
     </View>

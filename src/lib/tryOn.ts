@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { supabase } from './supabase';
 import { functionError } from '../context/MarketplaceContext';
+import { t } from '../i18n';
 
 export type TryOnPerson = 'self' | 'female' | 'male';
 /** 'outfit' = a collage of a whole outfit (shoes and bags included), tried on in one go. */
@@ -34,7 +35,7 @@ export async function toDataUri(uri: string, maxHeight = 1280): Promise<string> 
   context.resize({ height: maxHeight });
   const rendered = await context.renderAsync();
   const result = await rendered.saveAsync({ compress: 0.85, format: SaveFormat.JPEG, base64: true });
-  if (!result.base64) throw new Error('Could not read that photo.');
+  if (!result.base64) throw new Error(t('Could not read that photo.'));
   return `data:image/jpeg;base64,${result.base64}`;
 }
 
@@ -59,7 +60,7 @@ export async function runTryOn(options: {
   const { data, error } = await supabase.functions.invoke('virtual-try-on', {
     body: { garment_image, person_image, person: options.person, category: options.category },
   });
-  if (error) throw await functionError(error, 'Try-on did not work. Please try again.');
-  if (!data?.image) throw new Error('Try-on did not work. Please try again.');
+  if (error) throw await functionError(error, t('Try-on did not work. Please try again.'));
+  if (!data?.image) throw new Error(t('Try-on did not work. Please try again.'));
   return { image: data.image, remainingToday: data.remaining_today };
 }

@@ -18,6 +18,7 @@ import CategoryPill from "../components/CategoryPill";
 import { Colors, Spacing, BorderRadius, Typography } from "../theme";
 import { useCloset } from "../context/ClosetContext";
 import { pickerCategories, useCategories } from "../context/CategoryContext";
+import { t } from '../i18n';
 
 
 export default function ClosetBrowseScreen() {
@@ -70,7 +71,7 @@ export default function ClosetBrowseScreen() {
         {showSearch ? (
           <TextInput
             style={styles.searchInput}
-            placeholder="Search color, category, brand..."
+            placeholder={t('Search color, category, brand...')}
             placeholderTextColor={Colors.mediumGray}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -78,7 +79,7 @@ export default function ClosetBrowseScreen() {
             returnKeyType="search"
           />
         ) : (
-          <Text style={styles.title}>Start Sorting</Text>
+          <Text style={styles.title}>{t('Start Sorting')}</Text>
         )}
         <TouchableOpacity
           style={styles.iconBtn}
@@ -133,7 +134,7 @@ export default function ClosetBrowseScreen() {
               <Text style={styles.cardBrand} numberOfLines={1}>{item.brand}</Text>
               {item.forSale && (
                 <View style={styles.saleTag}>
-                  <Text style={styles.saleText}>FOR SALE</Text>
+                  <Text style={styles.saleText}>{t('FOR SALE')}</Text>
                 </View>
               )}
             </View>
@@ -150,7 +151,7 @@ export default function ClosetBrowseScreen() {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons name="shirt-outline" size={48} color={Colors.mediumGray} />
-            <Text style={styles.emptyText}>No items in this category</Text>
+            <Text style={styles.emptyText}>{t('No items in this category')}</Text>
           </View>
         }
         ListFooterComponent={<View style={{ height: 100 }} />}
@@ -161,20 +162,20 @@ export default function ClosetBrowseScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <Ionicons name="trash-outline" size={32} color="#D93025" style={{ marginBottom: Spacing.sm }} />
-            <Text style={styles.modalTitle}>Delete Item</Text>
+            <Text style={styles.modalTitle}>{t('Delete Item')}</Text>
             <Text style={styles.modalMessage}>
-              Are you sure you want to permanently delete{" "}
-              <Text style={{ fontWeight: "700" }}>{itemToDelete?.name}</Text>?{"\n"}This cannot be undone.
+              {t('Are you sure you want to permanently delete')}{" "}
+              <Text style={{ fontWeight: "700" }}>{itemToDelete?.name}</Text>?{"\n"}{t('This cannot be undone.')}
             </Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity
                 style={styles.modalCancelBtn}
                 onPress={() => setItemToDelete(null)}
               >
-                <Text style={styles.modalCancelText}>Cancel</Text>
+                <Text style={styles.modalCancelText}>{t('Cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalDeleteBtn} onPress={confirmDelete}>
-                <Text style={styles.modalDeleteText}>Delete</Text>
+                <Text style={styles.modalDeleteText}>{t('Delete')}</Text>
               </TouchableOpacity>
             </View>
           </View>

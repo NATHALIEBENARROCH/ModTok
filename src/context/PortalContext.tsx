@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../lib/supabase';
 import { AccountType, useSocial } from './SocialContext';
+import { t } from '../i18n';
 
 // ModTok has portals in one app:
 //  - "me": your own closet, outfits, feed and shop (everyone has this).
@@ -11,24 +12,24 @@ export type Portal = 'me' | 'pro';
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, { title: string; subtitle: string; icon: string }> = {
   member: {
-    title: 'For myself',
-    subtitle: 'Organize my closet, style my outfits, buy and sell.',
+    title: t('For myself'),
+    subtitle: t('Organize my closet, style my outfits, buy and sell.'),
     icon: 'person-outline',
   },
   stylist: {
-    title: "I'm a stylist",
-    subtitle: 'Set up and style my clients’ closets, and get paid for it.',
+    title: t('I\'m a stylist'),
+    subtitle: t('Set up and style my clients’ closets, and get paid for it.'),
     icon: 'cut-outline',
   },
   influencer: {
-    title: "I'm an influencer",
-    subtitle: 'Share my looks and let followers shop them.',
+    title: t('I\'m an influencer'),
+    subtitle: t('Share my looks and let followers shop them.'),
     icon: 'star-outline',
   },
 };
 
 export function studioName(type: AccountType) {
-  return type === 'stylist' ? 'Stylist studio' : type === 'influencer' ? 'Influencer studio' : 'My closet';
+  return type === 'stylist' ? t('Stylist studio') : type === 'influencer' ? t('Influencer studio') : t('My closet');
 }
 
 interface PortalContextType {

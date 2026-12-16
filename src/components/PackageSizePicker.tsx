@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useMarketplace } from '../context/MarketplaceContext';
-import { PackageSize, formatUsd } from '../types/marketplace';
+import { PACKAGE_SIZE_EXAMPLES, PACKAGE_SIZE_LABELS, PackageSize, formatMoney, shippingPriceFor } from '../types/marketplace';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 
 const ICON_SIZE: Record<PackageSize, number> = { small: 18, medium: 23, large: 28 };
@@ -13,7 +13,8 @@ export default function PackageSizePicker({ value, onChange, compact = false }: 
   onChange: (size: PackageSize) => void;
   compact?: boolean;
 }) {
-  const { shippingRates } = useMarketplace();
+  // Buyers in the seller's own country pay this price (Canada, the US or France).
+  const { shippingRates, sellerCountry, sellerCurrency } = useMarketplace();
   return (
     <View style={styles.list}>
       {shippingRates.map((rate) => {
@@ -31,10 +32,10 @@ export default function PackageSizePicker({ value, onChange, compact = false }: 
               <Ionicons name="cube-outline" size={ICON_SIZE[rate.package_size]} color={selected ? Colors.white : Colors.primary} />
             </View>
             <View style={styles.copy}>
-              <Text style={styles.label}>{rate.label}</Text>
-              {!compact && <Text style={styles.examples} numberOfLines={2}>{rate.examples}</Text>}
+              <Text style={styles.label}>{PACKAGE_SIZE_LABELS[rate.package_size] ?? rate.label}</Text>
+              {!compact && <Text style={styles.examples} numberOfLines={2}>{PACKAGE_SIZE_EXAMPLES[rate.package_size] ?? rate.examples}</Text>}
             </View>
-            <Text style={styles.price}>{formatUsd(rate.price_cents)}</Text>
+            <Text style={styles.price}>{formatMoney(shippingPriceFor(rate, sellerCountry, sellerCountry), sellerCurrency)}</Text>
             <Ionicons
               name={selected ? 'radio-button-on' : 'radio-button-off'}
               size={20}

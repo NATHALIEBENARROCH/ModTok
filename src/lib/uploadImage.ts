@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { t } from '../i18n';
 
 /** Upload a local Expo image URI to the existing ModTok clothing-photos bucket. */
 export async function uploadImageToSupabase(localUri: string, purpose = 'outfit-look'): Promise<string | null> {
@@ -7,9 +8,9 @@ export async function uploadImageToSupabase(localUri: string, purpose = 'outfit-
     if (!user) return null;
 
     const response = await fetch(localUri);
-    if (!response.ok) throw new Error(`Unable to read selected image (${response.status}).`);
+    if (!response.ok) throw new Error(t('Unable to read selected image ({status}).', { status: response.status }));
     const arrayBuffer = await response.arrayBuffer();
-    if (arrayBuffer.byteLength === 0) throw new Error('The selected image was empty.');
+    if (arrayBuffer.byteLength === 0) throw new Error(t('The selected image was empty.'));
 
     const extension = localUri.match(/\.([a-zA-Z0-9]+)(?:\?.*)?$/)?.[1] ?? 'jpg';
     const path = `${user.id}/${purpose}-${Date.now()}.${extension}`;

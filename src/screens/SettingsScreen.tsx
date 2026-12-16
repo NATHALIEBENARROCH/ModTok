@@ -10,6 +10,7 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
@@ -18,6 +19,7 @@ import { unregisterPush } from '../lib/pushNotifications';
 import { functionError } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
 import { ACCOUNT_TYPE_LABELS, usePortal } from '../context/PortalContext';
+import { t, isFrench } from '../i18n';
 
 type SettingsScreenProps = {
   navigation: any;
@@ -56,30 +58,30 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
 
   const deleteAccount = () => {
     Alert.alert(
-      'Delete your ModTok account?',
-      'This permanently removes your profile, wardrobe, outfits, and listings. Completed transaction records may be retained where legally required. This cannot be undone.',
+      t('Delete your ModTok account?'),
+      t('This permanently removes your profile, wardrobe, outfits, and listings. Completed transaction records may be retained where legally required. This cannot be undone.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete Account',
+          text: t('Delete Account'),
           style: 'destructive',
           onPress: () => Alert.alert(
-            'Final confirmation',
-            'Are you certain you want to permanently delete your account?',
+            t('Final confirmation'),
+            t('Are you certain you want to permanently delete your account?'),
             [
-              { text: 'Keep Account', style: 'cancel' },
+              { text: t('Keep Account'), style: 'cancel' },
               {
-                text: 'Delete Permanently',
+                text: t('Delete Permanently'),
                 style: 'destructive',
                 onPress: async () => {
                   try {
                     setDeletingAccount(true);
                     const { data, error } = await supabase.functions.invoke('delete-account', { body: {} });
-                    if (error || !data?.deleted) throw await functionError(error, 'Account could not be deleted.');
+                    if (error || !data?.deleted) throw await functionError(error, t('Account could not be deleted.'));
                     await unregisterPush();
                     await supabase.auth.signOut();
                   } catch (error: any) {
-                    Alert.alert('Account not deleted', error?.message ?? 'Please try again or contact support.');
+                    Alert.alert(t('Account not deleted'), error?.message ?? t('Please try again or contact support.'));
                   } finally {
                     setDeletingAccount(false);
                   }
@@ -94,45 +96,45 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
 
   const sections: SettingsSection[] = [
     {
-      title: 'Help',
+      title: t('Help'),
       items: [
         {
           icon: 'bug-outline',
-          label: 'Report a problem',
-          subtitle: 'Tell us what went wrong, add a screenshot',
+          label: t('Report a problem'),
+          subtitle: t('Tell us what went wrong, add a screenshot'),
           onPress: () => navigation.navigate('ReportProblem'),
         },
       ],
     },
     {
-      title: 'How you use ModTok',
+      title: t('How you use ModTok'),
       items: [
         {
           icon: 'person-circle-outline',
-          label: 'Edit profile',
+          label: t('Edit profile'),
           onPress: () => navigation.navigate('EditProfile'),
         },
         {
           icon: 'star-outline',
-          label: 'Account type',
+          label: t('Account type'),
           value: ACCOUNT_TYPE_LABELS[accountType].title,
-          subtitle: 'Stylist and influencer studios',
+          subtitle: t('Stylist and influencer studios'),
           onPress: () => navigation.navigate('AccountType'),
         },
         {
           icon: 'cut-outline',
-          label: 'My stylist',
-          subtitle: 'Let a stylist set up and style your closet',
+          label: t('My stylist'),
+          subtitle: t('Let a stylist set up and style your closet'),
           onPress: () => navigation.navigate('MyStylists'),
         },
         {
           icon: 'receipt-outline',
-          label: 'Purchases and sales',
+          label: t('Purchases and sales'),
           onPress: () => navigation.navigate('Orders'),
         },
         {
           icon: 'notifications-outline',
-          label: 'Notifications',
+          label: t('Notifications'),
           toggle: true,
           value: notifications,
           onToggle: setNotifications,
@@ -140,85 +142,86 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
       ],
     },
     {
-      title: 'Who can see your content',
+      title: t('Who can see your content'),
       items: [
         {
           icon: 'lock-closed-outline',
-          label: 'Account privacy',
+          label: t('Account privacy'),
           toggle: true,
           value: privateAccount,
           onToggle: setPrivateAccount,
-          subtitle: privateAccount ? 'Private' : 'Public',
+          subtitle: privateAccount ? t('Private') : t('Public'),
         },
         {
           icon: 'star-outline',
-          label: 'Close Friends',
+          label: t('Close Friends'),
           onPress: () => {},
         },
         {
           icon: 'ban-outline',
-          label: 'Blocked',
+          label: t('Blocked'),
           onPress: () => {},
         },
       ],
     },
     {
-      title: 'Your app and media',
+      title: t('Your app and media'),
       items: [
         {
           icon: 'language-outline',
-          label: 'Language',
-          onPress: () => {},
-          value: 'English',
+          label: t('Language'),
+          // iPhone: Settings > ModTok > Language switches between English and French.
+          onPress: () => { void Linking.openSettings(); },
+          value: isFrench ? 'Français' : 'English',
         },
         {
           icon: 'color-palette-outline',
-          label: 'Appearance',
+          label: t('Appearance'),
           onPress: () => {},
           value: 'Light',
         },
       ],
     },
     {
-      title: 'Account',
+      title: t('Account'),
       items: [
         ...(isGuest
           ? [{
               icon: 'sparkles-outline',
-              label: 'Create a free account',
-              subtitle: 'Keep your wardrobe and buy, sell and share',
+              label: t('Create a free account'),
+              subtitle: t('Keep your wardrobe and buy, sell and share'),
               onPress: () => navigation.navigate('CreateAccount'),
             }]
           : []),
         {
           icon: 'trash-outline',
-          label: deletingAccount ? 'Deleting account...' : isGuest ? 'Delete my guest data' : 'Delete my account',
-          subtitle: isGuest ? 'Permanently remove everything you added as a guest' : 'Permanently remove your ModTok account',
+          label: deletingAccount ? t('Deleting account...') : isGuest ? t('Delete my guest data') : t('Delete my account'),
+          subtitle: isGuest ? t('Permanently remove everything you added as a guest') : t('Permanently remove your ModTok account'),
           onPress: deleteAccount,
         },
       ],
     },
     {
-      title: 'More info and support',
+      title: t('More info and support'),
       items: [
         {
           icon: 'information-circle-outline',
-          label: 'About',
+          label: t('About'),
           onPress: () => {},
         },
         {
           icon: 'help-circle-outline',
-          label: 'Help',
+          label: t('Help'),
           onPress: () => {},
         },
         {
           icon: 'document-text-outline',
-          label: 'Privacy Policy',
+          label: t('Privacy Policy'),
           onPress: () => {},
         },
         {
           icon: 'newspaper-outline',
-          label: 'Terms of Service',
+          label: t('Terms of Service'),
           onPress: () => {},
         },
       ],
@@ -243,7 +246,7 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Settings</Text>
+        <Text style={styles.headerTitle}>{t('Settings')}</Text>
         <View style={{ width: 36 }} />
       </View>
 
@@ -253,7 +256,7 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
           <Ionicons name="search" size={16} color={Colors.mediumGray} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search"
+            placeholder={t('Search')}
             placeholderTextColor={Colors.mediumGray}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -312,17 +315,17 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
           activeOpacity={0.7}
           onPress={() =>
             Alert.alert(
-              'Log Out',
+              t('Log Out'),
               isGuest
-                ? 'You are using ModTok as a guest. If you log out, the items and outfits you added will be lost. Create a free account first to keep them.'
-                : 'Are you sure you want to log out?',
+                ? t('You are using ModTok as a guest. If you log out, the items and outfits you added will be lost. Create a free account first to keep them.')
+                : t('Are you sure you want to log out?'),
               [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Log Out', style: 'destructive', onPress: async () => { await unregisterPush(); await supabase.auth.signOut(); } },
+              { text: t('Cancel'), style: 'cancel' },
+              { text: t('Log Out'), style: 'destructive', onPress: async () => { await unregisterPush(); await supabase.auth.signOut(); } },
             ])
           }
         >
-          <Text style={styles.logoutText}>Log Out</Text>
+          <Text style={styles.logoutText}>{t('Log Out')}</Text>
         </TouchableOpacity>
 
         {deletingAccount && <ActivityIndicator color={Colors.primary} style={{ marginTop: Spacing.base }} />}

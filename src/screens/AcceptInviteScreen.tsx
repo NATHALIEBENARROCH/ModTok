@@ -7,6 +7,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import ProBadge from '../components/ProBadge';
 import { avatarFor, personName } from '../context/SocialContext';
 import { InvitePreview, acceptClientInvite, getClientInvite } from '../lib/proClients';
+import { t } from '../i18n';
 
 // A client opened a stylist's invite link (or typed the code). Show who it is and ask to accept.
 export default function AcceptInviteScreen({ navigation, route }: { navigation: any; route: any }) {
@@ -26,10 +27,10 @@ export default function AcceptInviteScreen({ navigation, route }: { navigation: 
     try {
       setAccepting(true);
       await acceptClientInvite(code);
-      Alert.alert('You’re connected', `${personName(invite)} can now see your closet and add clothes and outfits for you. You can change this in Settings > My stylist.`);
+      Alert.alert(t('You’re connected'), t('{name} can now see your closet and add clothes and outfits for you. You can change this in Settings > My stylist.', { name: personName(invite) }));
       navigation.goBack();
     } catch (e: any) {
-      Alert.alert('Could not accept', e?.message ?? 'Please try again.');
+      Alert.alert(t('Could not accept'), e?.message ?? t('Please try again.'));
     } finally {
       setAccepting(false);
     }
@@ -37,25 +38,25 @@ export default function AcceptInviteScreen({ navigation, route }: { navigation: 
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="Stylist invite" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t('Stylist invite')} onBack={() => navigation.goBack()} />
       <View style={styles.content}>
         {loading ? <ActivityIndicator color={Colors.primary} /> : !invite || invite.status === 'ended' ? (
           <>
             <Ionicons name="alert-circle-outline" size={40} color={Colors.mediumGray} />
-            <Text style={styles.title}>This invite isn't valid</Text>
-            <Text style={styles.text}>Ask your stylist to send you a new link.</Text>
+            <Text style={styles.title}>{t('This invite isn\'t valid')}</Text>
+            <Text style={styles.text}>{t('Ask your stylist to send you a new link.')}</Text>
           </>
         ) : (
           <>
             <Image source={{ uri: avatarFor(invite) }} style={styles.avatar} />
             <Text style={styles.title}>{personName(invite)}</Text>
             <ProBadge type="stylist" size="large" />
-            <Text style={styles.text}>wants to be your stylist on ModTok.</Text>
+            <Text style={styles.text}>{t('wants to be your stylist on ModTok.')}</Text>
             <View style={styles.list}>
               {[
-                'See the clothes in your closet',
-                'Add clothes for you, so you don’t have to',
-                'Build outfits from your clothes and send them to you',
+                t('See the clothes in your closet'),
+                t('Add clothes for you, so you don’t have to'),
+                t('Build outfits from your clothes and send them to you'),
               ].map((line) => (
                 <View key={line} style={styles.listRow}>
                   <Ionicons name="checkmark-circle" size={18} color={Colors.primary} />
@@ -63,12 +64,12 @@ export default function AcceptInviteScreen({ navigation, route }: { navigation: 
                 </View>
               ))}
             </View>
-            <Text style={styles.small}>You can remove your stylist any time in Settings. Everything stays yours.</Text>
+            <Text style={styles.small}>{t('You can remove your stylist any time in Settings. Everything stays yours.')}</Text>
             <TouchableOpacity style={[styles.acceptBtn, accepting && { opacity: 0.7 }]} onPress={accept} disabled={accepting}>
-              {accepting ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.acceptText}>Accept</Text>}
+              {accepting ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.acceptText}>{t('Accept')}</Text>}
             </TouchableOpacity>
             <TouchableOpacity onPress={() => navigation.goBack()} style={{ padding: Spacing.md }}>
-              <Text style={styles.notNow}>Not now</Text>
+              <Text style={styles.notNow}>{t('Not now')}</Text>
             </TouchableOpacity>
           </>
         )}

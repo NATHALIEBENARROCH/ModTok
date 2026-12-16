@@ -1,6 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { Colors, BorderRadius, Spacing, Typography } from '../theme';
+import { t } from '../i18n';
 
 interface CategoryPillProps {
   label: string;
@@ -25,7 +26,7 @@ export default function CategoryPill({ label, isActive = false, onPress, size = 
         isActive ? styles.activeLabel : styles.inactiveLabel,
         size === 'small' && styles.smallLabel,
       ]}>
-        {label}
+        {t(label)}
       </Text>
     </TouchableOpacity>
   );

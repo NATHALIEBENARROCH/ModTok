@@ -25,6 +25,7 @@ import {
   useSocial,
 } from '../context/SocialContext';
 import { useMarketplace } from '../context/MarketplaceContext';
+import { t } from '../i18n';
 
 export default function CommentsScreen({ navigation, route }: { navigation: any; route: any }) {
   const post: FeedPost = route?.params?.post;
@@ -45,7 +46,7 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
       setComments(await getComments(post.id));
       setError(null);
     } catch (err: any) {
-      setError(err?.message ?? 'Could not load comments.');
+      setError(err?.message ?? t('Could not load comments.'));
     } finally {
       setLoading(false);
     }
@@ -66,24 +67,24 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
       setDraft('');
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
     } catch (err: any) {
-      Alert.alert('Could not post comment', err?.message ?? 'Please try again.');
+      Alert.alert(t('Could not post comment'), err?.message ?? t('Please try again.'));
     } finally {
       setSending(false);
     }
   };
 
   const remove = (comment: PostComment) => {
-    Alert.alert('Delete this comment?', undefined, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Delete this comment?'), undefined, [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: async () => {
           try {
             await deleteComment(comment);
             setComments((previous) => previous.filter((item) => item.id !== comment.id));
           } catch (err: any) {
-            Alert.alert('Could not delete comment', err?.message ?? 'Please try again.');
+            Alert.alert(t('Could not delete comment'), err?.message ?? t('Please try again.'));
           }
         },
       },
@@ -94,24 +95,24 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
     const submit = async (reason: string) => {
       try {
         await reportComment(comment.id, reason);
-        Alert.alert('Report received', 'Thank you. ModTok will review this comment.');
+        Alert.alert(t('Report received'), t('Thank you. ModTok will review this comment.'));
       } catch (err: any) {
-        Alert.alert('Could not report comment', err?.message ?? 'Please try again.');
+        Alert.alert(t('Could not report comment'), err?.message ?? t('Please try again.'));
       }
     };
-    Alert.alert('Report this comment', 'Why are you reporting it?', [
-      { text: 'Spam', onPress: () => submit('spam') },
-      { text: 'Harassment', onPress: () => submit('harassment') },
-      { text: 'Inappropriate', onPress: () => submit('inappropriate') },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Report this comment'), t('Why are you reporting it?'), [
+      { text: t('Spam'), onPress: () => submit('spam') },
+      { text: t('Harassment'), onPress: () => submit('harassment') },
+      { text: t('Inappropriate'), onPress: () => submit('inappropriate') },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   };
 
   const block = (comment: PostComment) => {
-    Alert.alert(`Block ${personName(comment)}?`, 'Their comments, posts, stories and listings will no longer appear for you, and you will stop following each other.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Block {name}?', { name: personName(comment) }), t('Their comments, posts, stories and listings will no longer appear for you, and you will stop following each other.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Block',
+        text: t('Block'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -119,7 +120,7 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
             setComments((previous) => previous.filter((item) => item.user_id !== comment.user_id));
             void refreshFeed();
           } catch (err: any) {
-            Alert.alert('Could not block user', err?.message ?? 'Please try again.');
+            Alert.alert(t('Could not block user'), err?.message ?? t('Please try again.'));
           }
         },
       },
@@ -129,13 +130,13 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
   const showOptions = (comment: PostComment) => {
     const mine = comment.user_id === myUserId;
     const options: any[] = [];
-    if (mine || ownPost) options.push({ text: 'Delete comment', style: 'destructive', onPress: () => remove(comment) });
+    if (mine || ownPost) options.push({ text: t('Delete comment'), style: 'destructive', onPress: () => remove(comment) });
     if (!mine) {
-      options.push({ text: 'Report comment', onPress: () => report(comment) });
-      options.push({ text: 'Block this user', style: 'destructive', onPress: () => block(comment) });
+      options.push({ text: t('Report comment'), onPress: () => report(comment) });
+      options.push({ text: t('Block this user'), style: 'destructive', onPress: () => block(comment) });
     }
-    options.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Comment', undefined, options);
+    options.push({ text: t('Cancel'), style: 'cancel' });
+    Alert.alert(t('Comment'), undefined, options);
   };
 
   const openProfile = (userId: string) => navigation.push('UserProfile', { userId });
@@ -152,7 +153,7 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
         </Text>
         <Text style={styles.meta}>{timeAgo(item.created_at)}</Text>
       </View>
-      <TouchableOpacity style={styles.moreBtn} onPress={() => showOptions(item)} accessibilityLabel="Comment options">
+      <TouchableOpacity style={styles.moreBtn} onPress={() => showOptions(item)} accessibilityLabel={t('Comment options')}>
         <Ionicons name="ellipsis-horizontal" size={16} color={Colors.mediumGray} />
       </TouchableOpacity>
     </TouchableOpacity>
@@ -174,10 +175,10 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel={t('Back')}>
           <Ionicons name="chevron-back" size={26} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Comments</Text>
+        <Text style={styles.headerTitle}>{t('Comments')}</Text>
         <View style={styles.headerBtn} />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -192,8 +193,8 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
             ListHeaderComponent={header}
             ListEmptyComponent={
               <View style={styles.empty}>
-                <Text style={styles.emptyTitle}>{error ?? 'No comments yet'}</Text>
-                {!error && <Text style={styles.emptyText}>Be the first to say something nice.</Text>}
+                <Text style={styles.emptyTitle}>{error ?? t('No comments yet')}</Text>
+                {!error && <Text style={styles.emptyText}>{t('Be the first to say something nice.')}</Text>}
               </View>
             }
             keyboardShouldPersistTaps="handled"
@@ -204,7 +205,7 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
           <Image source={{ uri: avatarFor(myProfile) }} style={styles.inputAvatar} />
           <TextInput
             style={styles.input}
-            placeholder={`Add a comment for ${personName(post)}…`}
+            placeholder={t('Add a comment for {name}…', { name: personName(post) })}
             placeholderTextColor={Colors.mediumGray}
             value={draft}
             onChangeText={setDraft}
@@ -212,10 +213,10 @@ export default function CommentsScreen({ navigation, route }: { navigation: any;
             multiline
             autoFocus={focusInput}
           />
-          <TouchableOpacity onPress={send} disabled={!draft.trim() || sending} accessibilityLabel="Post comment">
+          <TouchableOpacity onPress={send} disabled={!draft.trim() || sending} accessibilityLabel={t('Post comment')}>
             {sending
               ? <ActivityIndicator color={Colors.primary} />
-              : <Text style={[styles.postBtn, !draft.trim() && { opacity: 0.4 }]}>Post</Text>}
+              : <Text style={[styles.postBtn, !draft.trim() && { opacity: 0.4 }]}>{t('Post')}</Text>}
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

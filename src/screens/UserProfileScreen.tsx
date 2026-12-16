@@ -19,6 +19,7 @@ import ProBadge from '../components/ProBadge';
 import ShopMyLooks from '../components/ShopMyLooks';
 import { FeedPost, ProfileDetails, avatarFor, personHandle, personName, useSocial } from '../context/SocialContext';
 import FollowButton from '../components/FollowButton';
+import { t } from '../i18n';
 
 const MAX_APP_WIDTH = 430;
 
@@ -39,9 +40,9 @@ export default function UserProfileScreen({ navigation, route }: { navigation: a
       const [nextProfile, nextPosts] = await Promise.all([getProfile(userId), getUserPosts(userId)]);
       setProfile(nextProfile);
       setPosts(nextPosts);
-      setError(nextProfile ? null : 'This profile is not available.');
+      setError(nextProfile ? null : t('This profile is not available.'));
     } catch (err: any) {
-      setError(err?.message ?? 'Could not load this profile.');
+      setError(err?.message ?? t('Could not load this profile.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -63,15 +64,15 @@ export default function UserProfileScreen({ navigation, route }: { navigation: a
         <View style={styles.stats}>
           <View style={styles.stat}>
             <Text style={styles.statNumber}>{posts.length}</Text>
-            <Text style={styles.statLabel}>Posts</Text>
+            <Text style={styles.statLabel}>{t('Posts')}</Text>
           </View>
           <TouchableOpacity style={styles.stat} onPress={() => navigation.push('FollowList', { userId, type: 'followers', name: personName(profile) })}>
             <Text style={styles.statNumber}>{profile?.followers ?? 0}</Text>
-            <Text style={styles.statLabel}>Followers</Text>
+            <Text style={styles.statLabel}>{t('Followers')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.stat} onPress={() => navigation.push('FollowList', { userId, type: 'following', name: personName(profile) })}>
             <Text style={styles.statNumber}>{profile?.following ?? 0}</Text>
-            <Text style={styles.statLabel}>Following</Text>
+            <Text style={styles.statLabel}>{t('Following')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -85,17 +86,17 @@ export default function UserProfileScreen({ navigation, route }: { navigation: a
         {isMe ? (
           <>
             <TouchableOpacity style={styles.secondaryBtn} onPress={() => navigation.navigate('EditProfile')}>
-              <Text style={styles.secondaryBtnText}>Edit profile</Text>
+              <Text style={styles.secondaryBtnText}>{t('Edit profile')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.secondaryBtn} onPress={() => navigation.navigate('NewPost')}>
-              <Text style={styles.secondaryBtnText}>New post</Text>
+              <Text style={styles.secondaryBtnText}>{t('New post')}</Text>
             </TouchableOpacity>
           </>
         ) : (
           <FollowButton userId={userId} style={{ flex: 1 }} />
         )}
       </View>
-      {profile && profile.account_type !== 'member' && <ShopMyLooks sellerId={userId} title="Shop my looks" />}
+      {profile && profile.account_type !== 'member' && <ShopMyLooks sellerId={userId} title={t('Shop my looks')} />}
       <View style={styles.gridHeader}>
         <Ionicons name="grid-outline" size={20} color={Colors.textPrimary} />
       </View>
@@ -105,7 +106,7 @@ export default function UserProfileScreen({ navigation, route }: { navigation: a
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+        <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel={t('Back')}>
           <Ionicons name="chevron-back" size={26} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>{personHandle(profile) || personName(profile)}</Text>
@@ -140,8 +141,8 @@ export default function UserProfileScreen({ navigation, route }: { navigation: a
           ListEmptyComponent={
             <View style={styles.emptyPosts}>
               <Ionicons name="camera-outline" size={34} color={Colors.mediumGray} />
-              <Text style={styles.emptyTitle}>{isMe ? 'Share your first post' : 'No posts yet'}</Text>
-              {isMe && <Text style={styles.emptyText}>Post an outfit, a closet piece or a photo. Your followers will see it in their feed.</Text>}
+              <Text style={styles.emptyTitle}>{isMe ? t('Share your first post') : t('No posts yet')}</Text>
+              {isMe && <Text style={styles.emptyText}>{t('Post an outfit, a closet piece or a photo. Your followers will see it in their feed.')}</Text>}
             </View>
           }
         />

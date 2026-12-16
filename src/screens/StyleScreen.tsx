@@ -29,6 +29,7 @@ import { useSocial } from '../context/SocialContext';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
+import { t } from '../i18n';
 
 
 const ALL_CATEGORIES = [
@@ -169,7 +170,7 @@ export default function StyleScreen() {
     if (Platform.OS !== 'web') {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Photo library access is needed to add a photo wearing this look.');
+        Alert.alert(t('Permission needed'), t('Photo library access is needed to add a photo wearing this look.'));
         return;
       }
     }
@@ -238,7 +239,7 @@ export default function StyleScreen() {
   const postShare = async (where: 'feed' | 'story') => {
     const urls = sharePieceUrls();
     if (urls.length === 0) {
-      Alert.alert('No photos yet', 'Add pieces with photos to this outfit first.');
+      Alert.alert(t('No photos yet'), t('Add pieces with photos to this outfit first.'));
       return;
     }
     setPostingShare(true);
@@ -255,7 +256,7 @@ export default function StyleScreen() {
           tagged_item_name: null,
           tagged_item_price: null,
         });
-        if (!created) throw new Error('The story could not be posted.');
+        if (!created) throw new Error(t('The story could not be posted.'));
       }
       setShareModalVisible(false);
       setSharedOutfit(where);
@@ -263,7 +264,7 @@ export default function StyleScreen() {
       // Go see it: the Feed (stories are in the row at the top).
       navigation.navigate('Main', { screen: 'Share', params: { justPosted: Date.now() } });
     } catch (error: any) {
-      Alert.alert('Could not share', error?.message ?? 'Please try again.');
+      Alert.alert(t('Could not share'), error?.message ?? t('Please try again.'));
     } finally {
       setPostingShare(false);
     }
@@ -291,37 +292,37 @@ export default function StyleScreen() {
       if (lookPhotoUri) {
         const lookImageUrl = await uploadImageToSupabase(lookPhotoUri, 'worn-look');
         if (!lookImageUrl) {
-          photoNotice = ' The outfit was saved, but the photo could not upload. You can add it later from Edit Outfit.';
+          photoNotice = t(' The outfit was saved, but the photo could not upload. You can add it later from Edit Outfit.');
         } else {
           try {
             await updateOutfit(createdOutfit.id, { look_image_url: lookImageUrl });
           } catch {
-            photoNotice = ' The outfit was saved, but the photo needs the one-time database update before it can save.';
+            photoNotice = t(' The outfit was saved, but the photo needs the one-time database update before it can save.');
           }
         }
       }
 
       setSaveModalVisible(false);
-      setSavedCategoryName(selectedOccasion || 'Saved outfits');
+      setSavedCategoryName(selectedOccasion || t('Saved outfits'));
       setSavedOutfit(true);
       setTimeout(() => setSavedOutfit(false), 3000);
       // Confirm clearly and offer a way to the saved outfits. The short delay lets the
       // save sheet finish closing first; iOS drops an alert shown while a modal is dismissing.
       const savedName = outfitName.trim();
-      const savedPlace = selectedOccasion || 'Saved outfits';
+      const savedPlace = selectedOccasion || t('Saved outfits');
       setTimeout(() => {
         Alert.alert(
-          'Outfit saved',
-          `"${savedName}" was saved to ${savedPlace}.${photoNotice}`,
+          t('Outfit saved'),
+          t('"{savedName}" was saved to {savedPlace}.{photoNotice}', { savedName: savedName, savedPlace: savedPlace, photoNotice: photoNotice }),
           [
-            { text: 'Keep styling', style: 'cancel' },
-            { text: 'View saved outfits', onPress: () => navigation.navigate('Save') },
+            { text: t('Keep styling'), style: 'cancel' },
+            { text: t('View saved outfits'), onPress: () => navigation.navigate('Save') },
           ],
         );
       }, 450);
     } catch (error) {
       console.error('Could not save outfit:', error);
-      Alert.alert('Could not save outfit', 'Please check that you are signed in, then try again.');
+      Alert.alert(t('Could not save outfit'), t('Please check that you are signed in, then try again.'));
     } finally {
       setSavingOutfit(false);
     }
@@ -388,7 +389,7 @@ export default function StyleScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={{ width: 36 }} />
-        <Text style={styles.title}>Style</Text>
+        <Text style={styles.title}>{t('Style')}</Text>
         <TouchableOpacity onPress={handleSave} style={styles.saveBtn}>
           <Ionicons
             name={savedOutfit ? "bookmark" : "bookmark-outline"}
@@ -402,7 +403,7 @@ export default function StyleScreen() {
         <View style={styles.savedBanner}>
           <Ionicons name="checkmark-circle" size={16} color={Colors.white} />
           <Text style={styles.savedBannerText}>
-            Saved to "{savedCategoryName}" ✓
+            {t('Saved to "{name}" ✓', { name: savedCategoryName })}
           </Text>
         </View>
       )}
@@ -410,13 +411,12 @@ export default function StyleScreen() {
       {sharedOutfit && (
         <View style={[styles.savedBanner, { backgroundColor: "#4A90D9" }]}>
           <Ionicons name="share-social" size={16} color={Colors.white} />
-          <Text style={styles.savedBannerText}>{sharedOutfit === 'story' ? 'Posted to your Story ✓' : 'Posted to your Feed ✓'}</Text>
+          <Text style={styles.savedBannerText}>{sharedOutfit === 'story' ? t('Posted to your Story ✓') : t('Posted to your Feed ✓')}</Text>
         </View>
       )}
 
       <Text style={styles.hint}>
-        <Ionicons name="swap-vertical-outline" size={12} /> Drag handle to
-        reorder · Tap label to change category
+        <Ionicons name="swap-vertical-outline" size={12} /> {' '}{t('Drag handle to reorder · Tap label to change category')}
       </Text>
 
       <ScrollView
@@ -461,7 +461,7 @@ export default function StyleScreen() {
                     onPress={() => openPicker(slotIndex)}
                     activeOpacity={0.75}
                   >
-                    <Text style={styles.categoryLabel}>{slot.category}</Text>
+                    <Text style={styles.categoryLabel}>{t(slot.category)}</Text>
                     <Ionicons
                       name="chevron-down"
                       size={12}
@@ -549,7 +549,7 @@ export default function StyleScreen() {
                       color={Colors.textSecondary}
                     />
                     <Text style={styles.emptyText}>
-                      No items in {slot.category}
+                      {t('No items in {category}', { category: t(slot.category) })}
                     </Text>
                   </View>
                 )}
@@ -567,7 +567,7 @@ export default function StyleScreen() {
             size={20}
             color={Colors.primary}
           />
-          <Text style={styles.addOccasionText}>Add Category</Text>
+          <Text style={styles.addOccasionText}>{t('Add Category')}</Text>
         </TouchableOpacity>
 
         <View style={styles.actionRow}>
@@ -583,11 +583,11 @@ export default function StyleScreen() {
               size={18}
               color={Colors.primary}
             />
-            <Text style={styles.shareBtnText}>Share Outfit</Text>
+            <Text style={styles.shareBtnText}>{t('Share Outfit')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.saveOutfitBtn} onPress={handleSave}>
             <Ionicons name="bookmark-outline" size={18} color={Colors.white} />
-            <Text style={styles.saveOutfitBtnText}>Save Outfit</Text>
+            <Text style={styles.saveOutfitBtnText}>{t('Save Outfit')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -608,7 +608,7 @@ export default function StyleScreen() {
         >
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Add Category</Text>
+            <Text style={styles.modalTitle}>{t('Add Category')}</Text>
             <FlatList
               data={ALL_CATEGORIES.filter(
                 (cat) => !slots.some((s) => s.category === cat),
@@ -619,7 +619,7 @@ export default function StyleScreen() {
                   style={styles.categoryOption}
                   onPress={() => addSlot(item)}
                 >
-                  <Text style={styles.categoryOptionText}>{item}</Text>
+                  <Text style={styles.categoryOptionText}>{t(item)}</Text>
                 </TouchableOpacity>
               )}
               ListEmptyComponent={
@@ -630,7 +630,7 @@ export default function StyleScreen() {
                     padding: Spacing.lg,
                   }}
                 >
-                  All categories already added
+                  {t('All categories already added')}
                 </Text>
               }
             />
@@ -661,13 +661,13 @@ export default function StyleScreen() {
                   <Ionicons name="close" size={22} color={Colors.textPrimary} />
                 </TouchableOpacity>
               </View>
-              <Text style={styles.modalTitle}>Save Outfit</Text>
-              <Text style={styles.saveModalSubtitle}>Give this look a name, then choose where to save it.</Text>
+              <Text style={styles.modalTitle}>{t('Save Outfit')}</Text>
+              <Text style={styles.saveModalSubtitle}>{t('Give this look a name, then choose where to save it.')}</Text>
 
-              <Text style={styles.inputLabel}>Outfit name</Text>
+              <Text style={styles.inputLabel}>{t('Outfit name')}</Text>
               <TextInput
                 style={styles.textInput}
-                placeholder="e.g. Spring Brunch, Date Night..."
+                placeholder={t('e.g. Spring Brunch, Date Night...')}
                 placeholderTextColor={Colors.textSecondary}
                 value={outfitName}
                 onChangeText={setOutfitName}
@@ -675,7 +675,7 @@ export default function StyleScreen() {
                 returnKeyType="done"
               />
 
-              <Text style={[styles.inputLabel, { marginTop: Spacing.md }]}>Occasion <Text style={styles.optionalLabel}>(optional)</Text></Text>
+              <Text style={[styles.inputLabel, { marginTop: Spacing.md }]}>{t('Occasion')}{' '}<Text style={styles.optionalLabel}>{t('(optional)')}</Text></Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: Spacing.sm }} keyboardShouldPersistTaps="handled">
                 <View style={styles.saveModalChips}>
                   {categories.map((cat) => (
@@ -693,7 +693,7 @@ export default function StyleScreen() {
               <View style={styles.newCatRow}>
                 <TextInput
                   style={styles.newOccInput}
-                  placeholder="Create new occasion..."
+                  placeholder={t('Create new occasion...')}
                   placeholderTextColor={Colors.textSecondary}
                   value={newOccInput}
                   onChangeText={setNewOccInput}
@@ -710,10 +710,10 @@ export default function StyleScreen() {
               </View>
               <TouchableOpacity style={styles.manageOccasionsLink} onPress={() => setOccasionManagerVisible(true)}>
                 <Ionicons name="create-outline" size={16} color={Colors.primary} />
-                <Text style={styles.manageOccasionsText}>Edit shared occasions</Text>
+                <Text style={styles.manageOccasionsText}>{t('Edit shared occasions')}</Text>
               </TouchableOpacity>
 
-              <Text style={[styles.inputLabel, { marginTop: Spacing.md }]}>PHOTO WEARING THIS LOOK <Text style={styles.optionalLabel}>(optional)</Text></Text>
+              <Text style={[styles.inputLabel, { marginTop: Spacing.md }]}>{t('PHOTO WEARING THIS LOOK')}{' '}<Text style={styles.optionalLabel}>{t('(optional)')}</Text></Text>
               <TouchableOpacity style={styles.lookPhotoCard} onPress={chooseLookPhoto} activeOpacity={0.82}>
                 {lookPhotoUri ? (
                   <Image source={{ uri: lookPhotoUri }} style={styles.lookPhotoPreview} resizeMode="cover" />
@@ -723,8 +723,8 @@ export default function StyleScreen() {
                   </View>
                 )}
                 <View style={styles.lookPhotoCopy}>
-                  <Text style={styles.lookPhotoTitle}>{lookPhotoUri ? 'Photo ready to upload' : 'Add a photo wearing this look'}</Text>
-                  <Text style={styles.lookPhotoText}>{lookPhotoUri ? 'Tap to choose a different image' : 'Use it as the visual in Saved, Profile, or a Story.'}</Text>
+                  <Text style={styles.lookPhotoTitle}>{lookPhotoUri ? t('Photo ready to upload') : t('Add a photo wearing this look')}</Text>
+                  <Text style={styles.lookPhotoText}>{lookPhotoUri ? t('Tap to choose a different image') : t('Use it as the visual in Saved, Profile, or a Story.')}</Text>
                 </View>
                 {lookPhotoUri ? (
                   <TouchableOpacity style={styles.removeLookPhotoBtn} onPress={() => setLookPhotoUri(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -738,7 +738,7 @@ export default function StyleScreen() {
               {canTryOn && (
                 <TouchableOpacity style={styles.tryOnLookBtn} onPress={() => setShowTryOn(true)} activeOpacity={0.85}>
                   <Ionicons name="sparkles-outline" size={18} color={Colors.primary} />
-                  <Text style={styles.tryOnLookText}>Try it on</Text>
+                  <Text style={styles.tryOnLookText}>{t('Try it on')}</Text>
                 </TouchableOpacity>
               )}
 
@@ -748,7 +748,7 @@ export default function StyleScreen() {
                 disabled={!outfitName.trim() || savingOutfit}
               >
                 {savingOutfit ? <ActivityIndicator size="small" color={Colors.white} /> : <Ionicons name="bookmark" size={16} color={Colors.white} />}
-                <Text style={styles.confirmSaveBtnText}>{savingOutfit ? 'Saving...' : 'Save Outfit'}</Text>
+                <Text style={styles.confirmSaveBtnText}>{savingOutfit ? t('Saving...') : t('Save Outfit')}</Text>
               </TouchableOpacity>
             </View>
           </KeyboardAvoidingView>
@@ -782,10 +782,10 @@ export default function StyleScreen() {
                   <Ionicons name="close" size={22} color={Colors.textPrimary} />
                 </TouchableOpacity>
               </View>
-              <Text style={styles.modalTitle}>{editingOccasionId ? "Rename occasion" : "Shared occasions"}</Text>
+              <Text style={styles.modalTitle}>{editingOccasionId ? t('Rename occasion') : t('Shared occasions')}</Text>
               {editingOccasionId ? (
                 <>
-                  <Text style={styles.saveModalSubtitle}>This change appears in both items and outfits.</Text>
+                  <Text style={styles.saveModalSubtitle}>{t('This change appears in both items and outfits.')}</Text>
                   <TextInput
                     style={styles.textInput}
                     value={occasionNameDraft}
@@ -795,13 +795,13 @@ export default function StyleScreen() {
                     onSubmitEditing={saveManagedOccasion}
                   />
                   <TouchableOpacity style={styles.confirmSaveBtn} onPress={saveManagedOccasion}>
-                    <Text style={styles.confirmSaveBtnText}>Save name</Text>
+                    <Text style={styles.confirmSaveBtnText}>{t('Save name')}</Text>
                   </TouchableOpacity>
                 </>
               ) : (
                 <ScrollView style={styles.occasionManagerList} contentContainerStyle={styles.occasionManagerListContent}>
                   {occasions.length === 0 ? (
-                    <Text style={styles.saveModalSubtitle}>No shared occasions yet. Add one from the Save Outfit sheet or any item.</Text>
+                    <Text style={styles.saveModalSubtitle}>{t('No shared occasions yet. Add one from the Save Outfit sheet or any item.')}</Text>
                   ) : occasions.map((occasion) => (
                     <View key={occasion.id} style={styles.occasionManagerRow}>
                       <View style={styles.occasionManagerName}>
@@ -844,14 +844,14 @@ export default function StyleScreen() {
             ]}
           >
             <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Share Outfit</Text>
-            <Text style={styles.inputLabel}>Add a caption</Text>
+            <Text style={styles.modalTitle}>{t('Share Outfit')}</Text>
+            <Text style={styles.inputLabel}>{t('Add a caption')}</Text>
             <TextInput
               style={[
                 styles.textInput,
                 { height: 80, textAlignVertical: "top" },
               ]}
-              placeholder="e.g. My go-to weekend look ✨"
+              placeholder={t('e.g. My go-to weekend look ✨')}
               placeholderTextColor={Colors.textSecondary}
               value={shareCaption}
               onChangeText={setShareCaption}
@@ -864,7 +864,7 @@ export default function StyleScreen() {
               disabled={postingShare}
             >
               <Ionicons name="people-outline" size={16} color={Colors.white} />
-              <Text style={styles.confirmSaveBtnText}>Post to my Feed</Text>
+              <Text style={styles.confirmSaveBtnText}>{t('Post to my Feed')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.confirmSaveBtn, { marginTop: Spacing.sm, backgroundColor: Colors.textPrimary }, postingShare && { opacity: 0.5 }]}
@@ -872,20 +872,20 @@ export default function StyleScreen() {
               disabled={postingShare}
             >
               <Ionicons name="add-circle-outline" size={16} color={Colors.white} />
-              <Text style={styles.confirmSaveBtnText}>Post to my Story</Text>
+              <Text style={styles.confirmSaveBtnText}>{t('Post to my Story')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.confirmSaveBtn, { marginTop: Spacing.sm, backgroundColor: Colors.white, borderWidth: 1.5, borderColor: Colors.primary }]}
               onPress={() => {
                 setShareModalVisible(false);
                 void Share.share({
-                  message: shareCaption.trim() || 'My ModTok look',
+                  message: shareCaption.trim() || t('My ModTok look'),
                   ...(sharePieceUrls()[0] ? { url: sharePieceUrls()[0] } : {}),
                 });
               }}
             >
               <Ionicons name="share-outline" size={16} color={Colors.primary} />
-              <Text style={[styles.confirmSaveBtnText, { color: Colors.primary }]}>Send to a friend</Text>
+              <Text style={[styles.confirmSaveBtnText, { color: Colors.primary }]}>{t('Send to a friend')}</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
@@ -905,7 +905,7 @@ export default function StyleScreen() {
         >
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Choose Category</Text>
+            <Text style={styles.modalTitle}>{t('Choose Category')}</Text>
             <FlatList
               data={ALL_CATEGORIES}
               keyExtractor={(item) => item}
