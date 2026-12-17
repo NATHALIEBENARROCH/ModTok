@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { ShareIntentProvider } from "expo-share-intent";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StyleSheet, View, ActivityIndicator, Platform, useWindowDimensions } from "react-native";
 import { Session } from "@supabase/supabase-js";
@@ -56,10 +57,12 @@ function AppContent() {
       setIsLoading(false);
     });
     Linking.getInitialURL().then((url) => {
+      if (url?.includes('dataUrl=')) return; // something shared to ModTok, handled by ShareIntentProvider
       if (url?.includes('reset-password')) openPasswordRecovery(url);
       else rememberLink(url);
     });
     const linkSubscription = Linking.addEventListener('url', ({ url }) => {
+      if (url.includes('dataUrl=')) return; // something shared to ModTok, handled by ShareIntentProvider
       if (url.includes('reset-password')) openPasswordRecovery(url);
       // Keep invite links that arrive on the sign-in screen for after sign-in.
       else rememberLink(url);
@@ -119,6 +122,8 @@ function AppContent() {
 
 export default function App() {
   return (
+    // Photos and links shared to ModTok from other apps (Photos, Instagram...) arrive here.
+    <ShareIntentProvider options={{ disabled: Platform.OS === "web", resetOnBackground: true }}>
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <ClosetProvider>
@@ -135,6 +140,7 @@ export default function App() {
         </ClosetProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+    </ShareIntentProvider>
   );
 }
 

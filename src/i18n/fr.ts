@@ -1187,4 +1187,8 @@ export const FR: Record<string, string> = {
   "Could not make the picture": "Impossible de créer l’image",
   "Next, tap Instagram (or More), then Story. Add a Link sticker with modtokapp.com so friends can find ModTok.": "Ensuite, touchez Instagram (ou Plus), puis Story. Ajoutez un sticker Lien vers modtokapp.com pour que vos ami(e)s trouvent ModTok.",
   "Next, tap Instagram (or More), then Post. Mention modtokapp.com in your caption.": "Ensuite, touchez Instagram (ou Plus), puis Publication. Mentionnez modtokapp.com dans votre légende.",
+  "Add this look to ModTok": "Ajouter ce look à ModTok",
+  "Instagram shares a link to the post, not the photo. To add it: in Instagram, take a screenshot of the photo, then open Photos, tap Share and choose Add to ModTok.": "Instagram partage un lien vers la publication, pas la photo. Pour l’ajouter : dans Instagram, faites une capture d’écran de la photo, puis ouvrez Photos, touchez Partager et choisissez Add to ModTok.",
+  "Could not open what you shared": "Impossible d’ouvrir ce que vous avez partagé",
+  "Please try sharing a photo.": "Essayez de partager une photo.",
 };
