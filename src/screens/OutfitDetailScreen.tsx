@@ -195,7 +195,7 @@ export default function OutfitDetailScreen() {
 
   const shareThis = () => {
     if (!outfit) return;
-    shareOutfitMenu(navigation, outfit, (outfit as any).look_image_url ?? tryOnImages[0], myUserId);
+    shareOutfitMenu(navigation, outfit, (outfit as any).look_image_url ?? tryOnImages[0], myUserId, tryOnImages);
   };
 
   const openEditor = () => {

@@ -31,6 +31,7 @@ import CheckoutScreen from "../screens/CheckoutScreen";
 import OrdersScreen from "../screens/OrdersScreen";
 import CreateAccountScreen from "../screens/CreateAccountScreen";
 import NewPostScreen from "../screens/NewPostScreen";
+import InstagramShareScreen from "../screens/InstagramShareScreen";
 import UserProfileScreen from "../screens/UserProfileScreen";
 import PostDetailScreen from "../screens/PostDetailScreen";
 import FindPeopleScreen from "../screens/FindPeopleScreen";
@@ -235,6 +236,7 @@ export default function AppNavigator() {
         <Stack.Screen name="Orders" component={OrdersGated} />
         <Stack.Screen name="CreateAccount" component={CreateAccountScreen} />
         <Stack.Screen name="NewPost" component={NewPostGated} options={{ presentation: "modal" }} />
+        <Stack.Screen name="InstagramShare" component={InstagramShareScreen} options={{ presentation: "modal" }} />
         <Stack.Screen name="UserProfile" component={UserProfileGated} />
         <Stack.Screen name="PostDetail" component={PostDetailGated} />
         <Stack.Screen name="FindPeople" component={FindPeopleGated} />

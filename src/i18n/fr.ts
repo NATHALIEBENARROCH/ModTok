@@ -1181,4 +1181,10 @@ export const FR: Record<string, string> = {
   "You get {amount} (ModTok keeps 10%)": "Vous recevez {amount} (ModTok garde 10 %)",
   "This profile is not available.": "Ce profil n’est pas disponible.",
   "Could not load this profile.": "Impossible de charger ce profil.",
+  "Share to Instagram": "Partager sur Instagram",
+  "Styled by {name} on ModTok": "Stylé par {name} sur ModTok",
+  "Styled on ModTok": "Stylé sur ModTok",
+  "Could not make the picture": "Impossible de créer l’image",
+  "Next, tap Instagram (or More), then Story. Add a Link sticker with modtokapp.com so friends can find ModTok.": "Ensuite, touchez Instagram (ou Plus), puis Story. Ajoutez un sticker Lien vers modtokapp.com pour que vos ami(e)s trouvent ModTok.",
+  "Next, tap Instagram (or More), then Post. Mention modtokapp.com in your caption.": "Ensuite, touchez Instagram (ou Plus), puis Publication. Mentionnez modtokapp.com dans votre légende.",
 };
