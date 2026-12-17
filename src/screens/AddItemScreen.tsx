@@ -20,7 +20,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
@@ -125,9 +125,12 @@ function colorHexForLabel(label: string): string {
 function StepPickPhoto({
   onNext,
   onCancel,
+  initialUri,
 }: {
   onNext: (uri: string, wornUri: string | null) => void;
   onCancel: () => void;
+  /** A photo shared to ModTok from another app (Photos, Instagram...), already chosen. */
+  initialUri?: string | null;
 }) {
   const [selectedUri, setSelectedUri] = useState<string | null>(null);
   // The photo as taken, kept so a clean-up can be undone.
@@ -139,6 +142,10 @@ function StepPickPhoto({
     setOriginalUri(uri);
     setSelectedUri(uri);
   };
+
+  useEffect(() => {
+    if (initialUri) choosePhoto(initialUri);
+  }, [initialUri]);
 
   const cleanUp = async () => {
     if (!originalUri || cleaning) return;
@@ -761,6 +768,10 @@ function StepDetails({
 // ─── Main Screen (orchestrates steps) ────────────────────────────────────────
 export default function AddItemScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  // A photo shared to ModTok from another app opens here, ready to add.
+  const sharedPhoto: string | null = route?.params?.sharedPhoto ?? null;
+  const sharedAt: number | undefined = route?.params?.sharedAt;
   const { addItem } = useCloset();
   const [step, setStep] = useState<1 | 2>(1);
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -769,7 +780,17 @@ export default function AddItemScreen() {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (sharedPhoto) {
+      setImageUri(null);
+      setWornUri(null);
+      setStep(1);
+    }
+  }, [sharedAt]);
+
   const handleNext = (uri: string, originalUri: string | null) => {
+    // The shared photo is used now; don't offer it again for the next piece.
+    if (sharedPhoto) navigation.setParams({ sharedPhoto: undefined });
     setImageUri(uri);
     setWornUri(originalUri);
     setStep(2);
@@ -818,6 +839,8 @@ export default function AddItemScreen() {
   if (step === 1) {
     return (
       <StepPickPhoto
+        key={sharedAt ?? 'add'}
+        initialUri={sharedPhoto}
         onNext={handleNext}
         onCancel={() => navigation.goBack()}
       />
