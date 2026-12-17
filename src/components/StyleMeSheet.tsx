@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -117,6 +117,8 @@ export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
     onClose();
   };
 
+  const formScroll = useRef<ScrollView>(null);
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -133,7 +135,13 @@ export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
         </View>
 
         {!result ? (
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            ref={formScroll}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            automaticallyAdjustKeyboardInsets
+          >
             <Text style={styles.intro}>{t('Your AI stylist puts together 3 outfits from your own closet.')}</Text>
             <Text style={styles.label}>{t("What's the occasion?")}</Text>
             <View style={styles.chips}>
@@ -160,6 +168,8 @@ export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
               placeholder={t('For example: comfy shoes, wear my red bag')}
               placeholderTextColor={Colors.mediumGray}
               maxLength={200}
+              returnKeyType="done"
+              onFocus={() => setTimeout(() => formScroll.current?.scrollToEnd({ animated: true }), 350)}
             />
             <TouchableOpacity style={[styles.go, loading && { opacity: 0.75 }]} onPress={run} disabled={loading}>
               {loading ? (
