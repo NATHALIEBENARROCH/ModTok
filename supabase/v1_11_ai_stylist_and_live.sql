@@ -695,6 +695,29 @@ end;
 $$;
 grant execute on function public.send_live_chat(uuid, text) to authenticated;
 
+-- Remove a chat message: the show's host can remove any message, everyone can remove their own.
+create or replace function public.remove_live_chat(p_chat_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_line public.live_chat%rowtype;
+begin
+  select * into v_line from public.live_chat where id = p_chat_id;
+  if not found then
+    return;
+  end if;
+  if v_line.user_id is distinct from auth.uid()
+     and not exists (select 1 from public.live_shows where id = v_line.show_id and host_id = auth.uid()) then
+    raise exception 'Only the host can remove this message.';
+  end if;
+  delete from public.live_chat where id = p_chat_id;
+end;
+$$;
+grant execute on function public.remove_live_chat(bigint) to authenticated;
+
 -- Shows ended over a day ago with orders never charged (the host's phone closed): unpaid wins
 -- still expire on their own after 3 days and the items go back on sale.
 

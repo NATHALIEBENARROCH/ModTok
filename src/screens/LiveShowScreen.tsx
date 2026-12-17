@@ -23,6 +23,7 @@ import {
   LiveChatLine,
   LiveLot,
   LiveShow,
+  blockPerson,
   closeLot,
   endShowAndCharge,
   getBidder,
@@ -32,6 +33,8 @@ import {
   minNextBid,
   openLot,
   placeBid,
+  removeChat,
+  reportChat,
   sendChat,
   videoPass,
   watchShow,
@@ -84,6 +87,7 @@ export default function LiveShowScreen() {
   const [duration, setDuration] = useState(30);
   const [ending, setEnding] = useState(false);
   const [tryOnVisible, setTryOnVisible] = useState(false);
+  const [blocked, setBlocked] = useState<string[]>([]);
   const closing = useRef<Set<string>>(new Set());
   const chatList = useRef<FlatList<LiveChatLine>>(null);
 
@@ -134,6 +138,7 @@ export default function LiveShowScreen() {
     const stop = watchShow(showId, {
       onLot: upsertLot,
       onChat: (line) => setChat((prev) => (prev.some((l) => l.id === line.id) ? prev : [...prev.slice(-80), line])),
+      onChatRemoved: (id) => setChat((prev) => prev.filter((l) => l.id !== id)),
       onShow: (changes) => setShow((prev) => (prev ? { ...prev, ...changes } : prev)),
     });
     // Safety net in case live updates are slow: refresh every few seconds.
@@ -274,6 +279,79 @@ export default function LiveShowScreen() {
     );
   };
 
+  // Report, block and remove (Apple asks for these wherever people can post).
+  const sendReport = (line: LiveChatLine, subject: string) => {
+    if (!show) return;
+    const reasons = ['Harassment or hate', 'Spam or scam', 'Nudity or violence', 'Something else'];
+    Alert.alert(t('Report {name}', { name: subject }), t('Why are you reporting this? The ModTok team reviews every report within 24 hours.'), [
+      ...reasons.map((reason) => ({
+        text: t(reason),
+        onPress: async () => {
+          try {
+            await reportChat(show, line, reason);
+            Alert.alert(t('Thank you'), t('Your report was sent to the ModTok team.'));
+          } catch (error: any) {
+            Alert.alert(t('Report not sent'), error?.message ?? t('Please try again.'));
+          }
+        },
+      })),
+      { text: t('Cancel'), style: 'cancel' as const },
+    ]);
+  };
+
+  const block = (personId: string, name: string) => {
+    Alert.alert(t('Block {name}?', { name }), t('You will no longer see their messages, and they cannot chat or bid in your shows.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      {
+        text: t('Block'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await blockPerson(personId);
+            setBlocked((prev) => [...prev, personId]);
+            if (show && personId === show.host_id) navigation.goBack();
+          } catch (error: any) {
+            Alert.alert(t('Could not block'), error?.message ?? t('Please try again.'));
+          }
+        },
+      },
+    ]);
+  };
+
+  const lineOptions = (line: LiveChatLine) => {
+    if (!['chat', 'bid', 'win'].includes(line.kind) || !line.user_id) return;
+    const name = line.name || t('Someone');
+    const mine = line.user_id === userId;
+    const buttons: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = [];
+    if ((mine || isHost) && line.kind === 'chat') {
+      buttons.push({
+        text: t('Remove message'),
+        style: 'destructive',
+        onPress: () => removeChat(line.id)
+          .then(() => setChat((prev) => prev.filter((l) => l.id !== line.id)))
+          .catch((error: any) => Alert.alert(t('Could not remove'), error?.message ?? t('Please try again.'))),
+      });
+    }
+    if (!mine) {
+      buttons.push({ text: t('Report'), onPress: () => sendReport(line, name) });
+      buttons.push({ text: t('Block {name}', { name }), style: 'destructive', onPress: () => block(line.user_id!, name) });
+      buttons.push({ text: t('See profile'), onPress: () => navigation.navigate('UserProfile', { userId: line.user_id }) });
+    }
+    if (buttons.length === 0) return;
+    Alert.alert(name, line.kind === 'chat' ? line.body : undefined, [...buttons, { text: t('Cancel'), style: 'cancel' }]);
+  };
+
+  const showOptions = () => {
+    if (!show || isHost) return;
+    const host = hostName(show);
+    const fake: LiveChatLine = { id: 0, show_id: show.id, user_id: show.host_id, name: host, body: `[the live show itself] ${show.title}`, kind: 'chat', created_at: new Date().toISOString() };
+    Alert.alert(show.title, undefined, [
+      { text: t('Report this show'), onPress: () => sendReport(fake, host) },
+      { text: t('Block {name}', { name: host }), style: 'destructive', onPress: () => block(show.host_id, host) },
+      { text: t('Cancel'), style: 'cancel' },
+    ]);
+  };
+
   const leave = () => {
     if (isHost && !ended) {
       Alert.alert(t('Leave your show?'), t('Your show stays live until you end it. You can come back from ModTok Live.'), [
@@ -321,6 +399,11 @@ export default function LiveShowScreen() {
               </View>
             </TouchableOpacity>
             {!ended && <View style={styles.liveBadge}><Text style={styles.liveText}>{t('LIVE')}</Text></View>}
+            {!isHost && show && (
+              <TouchableOpacity style={styles.more} onPress={showOptions} accessibilityLabel={t('More options')}>
+                <Ionicons name="ellipsis-horizontal" size={20} color={Colors.white} />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity style={styles.close} onPress={leave} accessibilityLabel={t('Close')}>
               <Ionicons name="close" size={24} color={Colors.white} />
             </TouchableOpacity>
@@ -340,12 +423,17 @@ export default function LiveShowScreen() {
           <FlatList
             ref={chatList}
             style={styles.chat}
-            data={chat.slice(-40)}
+            data={chat.filter((line) => !line.user_id || !blocked.includes(line.user_id)).slice(-40)}
             keyExtractor={(line) => String(line.id)}
             renderItem={({ item }) => {
               const announcement = ['open', 'nobid', 'gone', 'start', 'end'].includes(item.kind);
               return (
-                <Text style={[styles.chatLine, announcement && styles.chatSystem, item.kind === 'win' && styles.chatWin]}>
+                <Text
+                  style={[styles.chatLine, announcement && styles.chatSystem, item.kind === 'win' && styles.chatWin]}
+                  onPress={announcement ? undefined : () => lineOptions(item)}
+                  onLongPress={announcement ? undefined : () => lineOptions(item)}
+                  suppressHighlighting
+                >
                   {announcement ? null : <Text style={styles.chatName}>{item.name || t('Someone')} </Text>}
                   {item.kind === 'bid' ? <Text style={styles.chatBid}>{chatText(item, currency)}</Text> : chatText(item, currency)}
                 </Text>
@@ -524,6 +612,7 @@ const styles = StyleSheet.create({
   showTitle: { color: Colors.white, opacity: 0.85, fontSize: Typography.fontSize.xs },
   liveBadge: { backgroundColor: '#E53935', borderRadius: BorderRadius.sm, paddingHorizontal: 8, paddingVertical: 3 },
   liveText: { color: Colors.white, fontWeight: '800', fontSize: Typography.fontSize.xs, letterSpacing: 0.5 },
+  more: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   close: { marginLeft: 'auto', width: 36, height: 36, borderRadius: 18, backgroundColor: glass, alignItems: 'center', justifyContent: 'center' },
   tryOn: { alignSelf: 'flex-end', marginRight: Spacing.md, marginBottom: Spacing.sm, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: Colors.purple, borderRadius: BorderRadius.pill, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   tryOnText: { color: Colors.white, fontWeight: '700', fontSize: Typography.fontSize.sm },

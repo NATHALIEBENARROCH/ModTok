@@ -142,6 +142,7 @@ export async function getChat(showId: string): Promise<LiveChatLine[]> {
 export function watchShow(showId: string, handlers: {
   onLot: (lot: LiveLot) => void;
   onChat: (line: LiveChatLine) => void;
+  onChatRemoved: (id: number) => void;
   onShow: (show: Partial<LiveShow>) => void;
 }): () => void {
   const channel = supabase
@@ -150,6 +151,9 @@ export function watchShow(showId: string, handlers: {
       (payload: any) => payload.new?.id && handlers.onLot(payload.new as LiveLot))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_chat', filter: `show_id=eq.${showId}` },
       (payload: any) => payload.new?.id && handlers.onChat(payload.new as LiveChatLine))
+    // Deleted rows only carry their id, so this can't be filtered by show; unknown ids are ignored.
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'live_chat' },
+      (payload: any) => payload.old?.id && handlers.onChatRemoved(Number(payload.old.id)))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_shows', filter: `id=eq.${showId}` },
       (payload: any) => payload.new?.id && handlers.onShow(payload.new as LiveShow))
     .subscribe();
@@ -189,6 +193,39 @@ export async function placeBid(lotId: string, amountCents: number) {
 export async function sendChat(showId: string, body: string) {
   const { error } = await supabase.rpc('send_live_chat', { p_show_id: showId, p_body: body });
   if (error) throw rpcError(error, 'Message not sent.');
+}
+
+/** Host: remove any message. Everyone: remove their own. */
+export async function removeChat(chatId: number) {
+  const { error } = await supabase.rpc('remove_live_chat', { p_chat_id: chatId });
+  if (error) throw rpcError(error, 'Could not remove the message.');
+}
+
+/** Sends a chat message (or a person) to the ModTok team, through Report a problem. */
+export async function reportChat(show: { id: string; title: string }, line: LiveChatLine, reason: string) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) throw new Error(t('Please sign in again.'));
+  const message = [
+    `ModTok Live report: ${reason}`,
+    `Show: "${show.title}" (${show.id})`,
+    `Person: ${line.name || 'unknown'} (${line.user_id ?? 'unknown'})`,
+    `Message: "${line.body}"`,
+    `Sent: ${line.created_at}`,
+  ].join('\n');
+  const { error } = await supabase.from('problem_reports').insert({
+    user_id: session.user.id,
+    message: message.slice(0, 4000),
+    app_version: 'live-chat',
+  });
+  if (error) throw new Error(t('The report could not be sent. Please try again.'));
+}
+
+/** Blocks a person: you stop seeing their chat, and they can't chat or bid in your shows. */
+export async function blockPerson(personId: string) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) throw new Error(t('Please sign in again.'));
+  const { error } = await supabase.from('user_blocks').upsert({ blocker_id: session.user.id, blocked_id: personId });
+  if (error) throw new Error(t('Could not block this person.'));
 }
 
 /** Ends the show and charges every winner once (one shipping fee per winner). */

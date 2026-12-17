@@ -60,12 +60,13 @@ It takes about 20 minutes. When it says "Build finished", paste this and press E
 2. On the second account: Marketplace > red **LIVE** button > tap your show. Tap **Bid**: the first time it asks for a card and address (**Set up**).
 3. On the seller phone: tap the **items** button > **Start** on a piece. The second phone bids. When the countdown ends, the winner sees "won it".
 4. On the seller phone: **End** > **End show**. The winner's card is charged once, with one shipping fee. The sale appears in **My Sales** like any order, with the label.
+5. During a show, tap any chat message: you see **Report**, **Block** and (for the host, or your own message) **Remove message**. A report arrives by email at info@modtokapp.com like Report a problem.
 
 Real cards are charged (Stripe is live). For a test, bid low (for example a starting bid of 1) and refund it from My Sales or the Stripe dashboard afterwards.
 
 ## When you submit to Apple
 Add this to the App Review notes:
-"ModTok Live lets sellers auction their own physical clothing on live video. Payments are for physical goods shipped to the buyer, processed by Stripe (guideline 3.1.3(e)). Live video uses LiveKit. People can block others from their profile; blocked people cannot chat or bid in that seller's shows."
+"ModTok Live lets sellers auction their own physical clothing on live video. Payments are for physical goods shipped to the buyer, processed by Stripe (guideline 3.1.3(e)). Live video uses LiveKit. In every live show, anyone can tap a chat message to Report it (sent to the ModTok team, reviewed within 24 hours) or Block the person, and can report or block the host from the ... button. Hosts can remove any message in their show, and blocked people cannot chat or bid in that seller's shows."
 
 ## Costs
 - LiveKit: free to start; around $130 to $160 a month once there are about 30 shows a month with 50 viewers each.
