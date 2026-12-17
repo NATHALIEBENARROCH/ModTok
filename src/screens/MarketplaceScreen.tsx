@@ -58,7 +58,7 @@ function ListingCard({ listing, onPress, inBundle }: { listing: MarketplaceListi
 export default function MarketplaceScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { listings: allListings, loading, refreshListings, bundle, shopRegion, setShopRegion } = useMarketplace();
+  const { listings: allListings, loading, refreshListings, bundle, shopRegion, setShopRegion, franceReady } = useMarketplace();
   const [sellerFilterInit] = useState<string | null>(route.params?.sellerId ?? null);
   // Buyers see the marketplace they can buy from: Canada + US (USD) or France (EUR).
   // A seller's own closet link shows that seller wherever they are.
@@ -129,7 +129,7 @@ export default function MarketplaceScreen() {
         />
       </View>
 
-      {!sellerFilter && (
+      {!sellerFilter && franceReady && (
         <View style={styles.regionRow}>
           <Ionicons name="location-outline" size={16} color={Colors.textSecondary} />
           <Text style={styles.regionLabel}>{t('Shop in')}</Text>
