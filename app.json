@@ -21,12 +21,13 @@
       ],
       "buildNumber": "1",
       "infoPlist": {
-        "NSCameraUsageDescription": "ModTok uses your camera to photograph clothing items for your closet and to take a photo of you for AI try-on.",
+        "NSCameraUsageDescription": "ModTok uses your camera to photograph clothing items for your closet, to take a photo of you for AI try-on, and to show you on video when you go live.",
         "NSPhotoLibraryUsageDescription": "ModTok accesses your photo library to import clothing images and a photo of you for AI try-on.",
         "NSPhotoLibraryAddUsageDescription": "ModTok saves outfit images to your photo library.",
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true,
-        "CFBundleDevelopmentRegion": "en"
+        "CFBundleDevelopmentRegion": "en",
+        "NSMicrophoneUsageDescription": "ModTok uses your microphone so viewers can hear you when you go live."
       }
     },
     "android": {
@@ -55,7 +56,9 @@
           "color": "#E8736A"
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
     ],
     "extra": {
       "eas": {

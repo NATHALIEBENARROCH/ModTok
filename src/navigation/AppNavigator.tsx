@@ -44,6 +44,10 @@ import StylistPricesScreen from "../screens/StylistPricesScreen";
 import AccountTypeScreen from "../screens/AccountTypeScreen";
 import MyStylistsScreen from "../screens/MyStylistsScreen";
 import AcceptInviteScreen from "../screens/AcceptInviteScreen";
+import LiveShowsScreen from "../screens/LiveShowsScreen";
+import LiveShowScreen from "../screens/LiveShowScreen";
+import GoLiveScreen from "../screens/GoLiveScreen";
+import BidderSetupScreen from "../screens/BidderSetupScreen";
 import { usePortal } from "../context/PortalContext";
 import { inviteCodeFromUrl, profileIdFromUrl, setLinksReady, shouldOpenStartLink, takePendingLink } from "../lib/proClients";
 import { useAccount } from "../context/AccountContext";
@@ -115,6 +119,17 @@ const AccountTypeGated = withAccount(AccountTypeScreen, {
   message: t('Create a free account to open your stylist or influencer studio.'),
 });
 const MyStylistsGated = withAccount(MyStylistsScreen, STYLIST_GATE);
+// Anyone can watch ModTok Live; going live and bidding need a real account.
+const GoLiveGated = withAccount(GoLiveScreen, {
+  icon: "videocam-outline",
+  title: t('Go live from your closet'),
+  message: t('Create a free account to sell and auction your pieces live.'),
+});
+const BidderSetupGated = withAccount(BidderSetupScreen, {
+  icon: "hammer-outline",
+  title: t('Bid live'),
+  message: t('Create a free account to bid. Winners get their pieces shipped with tracking.'),
+});
 const AcceptInviteGated = withAccount(AcceptInviteScreen, STYLIST_GATE);
 
 /** The first tab is your closet, or your studio when a stylist/influencer switches to it. */
@@ -247,6 +262,10 @@ export default function AppNavigator() {
         <Stack.Screen name="AccountType" component={AccountTypeGated} />
         <Stack.Screen name="MyStylists" component={MyStylistsGated} />
         <Stack.Screen name="AcceptInvite" component={AcceptInviteGated} />
+        <Stack.Screen name="LiveShows" component={LiveShowsScreen} />
+        <Stack.Screen name="LiveShow" component={LiveShowScreen} options={{ gestureEnabled: false }} />
+        <Stack.Screen name="GoLive" component={GoLiveGated} />
+        <Stack.Screen name="BidderSetup" component={BidderSetupGated} />
       </Stack.Navigator>
     </NavigationContainer>
   );
