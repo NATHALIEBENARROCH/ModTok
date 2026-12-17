@@ -545,7 +545,7 @@ begin
   end loop;
 end $$;
 alter table public.notifications add constraint notifications_type_check
-  check (type in ('follow','like','comment','sale','shipped','delivered','live','return'));
+  check (type in ('follow','like','comment','sale','shipped','delivered','live','report','return'));
 
 create or replace function public.notify_on_follow()
 returns trigger
