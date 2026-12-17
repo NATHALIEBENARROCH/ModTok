@@ -721,6 +721,10 @@ grant execute on function public.remove_live_chat(bigint) to authenticated;
 -- Shows ended over a day ago with orders never charged (the host's phone closed): unpaid wins
 -- still expire on their own after 3 days and the items go back on sale.
 
+-- Style me (ai-stylist) and live-auction read these older tables with the service role.
+grant select on public.closet_items to service_role;
+grant select on public.profiles to service_role;
+
 -- Server functions (live-auction) use these with the service role.
 grant execute on function public.live_add_win(uuid) to service_role;
 grant execute on function public.close_live_lot(uuid) to service_role;
