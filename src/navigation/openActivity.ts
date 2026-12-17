@@ -6,6 +6,14 @@ type Opener = { getPost: (postId: string) => Promise<FeedPost | null> };
 export async function openActivity(navigation: any, social: Opener, data: Record<string, any>): Promise<boolean> {
   const type = data?.type;
   const screen = data?.screen;
+  if (screen === 'LiveShow' && data?.showId) {
+    navigation.navigate('LiveShow', { showId: String(data.showId) });
+    return true;
+  }
+  if (screen === 'LiveShows' || type === 'live') {
+    navigation.navigate('LiveShows');
+    return true;
+  }
   if (screen === 'Orders' || ['sale', 'shipped', 'delivered'].includes(type)) {
     navigation.navigate('Orders');
     return true;

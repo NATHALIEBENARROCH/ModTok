@@ -15,6 +15,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { useMarketplace } from '../context/MarketplaceContext';
 import { MarketRegion, MarketplaceListing, formatMoney, regionOfCurrency } from '../types/marketplace';
 import { t, tn } from '../i18n';
+import { useLiveReady } from '../lib/liveAuctions';
 
 const REGIONS: { region: MarketRegion; label: string }[] = [
   { region: 'NA', label: t('Canada & US') },
@@ -57,6 +58,7 @@ function ListingCard({ listing, onPress, inBundle }: { listing: MarketplaceListi
 
 export default function MarketplaceScreen() {
   const navigation = useNavigation<any>();
+  const liveReady = useLiveReady();
   const route = useRoute<any>();
   const { listings: allListings, loading, refreshListings, bundle, shopRegion, setShopRegion, franceReady } = useMarketplace();
   const [sellerFilterInit] = useState<string | null>(route.params?.sellerId ?? null);
@@ -111,10 +113,18 @@ export default function MarketplaceScreen() {
             <Text style={styles.title}>{t('Marketplace')}</Text>
           </View>
         </View>
-        <TouchableOpacity style={styles.ordersButton} onPress={() => navigation.navigate('Orders')}>
-          <Ionicons name="receipt-outline" size={20} color={Colors.textPrimary} />
-          <Text style={styles.ordersText}>{t('Orders')}</Text>
-        </TouchableOpacity>
+        <View style={styles.headerRight}>
+          {liveReady && (
+            <TouchableOpacity style={styles.liveButton} onPress={() => navigation.navigate('LiveShows')} accessibilityLabel={t('ModTok Live')}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveButtonText}>{t('LIVE')}</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity style={styles.ordersButton} onPress={() => navigation.navigate('Orders')}>
+            <Ionicons name="receipt-outline" size={20} color={Colors.textPrimary} />
+            <Text style={styles.ordersText}>{t('Orders')}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.searchBox}>
@@ -223,6 +233,10 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: Colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.base, paddingTop: Spacing.sm, paddingBottom: Spacing.md },
   headerLeft: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  liveButton: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#E53935', borderRadius: BorderRadius.pill, paddingHorizontal: Spacing.md, height: 34 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: Colors.white },
+  liveButtonText: { color: Colors.white, fontWeight: '800', fontSize: Typography.fontSize.xs, letterSpacing: 0.5 },
   backButton: { width: 40, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
   eyebrow: { color: Colors.primary, fontSize: Typography.fontSize.xs, fontWeight: '800', letterSpacing: 1.1 },
   title: { color: Colors.textPrimary, fontSize: Typography.fontSize.xxl, fontWeight: '800', letterSpacing: -0.7 },

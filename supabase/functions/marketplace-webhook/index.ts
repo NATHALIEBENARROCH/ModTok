@@ -95,6 +95,12 @@ async function processEvent(event: Stripe.Event) {
         break;
       }
       const orderId = intent.metadata?.modtok_order_id;
+      // A live-show win stays held for the winner, who can pay with another card in the app
+      // (unpaid wins are released automatically after 3 days).
+      if (orderId && intent.metadata?.modtok_live_show_id) {
+        await addOrderEvent(orderId, 'payment_failed', { stripe_event_id: event.id });
+        break;
+      }
       if (orderId) await releaseListing(orderId, 'payment_failed');
       break;
     }

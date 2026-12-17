@@ -28,6 +28,7 @@ import { useOutfits } from "../context/OutfitContext";
 import { useSocial } from '../context/SocialContext';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import TryOnSheet from '../components/TryOnSheet';
+import StyleMeSheet from '../components/StyleMeSheet';
 import { tryOnCategory } from '../lib/tryOn';
 import { t } from '../i18n';
 
@@ -108,6 +109,16 @@ export default function StyleScreen() {
   const [lookPhotoUri, setLookPhotoUri] = useState<string | null>(null);
   const [savingOutfit, setSavingOutfit] = useState(false);
   const [showTryOn, setShowTryOn] = useState(false);
+  const [showStyleMe, setShowStyleMe] = useState(false);
+
+  // "Wear this" from Style me: show exactly those pieces, top to toe, one row per piece.
+  const wearOutfit = (pieces: ClothingItem[]) => {
+    if (pieces.length === 0) return;
+    setSlots(pieces.map((piece) => {
+      const slotItems = closetItems.filter((i) => i.category === piece.category);
+      return { category: piece.category, items: slotItems, currentIndex: Math.max(0, slotItems.findIndex((i) => i.id === piece.id)) };
+    }));
+  };
 
   const { saveOutfit, updateOutfit, categories, occasions, addOccasion, renameOccasion, deleteOccasion, createShareStory } = useOutfits();
 
@@ -414,6 +425,12 @@ export default function StyleScreen() {
           <Text style={styles.savedBannerText}>{sharedOutfit === 'story' ? t('Posted to your Story ✓') : t('Posted to your Feed ✓')}</Text>
         </View>
       )}
+
+      <TouchableOpacity style={styles.styleMe} onPress={() => setShowStyleMe(true)} activeOpacity={0.85}>
+        <Ionicons name="sparkles" size={16} color={Colors.white} />
+        <Text style={styles.styleMeText}>{t('Style me')}</Text>
+        <Text style={styles.styleMeSub}>{t('3 outfits from your closet')}</Text>
+      </TouchableOpacity>
 
       <Text style={styles.hint}>
         <Ionicons name="swap-vertical-outline" size={12} /> {' '}{t('Drag handle to reorder · Tap label to change category')}
@@ -943,11 +960,26 @@ export default function StyleScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      <StyleMeSheet visible={showStyleMe} onClose={() => setShowStyleMe(false)} onWear={wearOutfit} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  styleMe: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 6,
+    backgroundColor: Colors.primary,
+    borderRadius: BorderRadius.pill,
+    paddingHorizontal: Spacing.base,
+    paddingVertical: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+  styleMeText: { color: Colors.white, fontWeight: "800", fontSize: Typography.fontSize.base },
+  styleMeSub: { color: Colors.white, opacity: 0.85, fontSize: Typography.fontSize.xs },
   safeArea: { flex: 1, backgroundColor: Colors.background },
   header: {
     flexDirection: "row",
