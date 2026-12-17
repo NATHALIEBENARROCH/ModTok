@@ -18,6 +18,7 @@ import { useOutfit } from '../context/OutfitContext';
 import { MarketplaceListing, PACKAGE_SIZE_LABELS, formatMoney } from '../types/marketplace';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import { t } from '../i18n';
+import { useLiveReady } from '../lib/liveAuctions';
 
 type SellTab = 'Active' | 'Sold' | 'Archived';
 const SELL_TAB_LABELS: Record<SellTab, string> = { Active: t('Active'), Sold: t('Sold'), Archived: t('Archived') };
@@ -66,6 +67,7 @@ function ListingCard({ listing, onShare, onArchive }: { listing: MarketplaceList
 
 export default function SellScreen() {
   const navigation = useNavigation<any>();
+  const liveReady = useLiveReady();
   const {
     myListings,
     sales,
@@ -233,14 +235,16 @@ export default function SellScreen() {
               <TouchableOpacity style={styles.marketButton} onPress={listOutfit}><Ionicons name="albums-outline" size={19} color={Colors.textPrimary} /><Text style={styles.marketButtonText}>{t('Sell an Outfit')}</Text></TouchableOpacity>
               <TouchableOpacity style={styles.listButton} onPress={listItem}><Ionicons name="add" size={20} color={Colors.white} /><Text style={styles.listButtonText}>{t('List an Item')}</Text></TouchableOpacity>
             </View>
-            <TouchableOpacity style={styles.liveCard} onPress={() => navigation.navigate('LiveShows')} activeOpacity={0.86}>
-              <View style={styles.liveIcon}><Ionicons name="videocam" size={20} color={Colors.white} /></View>
-              <View style={styles.sellerCopy}>
-                <Text style={styles.liveTitle}>{t('Go live from your closet')}</Text>
-                <Text style={styles.liveText}>{t('Auction your pieces on video. Your followers get a notification.')}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={Colors.white} />
-            </TouchableOpacity>
+            {liveReady && (
+              <TouchableOpacity style={styles.liveCard} onPress={() => navigation.navigate('LiveShows')} activeOpacity={0.86}>
+                <View style={styles.liveIcon}><Ionicons name="videocam" size={20} color={Colors.white} /></View>
+                <View style={styles.sellerCopy}>
+                  <Text style={styles.liveTitle}>{t('Go live from your closet')}</Text>
+                  <Text style={styles.liveText}>{t('Auction your pieces on video. Your followers get a notification.')}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={Colors.white} />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity style={styles.browseLink} onPress={() => navigation.navigate('Marketplace')}>
               <Ionicons name="bag-handle-outline" size={16} color={Colors.primaryDark} />
               <Text style={styles.browseLinkText}>{t('Browse marketplace')}</Text>

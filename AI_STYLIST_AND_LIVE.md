@@ -3,11 +3,16 @@
 Do the steps in order. Each one is safe for people using the app today. Nothing changes in the
 app until the new build is installed.
 
+**You can build before LiveKit is ready.** ModTok Live stays hidden in the app (no LIVE button,
+no Go live card) until the LiveKit keys are saved in step 6. Do steps 1, 2 and 5, then build;
+Style me works right away. When you do steps 3 and 6 later, Live appears in the same build,
+with no new build needed.
+
 ## Step 1. Merge the code
 1. Open https://github.com/NATHALIEBENARROCH/ModTok/pull/36
 2. Click **Merge pull request**, then **Confirm merge**.
 
-(This also includes the small France fix from PR 32, so you don't need to merge PR 32 separately.)
+(Merge PR 32 and PR 35 first if they aren't merged yet.)
 
 ## Step 2. Set up the database (1 file)
 1. Open supabase.com, sign in, and open the **ModTok** project.

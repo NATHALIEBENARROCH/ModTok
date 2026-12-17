@@ -15,6 +15,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { useMarketplace } from '../context/MarketplaceContext';
 import { MarketRegion, MarketplaceListing, formatMoney, regionOfCurrency } from '../types/marketplace';
 import { t, tn } from '../i18n';
+import { useLiveReady } from '../lib/liveAuctions';
 
 const REGIONS: { region: MarketRegion; label: string }[] = [
   { region: 'NA', label: t('Canada & US') },
@@ -57,6 +58,7 @@ function ListingCard({ listing, onPress, inBundle }: { listing: MarketplaceListi
 
 export default function MarketplaceScreen() {
   const navigation = useNavigation<any>();
+  const liveReady = useLiveReady();
   const route = useRoute<any>();
   const { listings: allListings, loading, refreshListings, bundle, shopRegion, setShopRegion, franceReady } = useMarketplace();
   const [sellerFilterInit] = useState<string | null>(route.params?.sellerId ?? null);
@@ -112,10 +114,12 @@ export default function MarketplaceScreen() {
           </View>
         </View>
         <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.liveButton} onPress={() => navigation.navigate('LiveShows')} accessibilityLabel={t('ModTok Live')}>
-            <View style={styles.liveDot} />
-            <Text style={styles.liveButtonText}>{t('LIVE')}</Text>
-          </TouchableOpacity>
+          {liveReady && (
+            <TouchableOpacity style={styles.liveButton} onPress={() => navigation.navigate('LiveShows')} accessibilityLabel={t('ModTok Live')}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveButtonText}>{t('LIVE')}</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={styles.ordersButton} onPress={() => navigation.navigate('Orders')}>
             <Ionicons name="receipt-outline" size={20} color={Colors.textPrimary} />
             <Text style={styles.ordersText}>{t('Orders')}</Text>

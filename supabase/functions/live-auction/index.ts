@@ -319,6 +319,11 @@ Deno.serve(async (request) => {
     const user = await requireUser(request);
     const body = await request.json().catch(() => ({}));
     switch (body?.action) {
+      case 'status':
+        // The app only shows ModTok Live once the LiveKit keys are saved.
+        return jsonResponse({
+          ready: Boolean(Deno.env.get('LIVEKIT_URL') && Deno.env.get('LIVEKIT_API_KEY') && Deno.env.get('LIVEKIT_API_SECRET')),
+        });
       case 'token':
         return jsonResponse(await videoToken(user, requireId(body.show_id, 'Show')));
       case 'bidder_setup':

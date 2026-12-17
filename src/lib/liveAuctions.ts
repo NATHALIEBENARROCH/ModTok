@@ -1,3 +1,4 @@
+import React from 'react';
 // ModTok Live: live video auctions. See supabase/v1_11_ai_stylist_and_live.sql and the
 // live-auction server function. Bids, countdowns and chat update live through Supabase Realtime.
 import { supabase } from './supabase';
@@ -86,6 +87,34 @@ async function callLive(body: Record<string, unknown>, fallback: string) {
   const { data, error } = await supabase.functions.invoke('live-auction', { body });
   if (error) throw await functionError(error, fallback);
   return data as any;
+}
+
+// ─── Is ModTok Live turned on? ──────────────────────────────────────────────────
+// Live stays hidden until the server is set up (SQL run, live-auction deployed, LiveKit keys
+// saved), so a build can ship before LiveKit is ready.
+let liveReady = false;
+let lastCheck = 0;
+export async function isLiveReady(): Promise<boolean> {
+  if (liveReady) return true;
+  if (Date.now() - lastCheck < 60_000) return false;
+  lastCheck = Date.now();
+  try {
+    const { data, error } = await supabase.functions.invoke('live-auction', { body: { action: 'status' } });
+    liveReady = !error && data?.ready === true;
+  } catch {
+    liveReady = false;
+  }
+  return liveReady;
+}
+
+export function useLiveReady(): boolean {
+  const [ready, setReady] = React.useState(liveReady);
+  React.useEffect(() => {
+    let alive = true;
+    isLiveReady().then((value) => { if (alive) setReady(value); });
+    return () => { alive = false; };
+  }, []);
+  return ready;
 }
 
 // ─── Shows ────────────────────────────────────────────────────────────────────
