@@ -42,11 +42,15 @@ Paste this line in Terminal and press Enter:
 It asks for the LiveKit URL, API key and secret (Step 3), then the Claude key (Step 4; just press Return if you skipped it). Paste each one and press Return. The secret keys don't show while you paste; that's normal. It ends with "DONE. The keys are saved."
 
 ## Step 7. New build for TestFlight
-Live video needs a new build (it adds the video module). Paste this in Terminal and press Enter:
+Live video needs a new build (it adds the video module). First paste this in Terminal and press Enter, to get the new pieces (live video, and the Instagram sharing from PR 35):
+
+    cd ~/Developer/modtok && npm install
+
+When it finishes, paste this and press Enter:
 
     cd ~/Developer/modtok && EAS_NO_VCS=1 npx eas-cli build -p ios --profile production
 
-It takes about 20 minutes. When it says "Build finished", paste this and press Enter:
+If it asks to set up credentials for **Add to ModTok** (the new share extension from PR 35), answer **Yes** (press Enter) to every question. It takes about 20 minutes. When it says "Build finished", paste this and press Enter:
 
     cd ~/Developer/modtok && EAS_NO_VCS=1 npx eas-cli submit -p ios --latest
 
