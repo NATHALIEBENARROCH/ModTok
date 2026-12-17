@@ -16,7 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { Colors, Spacing, Typography, BorderRadius } from '../theme';
-import { FeedPost, avatarFor, personName, timeAgo, useSocial } from '../context/SocialContext';
+import { FeedPost, avatarFor, personHandle, personName, timeAgo, useSocial } from '../context/SocialContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
 import OutfitMosaic, { isLook } from './OutfitMosaic';
@@ -281,6 +281,16 @@ export default function FeedPostCard({ post, onChange }: Props) {
         </TouchableOpacity>
         <TouchableOpacity onPress={() => openComments(true)} style={styles.iconButton} accessibilityLabel={t('Comment')}>
           <Ionicons name="chatbubble-outline" size={24} color={Colors.textPrimary} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('InstagramShare', {
+            urls: current.image_urls,
+            credit: personHandle(current) || personName(current),
+          })}
+          style={styles.iconButton}
+          accessibilityLabel={t('Share to Instagram')}
+        >
+          <Ionicons name="paper-plane-outline" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         {pages > 1 && (
           <View style={styles.dots}>

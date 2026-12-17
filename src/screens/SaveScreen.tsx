@@ -41,7 +41,7 @@ function OutfitCard({
   const navigation = useNavigation<any>();
   const { myUserId } = useSocial();
 
-  const share = () => shareOutfitMenu(navigation, outfit, outfit.look_image_url ?? photos[0], myUserId);
+  const share = () => shareOutfitMenu(navigation, outfit, outfit.look_image_url ?? photos[0], myUserId, photos);
 
   return (
     <View style={styles.outfitCard}>

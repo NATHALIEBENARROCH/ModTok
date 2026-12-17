@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import * as Linking from "expo-linking";
-import { Platform } from "react-native";
+import { Alert, Platform } from "react-native";
+import { useShareIntentContext } from "expo-share-intent";
 import * as Notifications from "expo-notifications";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createStackNavigator } from "@react-navigation/stack";
@@ -31,6 +32,7 @@ import CheckoutScreen from "../screens/CheckoutScreen";
 import OrdersScreen from "../screens/OrdersScreen";
 import CreateAccountScreen from "../screens/CreateAccountScreen";
 import NewPostScreen from "../screens/NewPostScreen";
+import InstagramShareScreen from "../screens/InstagramShareScreen";
 import UserProfileScreen from "../screens/UserProfileScreen";
 import PostDetailScreen from "../screens/PostDetailScreen";
 import FindPeopleScreen from "../screens/FindPeopleScreen";
@@ -223,9 +225,47 @@ function useInviteLinks() {
   }, []);
 }
 
+/**
+ * "Share to ModTok" from another app's share sheet. A photo (from Photos, a screenshot, or
+ * one saved from Instagram) opens Add with it, ready to become a closet piece. Instagram
+ * only shares a link for posts, not the photo, so a link gets a short how-to instead.
+ */
+function useSharedToModTok() {
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
+  useEffect(() => {
+    if (!hasShareIntent) return;
+    const photo = shareIntent.files?.find((file) => file.mimeType?.startsWith("image/"))?.path ?? null;
+    const link = shareIntent.webUrl ?? null;
+    resetShareIntent();
+    const go = () => {
+      if (!navigationRef.isReady()) {
+        setTimeout(go, 300);
+        return;
+      }
+      if (photo) {
+        navigationRef.navigate("Main", { screen: "Add", params: { sharedPhoto: photo, sharedAt: Date.now() } });
+      } else if (link && inviteCodeFromUrl(link)) {
+        navigationRef.navigate("AcceptInvite", { code: inviteCodeFromUrl(link) });
+      } else if (link && profileIdFromUrl(link)) {
+        navigationRef.navigate("UserProfile", { userId: profileIdFromUrl(link) });
+      } else if (link || shareIntent.text) {
+        Alert.alert(
+          t("Add this look to ModTok"),
+          t("Instagram shares a link to the post, not the photo. To add it: in Instagram, take a screenshot of the photo, then open Photos, tap Share and choose Add to ModTok."),
+        );
+      } else {
+        Alert.alert(t("Could not open what you shared"), t("Please try sharing a photo."));
+      }
+    };
+    go();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasShareIntent]);
+}
+
 export default function AppNavigator() {
   usePushNotifications();
   useInviteLinks();
+  useSharedToModTok();
   return (
     <NavigationContainer ref={navigationRef}>
       <Stack.Navigator
@@ -250,6 +290,7 @@ export default function AppNavigator() {
         <Stack.Screen name="Orders" component={OrdersGated} />
         <Stack.Screen name="CreateAccount" component={CreateAccountScreen} />
         <Stack.Screen name="NewPost" component={NewPostGated} options={{ presentation: "modal" }} />
+        <Stack.Screen name="InstagramShare" component={InstagramShareScreen} options={{ presentation: "modal" }} />
         <Stack.Screen name="UserProfile" component={UserProfileGated} />
         <Stack.Screen name="PostDetail" component={PostDetailGated} />
         <Stack.Screen name="FindPeople" component={FindPeopleGated} />
