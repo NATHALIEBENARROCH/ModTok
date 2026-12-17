@@ -113,6 +113,8 @@ type MarketplaceContextType = {
   sellerProfile: SellerProfile;
   saveSellerProfile: (profile: SellerProfile) => Promise<void>;
   getSellerInfo: (sellerId: string) => Promise<SellerPublicInfo>;
+  /** True once the France database update has been run (shipping_rates has euro prices). */
+  franceReady: boolean;
   /** The marketplace this person shops in: Canada + US, or France. */
   shopRegion: MarketRegion;
   setShopRegion: (region: MarketRegion) => void;
@@ -173,9 +175,13 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [bundle, setBundle] = useState<Bundle>(null);
   const [sellerProfile, setSellerProfile] = useState<SellerProfile>({ seller_type: 'private' });
   // French phones start in the France marketplace; everyone else in Canada + US.
-  const [shopRegion, setShopRegionState] = useState<MarketRegion>(deviceRegion === 'FR' ? 'FR' : 'NA');
+  const [shopRegionPicked, setShopRegionState] = useState<MarketRegion>(deviceRegion === 'FR' ? 'FR' : 'NA');
   const [shopRegionChosen, setShopRegionChosen] = useState(false);
-  const sellerCountry = toCountry(shipFrom?.country ?? (deviceRegion === 'FR' ? 'FR' : 'US'));
+  // France stays hidden until the France database update is live, so this build
+  // works the same as before for Canada + US on the current server.
+  const [franceReady, setFranceReady] = useState(false);
+  const shopRegion: MarketRegion = franceReady ? shopRegionPicked : 'NA';
+  const sellerCountry = toCountry(shipFrom?.country ?? (franceReady && deviceRegion === 'FR' ? 'FR' : 'US'));
   const sellerCurrency = currencyOfCountry(sellerCountry);
 
   useEffect(() => {
@@ -214,7 +220,10 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       console.warn('Could not load shipping rates:', error.message);
       return;
     }
-    if (data?.length) setShippingRates(data as ShippingRate[]);
+    if (data?.length) {
+      setShippingRates(data as ShippingRate[]);
+      setFranceReady(data.some((rate: any) => rate.price_fr_cents != null));
+    }
   }, []);
 
   const refreshSellerSettings = useCallback(async () => {
@@ -228,10 +237,18 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     supabase.from('profiles').update({ app_language: language }).eq('id', user.id).then(({ error }) => {
       if (error) console.warn('Could not save app language:', error.message);
     });
-    const [{ data: settings, error: settingsError }, { data: discount, error: discountError }] = await Promise.all([
+    const [settingsResult, { data: discount, error: discountError }] = await Promise.all([
       supabase.from('seller_settings').select('ship_from, seller_type, business_name, business_id').eq('user_id', user.id).maybeSingle(),
       supabase.from('seller_bundle_discounts').select('*').eq('seller_id', user.id).maybeSingle(),
     ]);
+    let settings: any = settingsResult.data;
+    let settingsError = settingsResult.error;
+    if (settingsError) {
+      // Before the France database update, seller_settings has no seller type columns.
+      const fallback = await supabase.from('seller_settings').select('ship_from').eq('user_id', user.id).maybeSingle();
+      settings = fallback.data;
+      settingsError = fallback.error;
+    }
     if (settingsError) console.warn('Could not load seller settings:', settingsError.message);
     if (discountError) console.warn('Could not load bundle discount:', discountError.message);
     setShipFrom((settings?.ship_from as ShipFromAddress | null) ?? null);
@@ -406,6 +423,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const saveSellerProfile = useCallback(async (profile: SellerProfile) => {
+    // Seller type only exists once the France database update is live.
+    if (!franceReady) return;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error(t('Please sign in again.'));
     const row = {
@@ -417,7 +436,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.from('seller_settings').upsert(row, { onConflict: 'user_id' });
     if (error) throw error;
     setSellerProfile(row);
-  }, []);
+  }, [franceReady]);
 
   const getSellerInfo = useCallback(async (sellerId: string): Promise<SellerPublicInfo> => {
     const { data, error } = await supabase.rpc('seller_public_info', { p_seller: sellerId });
@@ -547,6 +566,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       sellerProfile,
       saveSellerProfile,
       getSellerInfo,
+      franceReady,
       shopRegion,
       setShopRegion,
       myBundleDiscount,
