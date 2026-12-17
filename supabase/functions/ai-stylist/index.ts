@@ -87,12 +87,50 @@ function occasionScore(item: Item, occasion: string): number {
   return score + Math.random() * 2;
 }
 
+// ─── Dressy or casual: keeps a chic dress away from casual boots ─────────────────────────────────
+const DRESSY_WORDS = /\b(heel|heels|pump|pumps|stiletto|slingback|mule|satin|silk|velvet|sequin|lace|gown|cocktail|evening|formal|elegant|chic|dressy|wedding|party|gala|blazer|suit|clutch|pearl|crystal|tailored|trouser|midi|maxi|valentino|louboutin|balmain|gucci|prada|chanel|dior|saint laurent|ysl|manolo|jimmy choo|bottega|loewe|the row|khaite|alaia)\b/i;
+const CASUAL_WORDS = /\b(jean|jeans|denim|sneaker|sneakers|trainer|hoodie|sweatshirt|sweatpant|jogger|legging|t ?shirt|tee|tank|cargo|canvas|flip|slide|crocs|ugg|backpack|tote|cap|beanie|sport|gym|athletic|casual|lounge|weekend|camping|hiking|combat|chunky|flat boot|western|cowboy)\b/i;
+const DRESSY_OCCASION = /wedding|party|gala|cocktail|evening|date|dinner|work|office|meeting|interview|ceremony|church|event|night out|formal|chic|brunch/i;
+const CASUAL_OCCASION = /casual|weekend|everyday|sport|gym|travel|errand|beach|school|home|lounge|park|hike|picnic/i;
+
+/** -2 very casual … +2 very dressy. */
+function formality(item: Item): number {
+  const category = item.category.trim().toLowerCase();
+  const text = [item.name, item.brand, ...(item.occasions ?? []), ...(item.tags ?? [])].filter(Boolean).join(' ');
+  let score = 0;
+  if (/heels|blazers|suits/.test(category)) score += 1;
+  if (/dresses|jumpsuits|blouses/.test(category)) score += 0.5;
+  if (/sneakers|activewear|shorts|t shirts|jeans/.test(category)) score -= 1;
+  if (/boots/.test(category)) score -= 0.5;
+  if (DRESSY_WORDS.test(text)) score += 1;
+  if (CASUAL_WORDS.test(text)) score -= 1;
+  return Math.max(-2, Math.min(2, score));
+}
+
+function occasionTarget(occasion: string): number {
+  if (DRESSY_OCCASION.test(occasion)) return 1.5;
+  if (CASUAL_OCCASION.test(occasion)) return -1;
+  return 0;
+}
+
 /** Simple stylist used when no AI key is set (or the AI is unavailable). */
 function builtInStylist(items: Item[], occasion: string, weather: string): { outfits: Outfit[]; gaps: Gap[] } {
   const fitting = items.filter((item) => seasonFits(item, weather));
   const pool = fitting.length >= 3 ? fitting : items;
-  const byKind = (kind: string) =>
-    pool.filter((item) => kindOf(item) === kind).sort((a, b) => occasionScore(b, occasion) - occasionScore(a, occasion));
+  const target = occasionTarget(occasion);
+  const fit = (item: Item) => occasionScore(item, occasion) - 2 * Math.abs(formality(item) - target);
+  const byKind = (kind: string) => {
+    const list = pool.filter((item) => kindOf(item) === kind);
+    const scored = new Map(list.map((item) => [item.id, fit(item)]));
+    return list.sort((a, b) => scored.get(b.id)! - scored.get(a.id)!);
+  };
+  // Best match to the outfit's base (same dressiness), varied a little between the 3 looks.
+  const matching = (list: Item[], level: number, index: number) => {
+    if (!list.length) return undefined;
+    const ranked = [...list].sort((a, b) => Math.abs(formality(a) - level) - Math.abs(formality(b) - level));
+    const close = ranked.filter((item) => Math.abs(formality(item) - level) <= Math.abs(formality(ranked[0]) - level) + 0.5);
+    return close[index % close.length];
+  };
   const tops = byKind('top');
   const bottoms = byKind('bottom');
   const dresses = byKind('dress');
@@ -103,23 +141,25 @@ function builtInStylist(items: Item[], occasion: string, weather: string): { out
 
   const outfits: Outfit[] = [];
   const pick = <T,>(list: T[], index: number) => (list.length ? list[index % list.length] : undefined);
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 8 && outfits.length < 3; i += 1) {
     const base: Item[] = [];
-    const useDress = dresses.length > 0 && (tops.length === 0 || bottoms.length === 0 || i === 1);
+    const useDress = dresses.length > 0 &&
+      (tops.length === 0 || bottoms.length === 0 || (outfits.length === 1 && target >= 0) || i >= 5);
     if (useDress) base.push(pick(dresses, i)!);
     else {
       const top = pick(tops, i);
-      const bottom = pick(bottoms, i);
+      const bottom = top ? matching(bottoms.slice(0, Math.max(3, i + 1)), (formality(top) + target) / 2, i) : pick(bottoms, i);
       if (top) base.push(top);
       if (bottom) base.push(bottom);
     }
-    if (base.length === 0) break;
+    if (base.length === 0) continue;
+    const level = (base.reduce((sum, item) => sum + formality(item), 0) / base.length + target) / 2;
     if (COLD.test(weather)) {
-      const layer = pick(layers, i);
+      const layer = matching(layers, level, i);
       if (layer) base.push(layer);
     }
     for (const list of [shoes, bags, extras]) {
-      const piece = pick(list, i);
+      const piece = matching(list, level, i);
       if (piece) base.push(piece);
     }
     const ids = Array.from(new Set(base.map((item) => item.id)));
@@ -164,6 +204,7 @@ async function aiStylist(items: Item[], occasion: string, weather: string, note:
     'Each outfit is complete and wearable: a dress or jumpsuit, or a top with a bottom; add shoes, an outer layer when the weather calls for it, and a bag or jewelry when the closet has them.',
     'Never put two pieces of the same kind in one outfit (two pairs of shoes, two bottoms) unless one is a layer over a top.',
     'Respect the weather and the occasion. Pay attention to colors that go together.',
+    'Keep every outfit at one level of dressiness: chic pieces with chic pieces (a silk or party dress gets heels or elegant flats and a dressy bag, never casual boots, sneakers or a tote), casual with casual. Dressy occasions (wedding, party, dinner, work) never get jeans, sneakers or sporty pieces. Use names, brands, categories and style tags to judge how dressy each piece is.',
     'Make the 3 outfits clearly different from each other.',
     'Then list up to 3 pieces the closet is missing that would make these looks better ("gaps"); use one of these category names: Coats, Jackets, Cardigans, Sweaters, Tops, Blouses, Shirts, T shirts, Dresses, Pants, Skirts, Shorts, Shoes, Boots, Sneakers, Bags, Jewelry, Hats, Accessories.',
     'Outfit names are short and fun (2 to 4 words). Each "why" is one short sentence.',
