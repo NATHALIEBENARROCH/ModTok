@@ -29,6 +29,9 @@ import { useOutfit } from '../context/OutfitContext';
 import { cleanUpPhoto } from '../lib/cleanPhoto';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
 import { t } from '../i18n';
+import PrintPicker from '../components/PrintPicker';
+import PrintSwatch from '../components/PrintSwatch';
+import { SavedChoice, loadSavedChoices as fetchSavedChoices } from '../lib/wardrobeChoices';
 
 // Upload a local image URI to Supabase Storage and return the public URL
 // Throws with the real reason when the upload fails, so the person sees it.
@@ -99,13 +102,6 @@ const COLOR_PICKER_SWATCHES = [
   '#115E59', '#0E7490', '#1E3A8A', '#312E81', '#581C87', '#831843',
   '#F8FAFC', '#D1D5DB', '#9CA3AF', '#4B5563', '#1F2937', '#111827',
 ];
-
-type SavedChoice = {
-  id: string;
-  choice_type: 'color';
-  label: string;
-  color_hex: string | null;
-};
 
 function colorHexForLabel(label: string): string {
   const value = label.trim().toLowerCase();
@@ -301,6 +297,7 @@ function StepDetails({
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [newColorChoice, setNewColorChoice] = useState('');
   const [pickerColorHex, setPickerColorHex] = useState('#D4AF37');
+  const [showPrintPicker, setShowPrintPicker] = useState(false);
   const { occasions, addOccasion } = useOutfit();
 
   // One category per piece (the first one is what gets saved), so picking one replaces the last.
@@ -348,17 +345,8 @@ function StepDetails({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data, error } = await supabase
-        .from('wardrobe_choices')
-        .select('id, choice_type, label, color_hex')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: true });
-
-      if (error) {
-        console.warn('Could not load saved wardrobe choices:', error.message);
-        return;
-      }
-      if (active) setSavedChoices((data ?? []) as SavedChoice[]);
+      const choices = await fetchSavedChoices(user.id);
+      if (active) setSavedChoices(choices);
     }
 
     loadSavedChoices();
@@ -675,9 +663,13 @@ function StepDetails({
                 onPress={() => setSelectedColor(choice.label)}
                 activeOpacity={0.8}
               >
-                <View style={[styles.colorSwatch, { backgroundColor: hex }, isSelected && styles.colorSwatchSelected]}>
-                  {isSelected && <Ionicons name="checkmark" size={14} color={Colors.white} />}
-                </View>
+                <PrintSwatch patternUrl={choice.pattern_url} hex={hex} style={isSelected && styles.colorSwatchSelected}>
+                  {isSelected && (
+                    <View style={choice.pattern_url ? styles.printCheck : undefined}>
+                      <Ionicons name="checkmark" size={14} color={Colors.white} />
+                    </View>
+                  )}
+                </PrintSwatch>
                 <Text style={[styles.colorLabel, isSelected && styles.colorLabelActive]} numberOfLines={1}>
                   {choice.label}
                 </Text>
@@ -698,7 +690,27 @@ function StepDetails({
             </View>
             <Text style={styles.colorLabel}>{t('Add color')}</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.colorItem}
+            onPress={() => { Keyboard.dismiss(); setShowPrintPicker(true); }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.colorSwatch, styles.addColorSwatch]}>
+              <Ionicons name="crop-outline" size={18} color={Colors.primary} />
+            </View>
+            <Text style={styles.colorLabel}>{t('Add print')}</Text>
+          </TouchableOpacity>
         </View>
+
+        <PrintPicker
+          visible={showPrintPicker}
+          imageUri={imageUri}
+          onClose={() => setShowPrintPicker(false)}
+          onSaved={(choice) => {
+            setSavedChoices((previous) => [...previous.filter((saved) => saved.id !== choice.id), choice]);
+            setSelectedColor(choice.label);
+          }}
+        />
 
         <Modal
           visible={showColorPicker}
@@ -1220,6 +1232,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: Colors.primary,
   },
+  printCheck: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   addColorSwatch: {
     backgroundColor: Colors.white,
     borderWidth: 1.5,

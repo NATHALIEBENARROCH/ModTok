@@ -28,6 +28,9 @@ import { supabase } from '../lib/supabase';
 import { Occasion, useOutfit } from '../context/OutfitContext';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
+import PrintPicker from '../components/PrintPicker';
+import PrintSwatch from '../components/PrintSwatch';
+import { SavedChoice, loadSavedChoices as fetchSavedChoices } from '../lib/wardrobeChoices';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
 import { t } from '../i18n';
 import { useMarketplace } from '../context/MarketplaceContext';
@@ -55,13 +58,6 @@ const COLORS_LIST = [
   { name: 'Yellow', hex: '#F9A825' },
   { name: 'Purple', hex: '#6A1B9A' },
 ];
-
-type SavedChoice = {
-  id: string;
-  choice_type: 'color';
-  label: string;
-  color_hex: string | null;
-};
 
 function fallbackColorHex(label: string): string {
   const value = label.toLowerCase();
@@ -212,6 +208,7 @@ export default function ItemDetailScreen() {
   const [showChoiceManager, setShowChoiceManager] = useState(false);
   const [editingChoice, setEditingChoice] = useState<SavedChoice | null>(null);
   const [choiceLabelDraft, setChoiceLabelDraft] = useState('');
+  const [showPrintPicker, setShowPrintPicker] = useState(false);
   const editorScrollRef = useRef<ScrollView>(null);
   const styleSectionY = useRef(0);
   const seasonSectionY = useRef(0);
@@ -228,16 +225,8 @@ export default function ItemDetailScreen() {
     async function loadSavedChoices() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data, error } = await supabase
-        .from('wardrobe_choices')
-        .select('id, choice_type, label, color_hex')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: true });
-      if (error) {
-        console.warn('Could not load item editor choices:', error.message);
-        return;
-      }
-      if (active) setSavedChoices((data ?? []) as SavedChoice[]);
+      const choices = await fetchSavedChoices(user.id);
+      if (active) setSavedChoices(choices);
     }
 
     loadSavedChoices();
@@ -250,7 +239,7 @@ export default function ItemDetailScreen() {
   const savedColors = savedChoices.filter((choice) => choice.choice_type === 'color');
   const allSeasons = DEFAULT_SEASONS;
   const currentCustomColor = !COLORS_LIST.some((color) => color.name === selectedColor) && selectedColor
-    ? { id: 'current-item-color', choice_type: 'color' as const, label: selectedColor, color_hex: null }
+    ? { id: 'current-item-color', choice_type: 'color' as const, label: selectedColor, color_hex: null, pattern_url: null }
     : null;
   const allCustomColors = currentCustomColor && !savedColors.some((choice) => choice.label === currentCustomColor.label)
     ? [...savedColors, currentCustomColor]
@@ -350,7 +339,8 @@ export default function ItemDetailScreen() {
     }
 
     const updated = data as SavedChoice;
-    setSavedChoices((previous) => previous.map((choice) => choice.id === updated.id ? updated : choice));
+    // Keep the print photo: the rename only reads back the name and color.
+    setSavedChoices((previous) => previous.map((choice) => choice.id === updated.id ? { ...choice, ...updated } : choice));
     if (selectedColor === editingChoice.label) setSelectedColor(updated.label);
     setEditingChoice(null);
     setChoiceLabelDraft('');
@@ -717,19 +707,38 @@ export default function ItemDetailScreen() {
                 onPress={() => setSelectedColor(choice.label)}
                 activeOpacity={0.8}
               >
-                <View style={[styles.colorSwatch, { backgroundColor: hex }, isSelected && styles.colorSwatchSelected]}>
-                  {isSelected && <Ionicons name="checkmark" size={14} color={Colors.white} />}
-                </View>
+                <PrintSwatch patternUrl={choice.pattern_url} hex={hex} style={isSelected && styles.colorSwatchSelected}>
+                  {isSelected && (
+                    <View style={choice.pattern_url ? styles.printCheck : undefined}>
+                      <Ionicons name="checkmark" size={14} color={Colors.white} />
+                    </View>
+                  )}
+                </PrintSwatch>
                 <Text style={[styles.colorLabel, isSelected && styles.colorLabelActive]} numberOfLines={1}>
                   {choice.label}
                 </Text>
               </TouchableOpacity>
             );
           })}
+          <TouchableOpacity style={styles.colorItem} onPress={() => setShowPrintPicker(true)} activeOpacity={0.8}>
+            <View style={[styles.colorSwatch, styles.addColorSwatch]}>
+              <Ionicons name="crop-outline" size={18} color={Colors.primary} />
+            </View>
+            <Text style={styles.colorLabel}>{t('Add print')}</Text>
+          </TouchableOpacity>
         </View>
+        <PrintPicker
+          visible={showPrintPicker}
+          imageUri={mainImage ?? item.image_url ?? item.image}
+          onClose={() => setShowPrintPicker(false)}
+          onSaved={(choice) => {
+            setSavedChoices((previous) => [...previous.filter((saved) => saved.id !== choice.id), choice]);
+            setSelectedColor(choice.label);
+          }}
+        />
         <TouchableOpacity style={styles.manageChoicesButton} onPress={() => setShowChoiceManager(true)}>
           <Ionicons name="create-outline" size={16} color={Colors.primary} />
-          <Text style={styles.manageChoicesButtonText}>{t('Edit saved colors')}</Text>
+          <Text style={styles.manageChoicesButtonText}>{t('Edit saved colors and prints')}</Text>
         </TouchableOpacity>
 
         {/* Added Date */}
@@ -817,10 +826,15 @@ export default function ItemDetailScreen() {
                     ) : savedChoices.map((choice) => (
                       <View key={choice.id} style={styles.choiceManagerRow}>
                         <View style={styles.choiceManagerChoiceInfo}>
-                          <View style={[styles.choiceManagerSwatch, { backgroundColor: choice.color_hex || fallbackColorHex(choice.label) }]} />
+                          <PrintSwatch
+                            patternUrl={choice.pattern_url}
+                            hex={choice.color_hex || fallbackColorHex(choice.label)}
+                            size={26}
+                            style={styles.choiceManagerSwatch}
+                          />
                           <View>
                             <Text style={styles.choiceManagerLabel}>{choice.label}</Text>
-                            <Text style={styles.choiceManagerType}>{t('Color')}</Text>
+                            <Text style={styles.choiceManagerType}>{choice.pattern_url ? t('Print') : t('Color')}</Text>
                           </View>
                         </View>
                         <View style={styles.choiceManagerActions}>
@@ -1201,6 +1215,7 @@ const styles = StyleSheet.create({
   colorSwatchBorder: { borderWidth: 1.5, borderColor: Colors.cardBorder },
   colorSwatchSelected: { borderWidth: 3, borderColor: Colors.primary },
   customColorSwatch: { backgroundColor: Colors.lightGray },
+  printCheck: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   addColorSwatch: {
     backgroundColor: Colors.white,
     borderWidth: 1.5,
