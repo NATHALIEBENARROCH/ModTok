@@ -7,6 +7,9 @@
 -- If the email fails, the report is still saved.
 
 alter table public.problem_reports add column if not exists emailed_at timestamptz;
+-- The email function reads the report and marks it emailed.
+grant select, update on public.problem_reports to service_role;
+notify pgrst, 'reload schema';
 
 create or replace function public.email_problem_report()
 returns trigger
