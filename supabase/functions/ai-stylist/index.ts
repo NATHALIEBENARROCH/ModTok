@@ -90,7 +90,7 @@ function occasionScore(item: Item, occasion: string): number {
 // ─── Dressy or casual: keeps a chic dress away from casual boots ─────────────────────────────────
 const DRESSY_WORDS = /\b(heel|heels|pump|pumps|stiletto|slingback|mule|satin|silk|velvet|sequin|lace|gown|cocktail|evening|formal|elegant|chic|dressy|wedding|party|gala|blazer|suit|clutch|pearl|crystal|tailored|trouser|midi|maxi|valentino|louboutin|balmain|gucci|prada|chanel|dior|saint laurent|ysl|manolo|jimmy choo|bottega|loewe|the row|khaite|alaia)\b/i;
 const CASUAL_WORDS = /\b(jean|jeans|denim|sneaker|sneakers|trainer|hoodie|sweatshirt|sweatpant|jogger|legging|t ?shirt|tee|tank|cargo|canvas|flip|slide|crocs|ugg|backpack|tote|cap|beanie|sport|gym|athletic|casual|lounge|weekend|camping|hiking|combat|chunky|flat boot|western|cowboy)\b/i;
-const DRESSY_OCCASION = /wedding|party|gala|cocktail|evening|date|dinner|work|office|meeting|interview|ceremony|church|event|night out|formal|chic|brunch/i;
+const DRESSY_OCCASION = /wedding|party|gala|cocktail|evening|date|dinner|work|office|meeting|interview|ceremony|church|event|night out|formal/i;
 const CASUAL_OCCASION = /casual|weekend|everyday|sport|gym|travel|errand|beach|school|home|lounge|park|hike|picnic/i;
 
 /** -2 very casual … +2 very dressy. */
@@ -108,6 +108,7 @@ function formality(item: Item): number {
 }
 
 function occasionTarget(occasion: string): number {
+  if (/casual chic|smart casual|brunch/i.test(occasion)) return 0.5;
   if (DRESSY_OCCASION.test(occasion)) return 1.5;
   if (CASUAL_OCCASION.test(occasion)) return -1;
   return 0;
@@ -196,6 +197,7 @@ async function aiStylist(items: Item[], occasion: string, weather: string, note:
     occasions: item.occasions?.length ? item.occasions : undefined,
     style: item.tags?.length ? item.tags : undefined,
     favorite: item.is_favorite || undefined,
+    looks: formality(item) >= 1 ? 'dressy' : formality(item) <= -1 ? 'casual' : undefined,
   }));
 
   const system = [
@@ -204,7 +206,9 @@ async function aiStylist(items: Item[], occasion: string, weather: string, note:
     'Each outfit is complete and wearable: a dress or jumpsuit, or a top with a bottom; add shoes, an outer layer when the weather calls for it, and a bag or jewelry when the closet has them.',
     'Never put two pieces of the same kind in one outfit (two pairs of shoes, two bottoms) unless one is a layer over a top.',
     'Respect the weather and the occasion. Pay attention to colors that go together.',
-    'Keep every outfit at one level of dressiness: chic pieces with chic pieces (a silk or party dress gets heels or elegant flats and a dressy bag, never casual boots, sneakers or a tote), casual with casual. Dressy occasions (wedding, party, dinner, work) never get jeans, sneakers or sporty pieces. Use names, brands, categories and style tags to judge how dressy each piece is.',
+    'Keep every outfit at ONE level of dressiness. This matters more than anything else. Chic goes only with chic: a silk, print, brocade or party dress or skirt gets heels or dressy heeled sandals, a dressy bag and jewelry. Casual goes only with casual. Pieces marked looks: "casual", or with casual, sporty, denim, utility or everyday in their name, never go in a dressy look.',
+    'For weddings, parties, galas, evenings and date nights: heels or dressy heeled sandals (no ballet flats, loafers, boots or sneakers unless the person asks), no jeans, no casual or sporty jackets. If the weather does not need a layer, leave the layer out rather than add one that does not match. A layer for a dressy look must itself be dressy (a blazer, a tailored or evening jacket).',
+    'When you are not sure how dressy a piece is, leave it out.',
     'Make the 3 outfits clearly different from each other.',
     'Then list up to 3 pieces the closet is missing that would make these looks better ("gaps"); use one of these category names: Coats, Jackets, Cardigans, Sweaters, Tops, Blouses, Shirts, T shirts, Dresses, Pants, Skirts, Shorts, Shoes, Boots, Sneakers, Bags, Jewelry, Hats, Accessories.',
     'Outfit names are short and fun (2 to 4 words). Each "why" is one short sentence.',
@@ -326,7 +330,12 @@ Deno.serve(async (request) => {
     let source: 'ai' | 'basic' = 'basic';
     if (!overGlobal) {
       try {
-        answer = await aiStylist(items, occasion, weather, note, language);
+        // Dressy occasions: casual pieces aren't even offered to the stylist (unless the note names them).
+        const noteText = note.toLowerCase();
+        const offered = occasionTarget(occasion) > 1
+          ? items.filter((item) => formality(item) > -1 || (noteText && noteText.includes(item.name.toLowerCase())))
+          : items;
+        answer = await aiStylist(offered.length >= 6 ? offered : items, occasion, weather, note, language);
         if (answer) source = 'ai';
       } catch (error) {
         // The AI being busy or down should never leave the person without looks.
