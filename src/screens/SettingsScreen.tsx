@@ -119,7 +119,7 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
           icon: 'star-outline',
           label: t('Account type'),
           value: ACCOUNT_TYPE_LABELS[accountType].title,
-          subtitle: t('Stylist and influencer studios'),
+          subtitle: t('Stylist, influencer and brand studios'),
           onPress: () => navigation.navigate('AccountType'),
         },
         {

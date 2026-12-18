@@ -96,7 +96,7 @@ export default function UserProfileScreen({ navigation, route }: { navigation: a
           <FollowButton userId={userId} style={{ flex: 1 }} />
         )}
       </View>
-      {profile && profile.account_type !== 'member' && <ShopMyLooks sellerId={userId} title={t('Shop my looks')} />}
+      {profile && profile.account_type !== 'member' && <ShopMyLooks sellerId={userId} title={profile.account_type === 'brand' ? t('Shop the collection') : t('Shop my looks')} />}
       <View style={styles.gridHeader}>
         <Ionicons name="grid-outline" size={20} color={Colors.textPrimary} />
       </View>

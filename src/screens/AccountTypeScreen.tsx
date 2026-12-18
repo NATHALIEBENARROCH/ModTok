@@ -8,7 +8,7 @@ import { usePortal } from '../context/PortalContext';
 import { AccountType } from '../context/SocialContext';
 import { t } from '../i18n';
 
-// Settings > Account type. Anyone can become a stylist or influencer (or go back) at any time.
+// Settings > Account type. Anyone can become a stylist, influencer or brand (or go back) at any time.
 export default function AccountTypeScreen({ navigation }: { navigation: any }) {
   const { accountType, setAccountType } = usePortal();
   const [choice, setChoice] = useState<AccountType>(accountType);
@@ -21,7 +21,7 @@ export default function AccountTypeScreen({ navigation }: { navigation: any }) {
       navigation.goBack();
     } catch (e: any) {
       Alert.alert(t('Not saved'), /account_type/.test(e?.message ?? '')
-        ? t('The stylist setup for the database has not been run yet.')
+        ? (choice === 'brand' ? t('The brand setup for the database has not been run yet.') : t('The stylist setup for the database has not been run yet.'))
         : e?.message ?? t('Please try again.'));
     } finally {
       setSaving(false);
@@ -33,7 +33,7 @@ export default function AccountTypeScreen({ navigation }: { navigation: any }) {
       <ScreenHeader title={t('Account type')} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.intro}>
-          {t('Stylists and influencers get their own studio in ModTok, and keep their own closet too. You can switch back any time.')}
+          {t('Stylists, influencers and brands get their own studio in ModTok, and keep their own closet too. You can switch back any time.')}
         </Text>
         <AccountTypePicker value={choice} onChange={setChoice} disabled={saving} />
         <TouchableOpacity

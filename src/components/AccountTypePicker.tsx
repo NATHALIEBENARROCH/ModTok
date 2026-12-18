@@ -5,7 +5,7 @@ import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { AccountType } from '../context/SocialContext';
 import { ACCOUNT_TYPE_LABELS } from '../context/PortalContext';
 
-const ORDER: AccountType[] = ['member', 'stylist', 'influencer'];
+const ORDER: AccountType[] = ['member', 'stylist', 'influencer', 'brand'];
 
 /** "Who is ModTok for?" — shown when creating an account and in Settings. */
 export default function AccountTypePicker({

@@ -6,7 +6,8 @@ import { t } from '../i18n';
 
 // ModTok has portals in one app:
 //  - "me": your own closet, outfits, feed and shop (everyone has this).
-//  - "pro": the Stylist studio (clients) or the Influencer studio (shop-my-looks page).
+//  - "pro": the Stylist studio (clients), the Influencer studio (shop-my-looks page)
+//    or the Brand studio (collection, sizes and stock, shop).
 // Pros can switch between the two at any time; members only see "me".
 export type Portal = 'me' | 'pro';
 
@@ -26,10 +27,18 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, { title: string; subtitle:
     subtitle: t('Share my looks and let followers shop them.'),
     icon: 'star-outline',
   },
+  brand: {
+    title: t('I\'m a brand'),
+    subtitle: t('Upload my collection, sell new pieces in every size, and let shoppers try them on.'),
+    icon: 'storefront-outline',
+  },
 };
 
 export function studioName(type: AccountType) {
-  return type === 'stylist' ? t('Stylist studio') : type === 'influencer' ? t('Influencer studio') : t('My closet');
+  if (type === 'stylist') return t('Stylist studio');
+  if (type === 'influencer') return t('Influencer studio');
+  if (type === 'brand') return t('Brand studio');
+  return t('My closet');
 }
 
 interface PortalContextType {
@@ -76,7 +85,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     if (!myProfile) return;
     supabase.auth.getUser().then(async ({ data }) => {
       const chosen = data.user?.user_metadata?.account_type;
-      if (chosen !== 'stylist' && chosen !== 'influencer') return;
+      if (chosen !== 'stylist' && chosen !== 'influencer' && chosen !== 'brand') return;
       try {
         if (myProfile.account_type === 'member') {
           await updateMyProfile({ account_type: chosen });

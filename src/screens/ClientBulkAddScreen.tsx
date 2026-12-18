@@ -9,6 +9,7 @@ import { CLOTHING_CATEGORIES } from '../data/categories';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import { cleanUpPhoto } from '../lib/cleanPhoto';
 import { addPieceForClient } from '../lib/clientCloset';
+import { useCloset } from '../context/ClosetContext';
 import { t } from '../i18n';
 
 type Status = 'waiting' | 'working' | 'done' | 'failed';
@@ -16,8 +17,10 @@ type QueuedPhoto = { key: string; uri: string; category: string; status: Status;
 
 // Stylist adds many pieces to a client's closet at once: pick a category, then choose
 // or take photos. Each photo is uploaded, cleaned up (optional) and saved to the client.
+// Brands use the same screen (own: true) to upload their collection to their own closet.
 export default function ClientBulkAddScreen({ navigation, route }: { navigation: any; route: any }) {
-  const { clientId, name } = route.params as { clientId: string; name: string };
+  const { clientId, name, own, brandName } = route.params as { clientId?: string; name: string; own?: boolean; brandName?: string };
+  const { addItem } = useCloset();
   const [category, setCategory] = useState('Tops');
   const [cleanBackgrounds, setCleanBackgrounds] = useState(true);
   const [queue, setQueue] = useState<QueuedPhoto[]>([]);
@@ -44,7 +47,11 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
         }
         if (!imageUrl) imageUrl = await uploadImageToSupabase(photo.uri, 'client-item');
         if (!imageUrl) throw new Error(t('Photo upload failed.'));
-        await addPieceForClient(clientId, { category: photo.category, image_url: imageUrl });
+        if (own) {
+          await addItem({ name: photo.category, category: photo.category, brand: brandName || undefined, image_url: imageUrl, tags: [], isFavorite: false });
+        } else {
+          await addPieceForClient(clientId!, { category: photo.category, image_url: imageUrl });
+        }
         update(photo.key, { status: 'done' });
       } catch (e: any) {
         update(photo.key, { status: 'failed', note: e?.message ?? t('Not saved') });
@@ -90,7 +97,7 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title={t('Add to {name}\'s closet', { name: name })} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={own ? t('Add to your collection') : t('Add to {name}\'s closet', { name: name })} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.step}>{t('1. What are you adding?')}</Text>
         <View style={styles.chips}>
@@ -123,7 +130,9 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
 
         {queue.length > 0 && (
           <Text style={styles.progress}>
-            {busy ? <ActivityIndicator size="small" color={Colors.primary} /> : null} {t('{done} of {total} added to {name}\'s closet', { done: doneCount, total: queue.length, name })}
+            {busy ? <ActivityIndicator size="small" color={Colors.primary} /> : null} {own
+              ? t('{done} of {total} added to your collection', { done: doneCount, total: queue.length })
+              : t('{done} of {total} added to {name}\'s closet', { done: doneCount, total: queue.length, name })}
           </Text>
         )}
         <View style={styles.grid}>

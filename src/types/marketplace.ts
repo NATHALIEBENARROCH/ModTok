@@ -95,6 +95,12 @@ export type MarketplaceListing = {
   outfit_id?: string | null;
   allow_separate_sale?: boolean;
   pieces?: OutfitPiece[] | null;
+  /** Brands: how many of this size are for sale (everyone else: 1). */
+  stock?: number | null;
+  /** Brands: the sizes of one piece share a size_group (one card in the shop). */
+  size_group?: string | null;
+  /** Brands: the piece in their collection this was listed from. */
+  source_item_id?: string | null;
   status: ListingStatus;
   reserved_until?: string | null;
   sold_at?: string | null;
@@ -163,6 +169,8 @@ export type MarketplaceOrder = {
   platform_fee_cents: number;
   buyer_protection_cents?: number;
   seller_net_cents: number;
+  /** What ModTok kept from a brand sale (0 for everyone else). */
+  brand_fee_cents?: number | null;
   total_amount_cents: number;
   shipping_address: ShippingAddress;
   listing_snapshot: OrderSnapshot;

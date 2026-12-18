@@ -19,6 +19,7 @@ import { t } from '../i18n';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
+import { sortSizes } from '../lib/brand';
 
 export default function ProductDetailScreen() {
   const navigation = useNavigation<any>();
@@ -43,6 +44,8 @@ export default function ProductDetailScreen() {
   const [viewerId, setViewerId] = useState<string | null>(null);
   const [parentOutfit, setParentOutfit] = useState<MarketplaceListing | null>(null);
   const [showTryOn, setShowTryOn] = useState(false);
+  // Brands: the other sizes of this piece that are for sale.
+  const [sizeOptions, setSizeOptions] = useState<MarketplaceListing[]>([]);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setViewerId(data.user?.id ?? null));
@@ -89,6 +92,37 @@ export default function ProductDetailScreen() {
         setListing(row);
       });
   }, [listingId]));
+
+  const sizeGroup = listing?.size_group ?? null;
+  useEffect(() => {
+    if (!sizeGroup) {
+      setSizeOptions([]);
+      return;
+    }
+    supabase
+      .from('marketplace_listings')
+      .select(LISTING_SELECT)
+      .eq('size_group', sizeGroup)
+      .eq('status', 'active')
+      .then(({ data }) => {
+        const rows = sortSizes((data ?? []) as unknown as MarketplaceListing[]);
+        setSizeOptions(rows);
+        // This size sold out or went into someone's checkout: show the same size if it is
+        // still for sale under another listing.
+        if (listing && listing.status !== 'active') {
+          const same = rows.find((row) => (row.size ?? '') === (listing.size ?? ''));
+          if (same) {
+            setListing(same);
+            navigation.setParams({ listingId: same.id });
+          }
+        }
+      });
+  }, [sizeGroup, listing?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const chooseSize = (option: MarketplaceListing) => {
+    setListing(option);
+    navigation.setParams({ listingId: option.id });
+  };
 
   useEffect(() => {
     if (!listing?.seller_id) return;
@@ -225,7 +259,32 @@ export default function ProductDetailScreen() {
         <View style={styles.pillRow}>
           <View style={styles.pill}><Text style={styles.pillText}>{CONDITION_LABELS[listing.condition]}</Text></View>
           <View style={styles.pill}><Text style={styles.pillText}>{t(listing.category)}</Text></View>
+          {available && (listing.stock ?? 1) > 1 && (listing.stock ?? 1) <= 5 && (
+            <View style={[styles.pill, styles.stockPill]}><Text style={styles.stockPillText}>{t('Only {n} left', { n: listing.stock ?? 1 })}</Text></View>
+          )}
         </View>
+
+        {sizeOptions.length > 1 && (
+          <View style={styles.sizeBlock}>
+            <Text style={styles.sizeLabel}>{t('SIZE')}</Text>
+            <View style={styles.sizeRow}>
+              {sizeOptions.map((option) => {
+                const selected = option.id === listing.id;
+                return (
+                  <TouchableOpacity
+                    key={option.id}
+                    style={[styles.sizeChip, selected && styles.sizeChipActive]}
+                    onPress={() => chooseSize(option)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                  >
+                    <Text style={[styles.sizeChipText, selected && styles.sizeChipTextActive]}>{option.size || t('One size')}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
         {tryOnKind && (
           <TouchableOpacity style={styles.tryOnButton} onPress={() => setShowTryOn(true)}>
@@ -391,6 +450,15 @@ const styles = StyleSheet.create({
   pillRow: { marginTop: Spacing.md, flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   pill: { paddingHorizontal: Spacing.md, paddingVertical: 7, borderRadius: BorderRadius.pill, backgroundColor: Colors.black },
   pillText: { color: Colors.white, fontSize: Typography.fontSize.xs, fontWeight: '700' },
+  stockPill: { backgroundColor: Colors.primary },
+  stockPillText: { color: Colors.white, fontSize: Typography.fontSize.xs, fontWeight: '700' },
+  sizeBlock: { marginTop: Spacing.base },
+  sizeLabel: { color: Colors.textSecondary, fontSize: Typography.fontSize.xs, fontWeight: '800', letterSpacing: 0.6, marginBottom: Spacing.sm },
+  sizeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  sizeChip: { minWidth: 48, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.md, borderRadius: BorderRadius.md, borderWidth: 1.5, borderColor: Colors.cardBorder, backgroundColor: Colors.white },
+  sizeChipActive: { borderColor: Colors.black, backgroundColor: Colors.black },
+  sizeChipText: { color: Colors.textPrimary, fontSize: Typography.fontSize.sm, fontWeight: '700' },
+  sizeChipTextActive: { color: Colors.white },
   tryOnButton: { marginTop: Spacing.lg, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, borderRadius: BorderRadius.pill, backgroundColor: Colors.black },
   tryOnButtonText: { color: Colors.white, fontSize: Typography.fontSize.base, fontWeight: '800' },
   description: { marginTop: Spacing.lg, color: Colors.textPrimary, fontSize: Typography.fontSize.base, lineHeight: 23 },
