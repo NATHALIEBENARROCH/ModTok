@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { ClothingItem, useCloset } from '../context/ClosetContext';
 import { Outfit, useOutfit } from '../context/OutfitContext';
 import { useMarketplace } from '../context/MarketplaceContext';
@@ -51,8 +51,12 @@ type PieceState = {
 
 export default function SellOutfitScreen() {
   const navigation = useNavigation<any>();
-  const { items } = useCloset();
-  const { outfits } = useOutfit();
+  const route = useRoute<any>();
+  // Opened from an outfit's page ("Sell Outfit"): skip the picker and go straight to that outfit.
+  const startOutfitId: string | undefined = route.params?.outfitId;
+  const startHandled = useRef(false);
+  const { items, loading: itemsLoading } = useCloset();
+  const { outfits, loading: outfitsLoading } = useOutfit();
   const { myListings, sellerStatus, shipFrom, createOutfitListing, sellerCurrency } = useMarketplace();
   const money = (cents: number) => formatMoney(cents, sellerCurrency);
   const [outfit, setOutfit] = useState<Outfit | null>(null);
@@ -79,9 +83,13 @@ export default function SellOutfitScreen() {
     [itemsById, outfits],
   );
 
-  const chooseOutfit = (chosen: Outfit) => {
+  const chooseOutfit = (chosen: Outfit, fromOutfitPage = false) => {
     if (listedOutfitIds.has(chosen.id)) {
-      Alert.alert(t('Already for sale'), t('This outfit is already listed. You can find it on the Sell page.'));
+      Alert.alert(
+        t('Already for sale'),
+        t('This outfit is already listed. You can find it on the Sell page.'),
+        fromOutfitPage ? [{ text: t('OK'), onPress: () => navigation.goBack() }] : undefined,
+      );
       return;
     }
     const piecesInOtherOutfits = new Set(
@@ -199,8 +207,26 @@ export default function SellOutfitScreen() {
     }
   };
 
+  useEffect(() => {
+    if (!startOutfitId || startHandled.current || itemsLoading || outfitsLoading) return;
+    startHandled.current = true;
+    const start = outfits.find((candidate) => candidate.id === startOutfitId);
+    if (!start) return; // fall back to the normal outfit picker
+    const ownedPieces = start.item_ids.filter((id) => itemsById.has(id)).length;
+    if (ownedPieces < 2) {
+      Alert.alert(
+        t('Add more pieces'),
+        t('An outfit needs at least 2 pieces from your wardrobe.'),
+        [{ text: t('OK'), onPress: () => navigation.goBack() }],
+      );
+      return;
+    }
+    chooseOutfit(start, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startOutfitId, itemsLoading, outfitsLoading, outfits, itemsById]);
+
   const goBack = () => {
-    if (outfit) {
+    if (outfit && !startOutfitId) {
       setOutfit(null);
       return;
     }

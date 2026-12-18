@@ -1456,4 +1456,7 @@ export const FR: Record<string, string> = {
   " and the ": " et la ",
   "By continuing, you agree to the ": "En continuant, vous acceptez les ",
   "Please tick the box to agree to the Terms of Use and Privacy Policy.": "Cochez la case pour accepter les Conditions d’utilisation et la Politique de confidentialité.",
+  "Sell Outfit": "Vendre la tenue",
+  "Go to Sell": "Aller à Vendre",
+  "Add your ship-from address and set up payouts on the Sell tab (Step 1 and Step 2). Then come back and tap Sell Outfit.": "Ajoutez votre adresse d’expédition et configurez vos versements dans l’onglet Vendre (étape 1 et étape 2). Revenez ensuite et touchez Vendre la tenue.",
 };

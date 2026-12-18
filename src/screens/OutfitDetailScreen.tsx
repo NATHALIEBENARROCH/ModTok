@@ -25,6 +25,7 @@ import { uploadImageToSupabase } from '../lib/uploadImage';
 import TryOnSheet from '../components/TryOnSheet';
 import { shareOutfitMenu } from '../lib/shareOutfit';
 import { useSocial } from '../context/SocialContext';
+import { useMarketplace } from '../context/MarketplaceContext';
 import { tryOnCategory } from '../lib/tryOn';
 import { t, tn } from '../i18n';
 
@@ -132,6 +133,25 @@ export default function OutfitDetailScreen() {
   const [saving, setSaving] = useState(false);
   const [savedConfirmation, setSavedConfirmation] = useState(false);
   const [showTryOn, setShowTryOn] = useState(false);
+  const { sellerStatus } = useMarketplace();
+  const isMyOutfit = !!outfit && outfits.some((saved) => saved.id === outfit.id);
+
+  const sellThis = () => {
+    if (!outfit) return;
+    const sellerReady = sellerStatus.details_submitted && sellerStatus.charges_enabled && sellerStatus.payouts_enabled;
+    if (!sellerReady) {
+      Alert.alert(
+        t('Set up selling first'),
+        t('Add your ship-from address and set up payouts on the Sell tab (Step 1 and Step 2). Then come back and tap Sell Outfit.'),
+        [
+          { text: t('Not now'), style: 'cancel' },
+          { text: t('Go to Sell'), onPress: () => navigation.navigate('Main', { screen: 'Sell' }) },
+        ],
+      );
+      return;
+    }
+    navigation.navigate('SellOutfit', { outfitId: outfit.id });
+  };
 
   useEffect(() => {
     if (!outfit) return;
@@ -373,6 +393,12 @@ export default function OutfitDetailScreen() {
           <Ionicons name="share-outline" size={18} color={Colors.white} />
           <Text style={styles.editButtonText}>{t('Share Outfit')}</Text>
         </TouchableOpacity>
+        {isMyOutfit && (
+          <TouchableOpacity style={[styles.editButton, styles.sellButton]} onPress={sellThis}>
+            <Ionicons name="pricetag-outline" size={18} color={Colors.primary} />
+            <Text style={[styles.editButtonText, { color: Colors.primary }]}>{t('Sell Outfit')}</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity style={styles.editButton} onPress={openEditor}>
           <Ionicons name="create-outline" size={18} color={Colors.white} />
           <Text style={styles.editButtonText}>{t('Edit Outfit')}</Text>
@@ -633,6 +659,7 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary, textAlign: 'center' },
   editButton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.xs, marginTop: Spacing.lg, backgroundColor: Colors.primary, borderRadius: BorderRadius.pill, paddingVertical: Spacing.md },
   tryOnButton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.xs, marginTop: Spacing.lg, backgroundColor: Colors.textPrimary, borderRadius: BorderRadius.pill, paddingVertical: Spacing.md },
+  sellButton: { backgroundColor: Colors.white, borderWidth: 1.5, borderColor: Colors.primary },
   editButtonText: { color: Colors.white, fontSize: Typography.fontSize.sm, fontWeight: '700' },
   editorHeader: {
     alignItems: 'center', paddingHorizontal: Spacing.base, paddingVertical: Spacing.sm,
