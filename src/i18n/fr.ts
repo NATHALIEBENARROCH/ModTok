@@ -1388,4 +1388,10 @@ export const FR: Record<string, string> = {
   "The print photo could not be uploaded. Please check your connection and try again.": "La photo de l’imprimé n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.",
   "Add a photo of the piece first, then you can take its print.": "Ajoutez d’abord une photo de la pièce, puis vous pourrez prendre son imprimé.",
   "Edit saved colors and prints": "Modifier les couleurs et imprimés enregistrés",
+  "Terms of Use": "Conditions d’utilisation",
+  "I agree to the Terms of Use and Privacy Policy": "J’accepte les Conditions d’utilisation et la Politique de confidentialité",
+  "I am 18 or older and I agree to the ": "J’ai 18 ans ou plus et j’accepte les ",
+  " and the ": " et la ",
+  "By continuing, you agree to the ": "En continuant, vous acceptez les ",
+  "Please tick the box to agree to the Terms of Use and Privacy Policy.": "Cochez la case pour accepter les Conditions d’utilisation et la Politique de confidentialité.",
 };

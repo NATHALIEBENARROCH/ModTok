@@ -20,6 +20,7 @@ import { functionError } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
 import { ACCOUNT_TYPE_LABELS, usePortal } from '../context/PortalContext';
 import { t, isFrench } from '../i18n';
+import { openLink, PRIVACY_URL, SUPPORT_URL, TERMS_URL, WEBSITE_URL } from '../lib/legal';
 
 type SettingsScreenProps = {
   navigation: any;
@@ -207,22 +208,22 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
         {
           icon: 'information-circle-outline',
           label: t('About'),
-          onPress: () => {},
+          onPress: () => openLink(WEBSITE_URL),
         },
         {
           icon: 'help-circle-outline',
           label: t('Help'),
-          onPress: () => {},
+          onPress: () => openLink(SUPPORT_URL),
         },
         {
           icon: 'document-text-outline',
           label: t('Privacy Policy'),
-          onPress: () => {},
+          onPress: () => openLink(PRIVACY_URL),
         },
         {
           icon: 'newspaper-outline',
-          label: t('Terms of Service'),
-          onPress: () => {},
+          label: t('Terms of Use'),
+          onPress: () => openLink(TERMS_URL),
         },
       ],
     },
