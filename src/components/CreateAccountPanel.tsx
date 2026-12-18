@@ -16,6 +16,8 @@ import { useCloset } from '../context/ClosetContext';
 import AccountTypePicker from './AccountTypePicker';
 import { AccountType } from '../context/SocialContext';
 import { t, tn } from '../i18n';
+import TermsAgreement from './TermsAgreement';
+import { termsAcceptance } from '../lib/legal';
 
 // Turns a guest into a full account. The guest's wardrobe and outfits stay with them,
 // because the same profile simply gets an email and password added to it.
@@ -31,6 +33,7 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [accountType, setAccountType] = useState<AccountType>('member');
+  const [agreed, setAgreed] = useState(false);
 
   useEffect(() => {
     // If an email confirmation is already waiting (for example the app was closed), show that step.
@@ -81,12 +84,13 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
     if (!name.trim()) return setErrorMsg(t('Please enter your name.'));
     if (!cleanEmail) return setErrorMsg(t('Please enter your email.'));
     if (!validatePasswords()) return;
+    if (!agreed) return setErrorMsg(t('Please tick the box to agree to the Terms of Use and Privacy Policy.'));
 
     setLoading(true);
     setErrorMsg('');
     try {
       const { data, error } = await supabase.auth.updateUser(
-        { email: cleanEmail, data: { display_name: name.trim() } },
+        { email: cleanEmail, data: { display_name: name.trim(), ...termsAcceptance() } },
         { emailRedirectTo: Linking.createURL('account-confirmed') },
       );
       if (error) throw error;
@@ -232,6 +236,8 @@ export default function CreateAccountPanel({ onDone }: { onDone?: () => void }) 
         />
       </View>
       {passwordFields}
+
+      {mode === 'create' && <TermsAgreement checked={agreed} onChange={setAgreed} disabled={loading} />}
 
       {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 

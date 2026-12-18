@@ -20,6 +20,8 @@ import { supabase } from '../lib/supabase';
 import AccountTypePicker from '../components/AccountTypePicker';
 import { AccountType } from '../context/SocialContext';
 import { t } from '../i18n';
+import TermsAgreement, { GuestTermsNote } from '../components/TermsAgreement';
+import { termsAcceptance } from '../lib/legal';
 
 export default function SignInScreen() {
   const [isSignIn, setIsSignIn] = useState(true);
@@ -32,6 +34,7 @@ export default function SignInScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [accountType, setAccountType] = useState<AccountType>('member');
+  const [agreed, setAgreed] = useState(false);
 
   async function handleForgotPassword() {
     const resetEmail = email.trim().toLowerCase();
@@ -101,10 +104,15 @@ export default function SignInScreen() {
           setLoading(false);
           return;
         }
+        if (!agreed) {
+          setErrorMsg(t('Please tick the box to agree to the Terms of Use and Privacy Policy.'));
+          setLoading(false);
+          return;
+        }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: name, account_type: accountType } },
+          options: { data: { display_name: name, account_type: accountType, ...termsAcceptance() } },
         });
         if (error) {
           setErrorMsg(error.message);
@@ -225,6 +233,8 @@ export default function SignInScreen() {
               </TouchableOpacity>
             )}
 
+            {!isSignIn && <TermsAgreement checked={agreed} onChange={setAgreed} disabled={loading} />}
+
             {/* Error Message */}
             {errorMsg ? (
               <Text style={styles.errorText}>{errorMsg}</Text>
@@ -256,6 +266,7 @@ export default function SignInScreen() {
             <Text style={styles.guestNote}>
               {t('Start your wardrobe right away. Create an account anytime to buy, sell and share.')}
             </Text>
+            <GuestTermsNote />
 
             {/* Social sign-in (Apple / Google) removed until it is fully implemented:
                 App Review rejects buttons that do nothing (Guideline 2.1). */}
