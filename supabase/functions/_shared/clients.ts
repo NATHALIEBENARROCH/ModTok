@@ -50,3 +50,14 @@ export function buyerProtectionFee(): { fixedCents: number; bps: number } {
     bps: intSetting('BUYER_PROTECTION_BPS', 500, 2000),
   };
 }
+
+// Share of the item price ModTok keeps when a Brand account sells (1000 = 10%),
+// starting 3 months (BRAND_FREE_DAYS) after the account became a brand.
+// Regular sellers, stylists and influencers pay no seller fee.
+export function brandSaleBps(brandSince: string | null | undefined, now = new Date()): number {
+  const freeDays = intSetting('BRAND_FREE_DAYS', 92, 3650);
+  const since = brandSince ? new Date(brandSince) : now;
+  const freeUntil = since.getTime() + freeDays * 24 * 60 * 60 * 1000;
+  if (Number.isNaN(freeUntil) || now.getTime() < freeUntil) return 0;
+  return intSetting('BRAND_SALE_BPS', 1000, 3000);
+}

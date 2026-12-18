@@ -43,6 +43,7 @@ import StudioScreen from "../screens/StudioScreen";
 import ClientClosetScreen from "../screens/ClientClosetScreen";
 import ClientBulkAddScreen from "../screens/ClientBulkAddScreen";
 import StylistPricesScreen from "../screens/StylistPricesScreen";
+import BrandListScreen from "../screens/BrandListScreen";
 import AccountTypeScreen from "../screens/AccountTypeScreen";
 import MyStylistsScreen from "../screens/MyStylistsScreen";
 import AcceptInviteScreen from "../screens/AcceptInviteScreen";
@@ -117,8 +118,8 @@ const STYLIST_GATE = {
 };
 const AccountTypeGated = withAccount(AccountTypeScreen, {
   icon: "star-outline",
-  title: t('Stylists and influencers'),
-  message: t('Create a free account to open your stylist or influencer studio.'),
+  title: t('Stylists, influencers and brands'),
+  message: t('Create a free account to open your stylist, influencer or brand studio.'),
 });
 const MyStylistsGated = withAccount(MyStylistsScreen, STYLIST_GATE);
 // Anyone can watch ModTok Live; going live and bidding need a real account.
@@ -134,7 +135,7 @@ const BidderSetupGated = withAccount(BidderSetupScreen, {
 });
 const AcceptInviteGated = withAccount(AcceptInviteScreen, STYLIST_GATE);
 
-/** The first tab is your closet, or your studio when a stylist/influencer switches to it. */
+/** The first tab is your closet, or your studio when a stylist/influencer/brand switches to it. */
 function HomeOrStudio() {
   const { portal } = usePortal();
   return portal === "pro" ? <StudioScreen /> : <HomeScreen />;
@@ -299,6 +300,7 @@ export default function AppNavigator() {
         <Stack.Screen name="Activity" component={ActivityGated} />
         <Stack.Screen name="ClientCloset" component={ClientClosetScreen} />
         <Stack.Screen name="ClientBulkAdd" component={ClientBulkAddScreen} />
+        <Stack.Screen name="BrandList" component={BrandListScreen} />
         <Stack.Screen name="StylistPrices" component={StylistPricesScreen} />
         <Stack.Screen name="AccountType" component={AccountTypeGated} />
         <Stack.Screen name="MyStylists" component={MyStylistsGated} />

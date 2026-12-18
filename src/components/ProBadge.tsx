@@ -5,15 +5,15 @@ import { Colors, BorderRadius } from '../theme';
 import { AccountType } from '../context/SocialContext';
 import { t } from '../i18n';
 
-/** Small "Stylist" / "Influencer" badge next to a pro's name. Nothing for members. */
+/** Small "Stylist" / "Influencer" / "Brand" badge next to a pro's name. Nothing for members. */
 export default function ProBadge({ type, size = 'small', align = 'center' }: { type?: AccountType | null; size?: 'small' | 'large'; align?: 'center' | 'flex-start' }) {
-  if (type !== 'stylist' && type !== 'influencer') return null;
+  if (type !== 'stylist' && type !== 'influencer' && type !== 'brand') return null;
   const large = size === 'large';
   return (
     <View style={[styles.badge, large && styles.badgeLarge, { alignSelf: align }]}>
       <Ionicons name="checkmark-circle" size={large ? 14 : 11} color={Colors.white} />
       <Text style={[styles.text, large && styles.textLarge]}>
-        {type === 'stylist' ? t('Stylist') : t('Influencer')}
+        {type === 'stylist' ? t('Stylist') : type === 'brand' ? t('Brand') : t('Influencer')}
       </Text>
     </View>
   );

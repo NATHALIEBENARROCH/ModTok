@@ -23,7 +23,15 @@ const REGIONS: { region: MarketRegion; label: string }[] = [
 ];
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 
-function ListingCard({ listing, onPress, inBundle }: { listing: MarketplaceListing; onPress: () => void; inBundle: boolean }) {
+/** A brand piece in several sizes is one card; this is the list of its sizes. */
+function sizesOf(listing: MarketplaceListing, all: MarketplaceListing[]): string[] {
+  if (!listing.size_group) return [];
+  return all
+    .filter((other) => other.size_group === listing.size_group && other.size)
+    .map((other) => other.size as string);
+}
+
+function ListingCard({ listing, sizes, onPress, inBundle }: { listing: MarketplaceListing; sizes: string[]; onPress: () => void; inBundle: boolean }) {
   const image = listing.image_urls?.[0];
   const sellerName = listing.seller?.display_name || listing.seller?.username || t('ModTok seller');
   return (
@@ -48,6 +56,7 @@ function ListingCard({ listing, onPress, inBundle }: { listing: MarketplaceListi
       )}
       <Text style={styles.cardTitle} numberOfLines={1}>{listing.title}</Text>
       <Text style={styles.cardMeta} numberOfLines={1}>{listing.brand || t(listing.category)} · {sellerName}</Text>
+      {sizes.length > 1 && <Text style={styles.cardSizes} numberOfLines={1}>{t('Sizes {sizes}', { sizes: sizes.join(' · ') })}</Text>}
       <View style={styles.priceRow}>
         <Text style={styles.price}>{formatMoney(listing.price_cents, listing.currency)}</Text>
         <Text style={styles.shipping}>{t('+ {price} shipping', { price: formatMoney(listing.shipping_price_cents, listing.currency) })}</Text>
@@ -83,8 +92,14 @@ export default function MarketplaceScreen() {
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
+    const seenGroups = new Set<string>();
     return listings.filter((listing) => {
       if (sellerFilter && listing.seller_id !== sellerFilter) return false;
+      // A brand piece in several sizes shows once.
+      if (listing.size_group) {
+        if (seenGroups.has(listing.size_group)) return false;
+        seenGroups.add(listing.size_group);
+      }
       const inCategory = category === 'All' || listing.category === category;
       const searchable = `${listing.title} ${listing.brand ?? ''} ${listing.category} ${listing.description}`.toLowerCase();
       return inCategory && (!normalized || searchable.includes(normalized));
@@ -195,6 +210,7 @@ export default function MarketplaceScreen() {
         renderItem={({ item }) => (
           <ListingCard
             listing={item}
+            sizes={sizesOf(item, listings)}
             inBundle={Boolean(bundle?.listingIds.includes(item.id))}
             onPress={() => navigation.navigate('ProductDetail', { listingId: item.id })}
           />
@@ -272,6 +288,7 @@ const styles = StyleSheet.create({
   bundleBarAction: { color: Colors.primaryLight, fontSize: Typography.fontSize.sm, fontWeight: '800' },
   cardTitle: { marginTop: Spacing.sm, color: Colors.textPrimary, fontSize: Typography.fontSize.sm, fontWeight: '800' },
   cardMeta: { marginTop: 2, color: Colors.textSecondary, fontSize: Typography.fontSize.xs, lineHeight: 16 },
+  cardSizes: { marginTop: 2, color: Colors.primary, fontSize: Typography.fontSize.xs, fontWeight: '700' },
   priceRow: { marginTop: 5 },
   price: { color: Colors.primaryDark, fontSize: Typography.fontSize.base, fontWeight: '800' },
   shipping: { marginTop: 1, color: Colors.textSecondary, fontSize: 10, fontWeight: '600' },

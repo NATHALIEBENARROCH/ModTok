@@ -1,4 +1,4 @@
-import { buyerProtectionFee, requireUser, stripe, supabaseAdmin } from '../_shared/clients.ts';
+import { brandSaleBps, buyerProtectionFee, requireUser, stripe, supabaseAdmin } from '../_shared/clients.ts';
 import { errorResponse, handleCors, jsonResponse } from '../_shared/http.ts';
 
 type ShippingAddress = {
@@ -110,14 +110,33 @@ Deno.serve(async (request) => {
     if (order.stripe_payment_intent_id) {
       paymentIntent = await stripe.paymentIntents.retrieve(order.stripe_payment_intent_id);
     } else {
+      // Brand accounts: after their free first 3 months, ModTok keeps a share of the item
+      // price (other sellers keep 100%).
+      const { data: sellerProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('account_type, brand_since')
+        .eq('id', order.seller_id)
+        .maybeSingle();
+      const brandBps = sellerProfile?.account_type === 'brand' ? brandSaleBps(sellerProfile.brand_since) : 0;
+      const brandFee = Math.round((order.item_amount_cents ?? 0) * brandBps / 10000);
+      if (brandFee > 0) {
+        const { error: brandFeeError } = await supabaseAdmin
+          .from('orders')
+          .update({ brand_fee_cents: brandFee, seller_net_cents: order.seller_net_cents - brandFee })
+          .eq('id', order.id);
+        if (brandFeeError) throw brandFeeError;
+        order.brand_fee_cents = brandFee;
+        order.seller_net_cents -= brandFee;
+      }
       paymentIntent = await stripe.paymentIntents.create(
         {
           amount: order.total_amount_cents,
           currency,
           automatic_payment_methods: { enabled: true },
           // ModTok keeps the buyer's Buyer Protection fee plus the shipping money, which pays
-          // for the prepaid label. The seller receives the full item price.
-          application_fee_amount: order.platform_fee_cents + (order.platform_shipping_cents ?? 0),
+          // for the prepaid label. The seller receives the full item price (brands: minus
+          // ModTok's brand share).
+          application_fee_amount: order.platform_fee_cents + (order.platform_shipping_cents ?? 0) + (order.brand_fee_cents ?? 0),
           transfer_data: { destination: sellerAccount.stripe_account_id },
           on_behalf_of: sellerAccount.stripe_account_id,
           description: `ModTok order ${order.id}`,

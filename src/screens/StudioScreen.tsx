@@ -21,9 +21,13 @@ import { usePortal } from '../context/PortalContext';
 import { avatarFor, personName, useSocial } from '../context/SocialContext';
 import { ClientLink, createClientInvite, endClientLink, getMyClients, inviteLink, profileLink } from '../lib/proClients';
 import ShopMyLooks from '../components/ShopMyLooks';
+import { useMarketplace } from '../context/MarketplaceContext';
+import { MarketplaceListing, formatMoney } from '../types/marketplace';
+import { BRAND_FEE_PERCENT, brandFreeUntil, sortSizes, useBrandSince } from '../lib/brand';
 import { t, tn } from '../i18n';
 
-// The pro portal: Stylist studio (clients) or Influencer studio (shop-my-looks page).
+// The pro portal: Stylist studio (clients), Influencer studio (shop-my-looks page)
+// or Brand studio (collection, sizes and stock).
 export default function StudioScreen() {
   const { accountType } = usePortal();
   return (
@@ -32,7 +36,7 @@ export default function StudioScreen() {
         <ModTokLogo size="small" />
       </View>
       <PortalSwitcher />
-      {accountType === 'stylist' ? <StylistStudio /> : <InfluencerStudio />}
+      {accountType === 'stylist' ? <StylistStudio /> : accountType === 'brand' ? <BrandStudio /> : <InfluencerStudio />}
     </SafeAreaView>
   );
 }
@@ -229,6 +233,164 @@ function InfluencerStudio() {
   );
 }
 
+function BrandStudio() {
+  const navigation = useNavigation<any>();
+  const { myProfile, myUserId } = useSocial();
+  const { myListings, sellerStatus, refreshListings, setListingStock } = useMarketplace();
+  const brandSince = useBrandSince();
+  const [refreshing, setRefreshing] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const payoutsReady = sellerStatus.details_submitted && sellerStatus.charges_enabled && sellerStatus.payouts_enabled;
+  const brandName = myProfile?.display_name ?? '';
+
+  useFocusEffect(useCallback(() => { void refreshListings(); }, [refreshListings]));
+
+  // Brand pieces for sale, one group per piece with its sizes.
+  const groups = (() => {
+    const map = new Map<string, MarketplaceListing[]>();
+    for (const listing of myListings) {
+      if (listing.status !== 'active' || listing.listing_kind !== 'item') continue;
+      if (!listing.size_group && !listing.source_item_id) continue;
+      const key = listing.size_group ?? listing.id;
+      map.set(key, [...(map.get(key) ?? []), listing]);
+    }
+    return Array.from(map.values()).map((rows) => sortSizes(rows));
+  })();
+  const unitsInStock = groups.flat().reduce((sum, l) => sum + (l.stock ?? 1), 0);
+  const soldCount = myListings.filter((l) => l.status === 'sold' && (l.size_group || l.source_item_id)).length;
+  const freeUntil = brandFreeUntil(brandSince);
+  const inFreePeriod = !freeUntil || freeUntil.getTime() > Date.now();
+
+  const shareShop = async () => {
+    if (!myUserId) return;
+    await Share.share({
+      message: t('Shop {name} on ModTok, and try the pieces on before you buy: {profileLink}', { name: brandName || t('our collection'), profileLink: profileLink(myUserId) }),
+    });
+  };
+
+  const changeStock = async (listing: MarketplaceListing, delta: number) => {
+    const next = (listing.stock ?? 1) + delta;
+    const apply = async () => {
+      try {
+        setBusyId(listing.id);
+        await setListingStock(listing.id, next);
+      } catch (e: any) {
+        Alert.alert(t('Not saved'), e?.message ?? t('Please try again.'));
+      } finally {
+        setBusyId(null);
+      }
+    };
+    if (next <= 0) {
+      Alert.alert(t('Take this size off sale?'), t('You can list it again any time.'), [
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Take off sale'), style: 'destructive', onPress: apply },
+      ]);
+      return;
+    }
+    await apply();
+  };
+
+  return (
+    <ScrollView
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refreshListings(); setRefreshing(false); }} />}
+    >
+      <Text style={styles.title}>{brandName || t('Your brand')}</Text>
+      <Text style={styles.subtitle}>{t('Upload your collection, sell each piece in every size, and let shoppers try it on before they buy.')}</Text>
+
+      {!payoutsReady && (
+        <TouchableOpacity style={styles.setupCard} onPress={() => navigation.navigate('Sell')}>
+          <Ionicons name="card-outline" size={22} color={Colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.infoTitle}>{t('Set up payouts to start selling')}</Text>
+            <Text style={styles.infoText}>{t('On the Sell tab: Step 1 ship-from address, Step 2 payouts.')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={Colors.mediumGray} />
+        </TouchableOpacity>
+      )}
+
+      <TouchableOpacity style={styles.primaryBtn} onPress={() => navigation.navigate('ClientBulkAdd', { own: true, name: brandName, brandName })}>
+        <Ionicons name="cloud-upload-outline" size={18} color={Colors.white} />
+        <Text style={styles.primaryBtnText}>{t('Add your collection')}</Text>
+      </TouchableOpacity>
+
+      <View style={styles.quickRow}>
+        {[
+          { icon: 'pricetags-outline', label: t('List a piece'), go: () => navigation.navigate('BrandList') },
+          { icon: 'share-outline', label: t('Share my shop'), go: shareShop },
+          { icon: 'eye-outline', label: t('View my shop'), go: () => myUserId && navigation.navigate('UserProfile', { userId: myUserId }) },
+        ].map((q) => (
+          <TouchableOpacity key={q.label} style={styles.quickBtn} onPress={q.go}>
+            <Ionicons name={q.icon as any} size={22} color={Colors.primary} />
+            <Text style={styles.quickText}>{q.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.statsRow}>
+        {[
+          { value: groups.length, label: t('Pieces for sale') },
+          { value: unitsInStock, label: t('In stock') },
+          { value: soldCount, label: t('Sold') },
+        ].map((stat) => (
+          <View key={stat.label} style={styles.statBox}>
+            <Text style={styles.statValue}>{stat.value}</Text>
+            <Text style={styles.statLabel}>{stat.label}</Text>
+          </View>
+        ))}
+      </View>
+
+      <Text style={styles.sectionTitle}>{t('Stock')}</Text>
+      {groups.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Ionicons name="storefront-outline" size={36} color={Colors.primary} />
+          <Text style={styles.emptyTitle}>{t('Nothing for sale yet')}</Text>
+          <Text style={styles.emptyText}>{t('1. Add your collection (photos, up to 30 at a time).\n2. Tap “List a piece”, choose sizes and how many you have.')}</Text>
+        </View>
+      ) : groups.map((rows) => (
+        <View key={rows[0].size_group ?? rows[0].id} style={styles.stockCard}>
+          <View style={styles.stockHead}>
+            {!!rows[0].image_urls?.[0] && <Image source={{ uri: rows[0].image_urls[0] }} style={styles.stockImage} resizeMode="contain" />}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.clientName} numberOfLines={1}>{rows[0].title}</Text>
+              <Text style={styles.clientMeta}>{formatMoney(rows[0].price_cents, rows[0].currency)}</Text>
+            </View>
+          </View>
+          {rows.map((listing) => (
+            <View key={listing.id} style={styles.stockLine}>
+              <Text style={styles.stockSize}>{listing.size || t('One size')}</Text>
+              <TouchableOpacity style={styles.stepBtn} disabled={busyId === listing.id} onPress={() => changeStock(listing, -1)} accessibilityLabel={t('One less')}>
+                <Ionicons name="remove" size={16} color={Colors.textPrimary} />
+              </TouchableOpacity>
+              <Text style={styles.stockCount}>{listing.stock ?? 1}</Text>
+              <TouchableOpacity style={styles.stepBtn} disabled={busyId === listing.id} onPress={() => changeStock(listing, 1)} accessibilityLabel={t('One more')}>
+                <Ionicons name="add" size={16} color={Colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+      ))}
+
+      <View style={styles.infoCard}>
+        <Ionicons name="pricetag-outline" size={22} color={Colors.primary} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.infoTitle}>
+            {inFreePeriod
+              ? (freeUntil ? t('Free until {date}', { date: freeUntil.toLocaleDateString() }) : t('Free for your first 3 months'))
+              : t('ModTok keeps {percent}% of each sale', { percent: BRAND_FEE_PERCENT })}
+          </Text>
+          <Text style={styles.infoText}>
+            {inFreePeriod
+              ? t('You keep 100% of your prices for 3 months. After that, ModTok keeps {percent}% of the item price.', { percent: BRAND_FEE_PERCENT })
+              : t('Buyers pay shipping and Buyer Protection. You get a prepaid label for every order.')}
+          </Text>
+        </View>
+      </View>
+      <View style={{ height: 120 }} />
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: Colors.background },
   header: { alignItems: 'center', paddingVertical: Spacing.sm },
@@ -274,4 +436,16 @@ const styles = StyleSheet.create({
   quickBtn: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: Colors.white, borderRadius: BorderRadius.md, paddingVertical: Spacing.md, ...Shadows.card },
   quickText: { fontSize: Typography.fontSize.xs, fontWeight: '600', color: Colors.textPrimary },
   errorText: { color: Colors.primaryDark, textAlign: 'center', marginTop: Spacing.xl },
+  setupCard: { flexDirection: 'row', gap: Spacing.md, alignItems: 'center', backgroundColor: '#F9E5E1', borderRadius: BorderRadius.md, padding: Spacing.md, marginBottom: Spacing.base },
+  statsRow: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.sm },
+  statBox: { flex: 1, alignItems: 'center', backgroundColor: Colors.white, borderRadius: BorderRadius.md, paddingVertical: Spacing.md, ...Shadows.card },
+  statValue: { fontSize: Typography.fontSize.xl, fontWeight: '800', color: Colors.textPrimary },
+  statLabel: { fontSize: Typography.fontSize.xs, color: Colors.textSecondary, marginTop: 2 },
+  stockCard: { backgroundColor: Colors.white, borderRadius: BorderRadius.md, padding: Spacing.md, marginBottom: Spacing.sm, ...Shadows.card },
+  stockHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.xs },
+  stockImage: { width: 44, height: 54, borderRadius: BorderRadius.sm, backgroundColor: '#FFFDF9' },
+  stockLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: 6, borderTopWidth: 1, borderTopColor: Colors.cardBorder },
+  stockSize: { flex: 1, fontSize: Typography.fontSize.base, fontWeight: '700', color: Colors.textPrimary },
+  stepBtn: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: Colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  stockCount: { minWidth: 30, textAlign: 'center', fontSize: Typography.fontSize.base, fontWeight: '800', color: Colors.textPrimary },
 });

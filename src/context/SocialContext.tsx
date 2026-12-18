@@ -77,11 +77,11 @@ export interface ProfileDetails {
   website: string | null;
   followers: number;
   following: number;
-  /** 'member' (for myself), 'stylist' or 'influencer'. */
+  /** 'member' (for myself), 'stylist', 'influencer' or 'brand'. */
   account_type: AccountType;
 }
 
-export type AccountType = 'member' | 'stylist' | 'influencer';
+export type AccountType = 'member' | 'stylist' | 'influencer' | 'brand';
 
 export type FeedMode = 'forYou' | 'following';
 
@@ -225,7 +225,7 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       website: data.website ?? null,
       followers: data.followers ?? 0,
       following: data.following ?? 0,
-      account_type: (['stylist', 'influencer'].includes(data.account_type) ? data.account_type : 'member') as AccountType,
+      account_type: (['stylist', 'influencer', 'brand'].includes(data.account_type) ? data.account_type : 'member') as AccountType,
     };
   }, []);
 

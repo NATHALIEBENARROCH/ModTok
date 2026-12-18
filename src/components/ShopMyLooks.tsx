@@ -5,17 +5,24 @@ import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 
-type ShopPiece = { id: string; title: string; price_cents: number; image_urls: string[] | null };
+type ShopPiece = { id: string; title: string; price_cents: number; image_urls: string[] | null; size_group?: string | null };
 
 export async function getShopPieces(sellerId: string): Promise<ShopPiece[]> {
   const { data } = await supabase
     .from('marketplace_listings')
-    .select('id, title, price_cents, image_urls')
+    .select('*')
     .eq('seller_id', sellerId)
     .eq('status', 'active')
     .order('created_at', { ascending: false })
-    .limit(30);
-  return (data ?? []) as ShopPiece[];
+    .limit(60);
+  // A brand's piece in several sizes shows once.
+  const seen = new Set<string>();
+  return ((data ?? []) as ShopPiece[]).filter((piece) => {
+    if (!piece.size_group) return true;
+    if (seen.has(piece.size_group)) return false;
+    seen.add(piece.size_group);
+    return true;
+  }).slice(0, 30);
 }
 
 /** A row of the pieces a stylist or influencer is selling, shown on their profile. */

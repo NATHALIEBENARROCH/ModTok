@@ -11,7 +11,7 @@ export default function PortalSwitcher() {
   if (!isPro) return null;
   const options: { key: Portal; label: string; icon: string }[] = [
     { key: 'me', label: t('My closet'), icon: 'shirt-outline' },
-    { key: 'pro', label: studioName(accountType), icon: accountType === 'stylist' ? 'people-outline' : 'star-outline' },
+    { key: 'pro', label: studioName(accountType), icon: accountType === 'stylist' ? 'people-outline' : accountType === 'brand' ? 'storefront-outline' : 'star-outline' },
   ];
   return (
     <View style={styles.wrap}>

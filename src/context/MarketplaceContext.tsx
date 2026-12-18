@@ -54,6 +54,19 @@ type NewListing = {
   package_size: PackageSize;
 };
 
+/** A brand piece listed in one or more sizes, each with its own stock. */
+export type NewBrandListing = {
+  source_item_id: string;
+  title: string;
+  description: string;
+  category: string;
+  brand?: string;
+  image_urls: string[];
+  price_cents: number;
+  package_size: PackageSize;
+  sizes: { size: string; stock: number }[];
+};
+
 export type NewOutfitListing = {
   outfit_id: string;
   title: string;
@@ -102,6 +115,10 @@ type MarketplaceContextType = {
   openSellerDashboard: () => Promise<string>;
   createListing: (listing: NewListing) => Promise<MarketplaceListing>;
   createOutfitListing: (listing: NewOutfitListing) => Promise<MarketplaceListing>;
+  /** Brands: list a piece in several sizes with stock. */
+  createBrandListing: (listing: NewBrandListing) => Promise<void>;
+  /** Brands: change how many of a size are for sale (0 takes it off sale). */
+  setListingStock: (listingId: string, stock: number) => Promise<void>;
   archiveListing: (listingId: string) => Promise<void>;
   shippingRates: ShippingRate[];
   shippingRate: (size: PackageSize) => ShippingRate;
@@ -502,6 +519,59 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
 
   const clearBundle = useCallback(() => setBundle(null), []);
 
+  const createBrandListing = useCallback(async (listing: NewBrandListing) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error(t('Please sign in again.'));
+    if (!sellerStatus.details_submitted || !sellerStatus.charges_enabled || !sellerStatus.payouts_enabled) {
+      throw new Error(t('Complete seller payout setup before publishing this item.'));
+    }
+    const sizes = listing.sizes.filter((s) => s.stock > 0);
+    if (sizes.length === 0) throw new Error(t('Add at least one size with stock.'));
+    const { sizes: _sizes, ...piece } = listing;
+    const row = (size: { size: string; stock: number }, sizeGroup: string | null) => ({
+      ...piece,
+      size: size.size || null,
+      stock: Math.min(999, Math.max(1, Math.round(size.stock))),
+      size_group: sizeGroup,
+      condition: 'new_with_tags',
+      listing_kind: 'item',
+      seller_id: user.id,
+      // The server sets the real currency from the ship-from country.
+      currency: sellerCurrency,
+      status: 'active',
+    });
+    // The first size's id ties all the sizes of this piece together.
+    const { data: first, error } = await supabase
+      .from('marketplace_listings')
+      .insert(row(sizes[0], null))
+      .select('id')
+      .single();
+    if (error) throw error;
+    const group = first.id as string;
+    const { error: groupError } = await supabase.from('marketplace_listings').update({ size_group: group }).eq('id', group);
+    if (groupError) throw groupError;
+    if (sizes.length > 1) {
+      const { error: restError } = await supabase
+        .from('marketplace_listings')
+        .insert(sizes.slice(1).map((size) => row(size, group)));
+      if (restError) throw restError;
+    }
+    await refreshListings();
+  }, [refreshListings, sellerStatus, sellerCurrency]);
+
+  const setListingStock = useCallback(async (listingId: string, stock: number) => {
+    const update = stock <= 0
+      ? { status: 'archived', reserved_until: null }
+      : { stock: Math.min(999, Math.round(stock)) };
+    const { error } = await supabase
+      .from('marketplace_listings')
+      .update(update)
+      .eq('id', listingId)
+      .eq('status', 'active');
+    if (error) throw error;
+    await refreshListings();
+  }, [refreshListings]);
+
   const archiveListing = useCallback(async (listingId: string) => {
     const { error } = await supabase
       .from('marketplace_listings')
@@ -556,6 +626,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       openSellerDashboard,
       createListing,
       createOutfitListing,
+      createBrandListing,
+      setListingStock,
       archiveListing,
       shippingRates,
       shippingRate,
