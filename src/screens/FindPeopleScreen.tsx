@@ -1,6 +1,6 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography, BorderRadius } from '../theme';
 import { PersonSummary, useSocial } from '../context/SocialContext';
@@ -55,6 +55,7 @@ export default function FindPeopleScreen({ navigation }: { navigation: any }) {
           autoCorrect={false}
           autoFocus
           returnKeyType="search"
+          onSubmitEditing={() => Keyboard.dismiss()}
         />
         {!!term && (
           <TouchableOpacity onPress={() => setTerm('')} accessibilityLabel={t('Clear search')}>
@@ -71,7 +72,11 @@ export default function FindPeopleScreen({ navigation }: { navigation: any }) {
         <FlatList
           data={results}
           keyExtractor={(person) => person.id}
+          style={styles.list}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+          showsVerticalScrollIndicator
           renderItem={({ item }) => (
             <PersonRow person={item} onPress={() => navigation.push('UserProfile', { userId: item.id })} />
           )}
@@ -97,6 +102,7 @@ const styles = StyleSheet.create({
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginHorizontal: Spacing.base, marginBottom: Spacing.sm, paddingHorizontal: Spacing.md, minHeight: 44, backgroundColor: Colors.white, borderRadius: BorderRadius.pill, borderWidth: 1, borderColor: Colors.cardBorder },
   searchInput: { flex: 1, color: Colors.textPrimary, fontSize: Typography.fontSize.base, paddingVertical: Spacing.sm },
   sectionTitle: { paddingHorizontal: Spacing.base, paddingTop: Spacing.sm, paddingBottom: Spacing.xs, color: Colors.textSecondary, fontSize: Typography.fontSize.xs, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
+  list: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center', padding: Spacing.xl },
   emptyText: { color: Colors.textSecondary, fontSize: Typography.fontSize.sm, textAlign: 'center', lineHeight: 20 },
 });
