@@ -353,6 +353,19 @@ export default function StyleScreen() {
     setEditingIndex(null);
   };
 
+  // Swipe a piece left or right to flip to the next or previous one in that category.
+  // Only clearly sideways moves are taken, so scrolling the page up and down still works.
+  const buildSwipeResponder = (slotIndex: number, count: number) =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gs) =>
+        count > 1 && Math.abs(gs.dx) > 12 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.5,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderRelease: (_, gs) => {
+        if (gs.dx <= -40 || gs.vx <= -0.5) navigate(slotIndex, "next");
+        else if (gs.dx >= 40 || gs.vx >= 0.5) navigate(slotIndex, "prev");
+      },
+    });
+
   const buildPanResponder = (index: number) =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -433,7 +446,7 @@ export default function StyleScreen() {
       </TouchableOpacity>
 
       <Text style={styles.hint}>
-        <Ionicons name="swap-vertical-outline" size={12} /> {' '}{t('Drag handle to reorder · Tap label to change category')}
+        <Ionicons name="swap-vertical-outline" size={12} /> {' '}{t('Swipe a piece left or right to pick · Drag handle to reorder')}
       </Text>
 
       <ScrollView
@@ -517,11 +530,13 @@ export default function StyleScreen() {
                           }
                         />
                       </TouchableOpacity>
-                      <Image
-                        source={{ uri: currentItem.image }}
-                        style={styles.itemImage}
-                        resizeMode="contain"
-                      />
+                      <View style={styles.itemImage} {...buildSwipeResponder(slotIndex, slot.items.length).panHandlers}>
+                        <Image
+                          source={{ uri: currentItem.image }}
+                          style={styles.itemImageFill}
+                          resizeMode="contain"
+                        />
+                      </View>
                       <TouchableOpacity
                         onPress={() => navigate(slotIndex, "next")}
                         style={styles.arrowBtn}
@@ -1088,6 +1103,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   itemImage: { flex: 1, height: 140, borderRadius: BorderRadius.sm },
+  itemImageFill: { width: "100%", height: "100%", borderRadius: BorderRadius.sm },
   itemInfo: {
     flexDirection: "row",
     justifyContent: "space-between",
