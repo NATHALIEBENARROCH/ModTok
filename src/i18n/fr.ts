@@ -978,6 +978,7 @@ export const FR: Record<string, string> = {
   "Posted to your Story ✓": "Publiée dans votre story ✓",
   "Posted to your Feed ✓": "Publiée dans votre fil ✓",
   "Drag handle to reorder · Tap label to change category": "Faites glisser la poignée pour réordonner · Touchez le nom pour changer de catégorie",
+  "Swipe a piece left or right to pick · Drag handle to reorder": "Glissez une pièce à gauche ou à droite pour choisir · Faites glisser la poignée pour réordonner",
   "No items in {category}": "Aucune pièce dans {category}",
   "Add Category": "Ajouter une catégorie",
   "Save Outfit": "Enregistrer la tenue",

@@ -20,6 +20,38 @@ import { useCategories } from '../context/CategoryContext';
 import EditCategoriesSheet from '../components/EditCategoriesSheet';
 import { t, tn } from '../i18n';
 
+// Swipe left and right through the pieces of a category right on its Sort card.
+// A tap still opens the category (the card's own onPress), a sideways swipe flips pieces.
+function PiecesCarousel({ images }: { images: string[] }) {
+  const [width, setWidth] = useState(0);
+  const [page, setPage] = useState(0);
+  if (images.length <= 1) {
+    return <Image source={{ uri: images[0] }} style={styles.categoryImage} resizeMode="contain" />;
+  }
+  return (
+    <View style={styles.carousel} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {width > 0 && (
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={32}
+          onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+        >
+          {images.map((uri, index) => (
+            <View key={`${uri}-${index}`} style={[styles.carouselPage, { width }]}>
+              <Image source={{ uri }} style={styles.categoryImage} resizeMode="contain" />
+            </View>
+          ))}
+        </ScrollView>
+      )}
+      <View style={styles.carouselCounter} pointerEvents="none">
+        <Text style={styles.carouselCounterText}>{Math.min(page + 1, images.length)} / {images.length}</Text>
+      </View>
+    </View>
+  );
+}
+
 const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   all: 'apps-outline',
   dresses: 'woman-outline',
@@ -120,7 +152,7 @@ export default function HomeScreen() {
             >
               <View style={styles.cardArtwork}>
                 {featuredItem?.image ? (
-                  <Image source={{ uri: featuredItem.image }} style={styles.categoryImage} resizeMode="contain" />
+                  <PiecesCarousel images={categoryItems.filter((i) => !!i.image).slice(0, 30).map((i) => i.image as string)} />
                 ) : (
                   <View style={styles.emptyArtwork}>
                     <Ionicons name={iconFor(category)} size={54} color={Colors.primary} />
@@ -288,6 +320,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderBottomWidth: 1,
     borderBottomColor: Colors.cardBorder,
+  },
+  carousel: {
+    width: '100%',
+    height: '100%',
+  },
+  carouselPage: {
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  carouselCounter: {
+    position: 'absolute',
+    bottom: 8,
+    alignSelf: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  carouselCounterText: {
+    color: Colors.white,
+    fontSize: 12,
+    fontWeight: '700',
   },
   categoryImage: {
     width: '92%',
