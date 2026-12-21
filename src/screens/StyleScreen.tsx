@@ -9,7 +9,6 @@ import {
   ScrollView,
   useWindowDimensions,
   Modal,
-  Share,
   FlatList,
   PanResponder,
   Animated,
@@ -31,6 +30,8 @@ import TryOnSheet from '../components/TryOnSheet';
 import StyleMeSheet from '../components/StyleMeSheet';
 import { tryOnCategory } from '../lib/tryOn';
 import { t } from '../i18n';
+import { openShareBar } from '../lib/shareBar';
+import { profileLink } from '../lib/proClients';
 
 
 const ALL_CATEGORIES = [
@@ -127,7 +128,7 @@ export default function StyleScreen() {
   const [shareCaption, setShareCaption] = useState("");
   const [sharedOutfit, setSharedOutfit] = useState<false | 'feed' | 'story'>(false);
   const [postingShare, setPostingShare] = useState(false);
-  const { createPost } = useSocial();
+  const { createPost, myUserId } = useSocial();
 
   // Add new category slot
   const [addPickerVisible, setAddPickerVisible] = useState(false);
@@ -910,9 +911,13 @@ export default function StyleScreen() {
               style={[styles.confirmSaveBtn, { marginTop: Spacing.sm, backgroundColor: Colors.white, borderWidth: 1.5, borderColor: Colors.primary }]}
               onPress={() => {
                 setShareModalVisible(false);
-                void Share.share({
+                openShareBar({
                   message: shareCaption.trim() || t('My ModTok look'),
-                  ...(sharePieceUrls()[0] ? { url: sharePieceUrls()[0] } : {}),
+                  link: myUserId ? profileLink(myUserId) : null,
+                  image: sharePieceUrls()[0] ?? null,
+                  onInstagramStory: sharePieceUrls().length
+                    ? () => navigation.navigate('InstagramShare', { urls: sharePieceUrls() })
+                    : undefined,
                 });
               }}
             >

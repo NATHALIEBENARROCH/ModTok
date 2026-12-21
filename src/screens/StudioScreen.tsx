@@ -24,6 +24,7 @@ import ShopMyLooks from '../components/ShopMyLooks';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { MarketplaceListing, formatMoney } from '../types/marketplace';
 import { BRAND_FEE_PERCENT, brandFreeUntil, sortSizes, useBrandSince } from '../lib/brand';
+import { openShareBar } from '../lib/shareBar';
 import { t, tn } from '../i18n';
 
 // The pro portal: Stylist studio (clients), Influencer studio (shop-my-looks page)
@@ -184,8 +185,10 @@ function InfluencerStudio() {
   const { myProfile, myUserId } = useSocial();
   const sharePage = async () => {
     if (!myUserId) return;
-    await Share.share({
+    openShareBar({
       message: t('Shop my looks on ModTok: {profileLink}', { profileLink: profileLink(myUserId) }),
+      link: profileLink(myUserId),
+      image: myProfile?.avatar_url ?? null,
     });
   };
   return (
@@ -263,8 +266,9 @@ function BrandStudio() {
 
   const shareShop = async () => {
     if (!myUserId) return;
-    await Share.share({
+    openShareBar({
       message: t('Shop {name} on ModTok, and try the pieces on before you buy: {profileLink}', { name: brandName || t('our collection'), profileLink: profileLink(myUserId) }),
+      link: profileLink(myUserId),
     });
   };
 

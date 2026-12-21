@@ -23,6 +23,8 @@ import OutfitMosaic, { isLook } from './OutfitMosaic';
 import FollowButton from './FollowButton';
 import { formatMoney } from '../types/marketplace';
 import { t, tn } from '../i18n';
+import { openShareBar } from '../lib/shareBar';
+import { profileLink } from '../lib/proClients';
 
 const MAX_APP_WIDTH = 430;
 
@@ -283,12 +285,21 @@ export default function FeedPostCard({ post, onChange }: Props) {
           <Ionicons name="chatbubble-outline" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => navigation.navigate('InstagramShare', {
-            urls: current.image_urls,
-            credit: personHandle(current) || personName(current),
+          onPress={() => openShareBar({
+            message: own
+              ? t('My look on ModTok')
+              : t('Look at this from {name} on ModTok', { name: personHandle(current) || personName(current) }),
+            link: profileLink(current.user_id),
+            image: current.image_urls[0] ?? null,
+            onInstagramStory: current.image_urls.length
+              ? () => navigation.navigate('InstagramShare', {
+                  urls: current.image_urls,
+                  credit: personHandle(current) || personName(current),
+                })
+              : undefined,
           })}
           style={styles.iconButton}
-          accessibilityLabel={t('Share to Instagram')}
+          accessibilityLabel={t('Share')}
         >
           <Ionicons name="paper-plane-outline" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
