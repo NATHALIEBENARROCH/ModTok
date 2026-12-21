@@ -13,6 +13,7 @@ import {
   PanResponder,
   Animated,
   TextInput,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Alert,
@@ -775,14 +776,25 @@ export default function StyleScreen() {
                 </TouchableOpacity>
               )}
 
-              <TouchableOpacity
-                style={[styles.confirmSaveBtn, (!outfitName.trim() || savingOutfit) && { opacity: 0.4 }]}
-                onPress={confirmSave}
-                disabled={!outfitName.trim() || savingOutfit}
-              >
-                {savingOutfit ? <ActivityIndicator size="small" color={Colors.white} /> : <Ionicons name="bookmark" size={16} color={Colors.white} />}
-                <Text style={styles.confirmSaveBtnText}>{savingOutfit ? t('Saving...') : t('Save Outfit')}</Text>
-              </TouchableOpacity>
+              {/* Cancel sits beside Save so it stays visible above the keyboard. */}
+              <View style={styles.saveActionsRow}>
+                <TouchableOpacity
+                  style={styles.cancelSaveBtn}
+                  onPress={() => { Keyboard.dismiss(); setSaveModalVisible(false); }}
+                  disabled={savingOutfit}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.cancelSaveBtnText}>{t('Cancel')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.confirmSaveBtn, { flex: 2 }, (!outfitName.trim() || savingOutfit) && { opacity: 0.4 }]}
+                  onPress={confirmSave}
+                  disabled={!outfitName.trim() || savingOutfit}
+                >
+                  {savingOutfit ? <ActivityIndicator size="small" color={Colors.white} /> : <Ionicons name="bookmark" size={16} color={Colors.white} />}
+                  <Text style={styles.confirmSaveBtnText}>{savingOutfit ? t('Saving...') : t('Save Outfit')}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </KeyboardAvoidingView>
           {canTryOn && (
@@ -1445,6 +1457,26 @@ const styles = StyleSheet.create({
   },
   confirmSaveBtnText: {
     color: Colors.white,
+    fontWeight: "700",
+    fontSize: Typography.fontSize.sm,
+  },
+  saveActionsRow: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+    marginTop: Spacing.sm,
+  },
+  cancelSaveBtn: {
+    flex: 1,
+    borderRadius: BorderRadius.pill,
+    paddingVertical: Spacing.md,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: Colors.textSecondary,
+    backgroundColor: Colors.white,
+  },
+  cancelSaveBtnText: {
+    color: Colors.textPrimary,
     fontWeight: "700",
     fontSize: Typography.fontSize.sm,
   },
