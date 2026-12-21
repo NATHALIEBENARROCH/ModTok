@@ -27,7 +27,13 @@
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDevelopmentRegion": "en",
-        "NSMicrophoneUsageDescription": "ModTok uses your microphone so viewers can hear you when you go live."
+        "NSMicrophoneUsageDescription": "ModTok uses your microphone so viewers can hear you when you go live.",
+        "LSApplicationQueriesSchemes": [
+          "instagram",
+          "whatsapp",
+          "fb-messenger",
+          "sms"
+        ]
       }
     },
     "android": {

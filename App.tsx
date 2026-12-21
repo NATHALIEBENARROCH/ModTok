@@ -18,6 +18,7 @@ import { PortalProvider } from "./src/context/PortalContext";
 import { CategoryProvider } from "./src/context/CategoryContext";
 import { Colors } from "./src/theme";
 import ModTokLogo from "./src/components/ModTokLogo";
+import ShareBar from "./src/components/ShareBar";
 import { supabase } from "./src/lib/supabase";
 import { rememberLink } from "./src/lib/proClients";
 
@@ -101,6 +102,7 @@ function AppContent() {
     <AccountProvider value={{ isGuest: Boolean(session.user?.is_anonymous) }}>
       <PortalProvider>
         <AppNavigator />
+        <ShareBar />
       </PortalProvider>
     </AccountProvider>
   ) : (
