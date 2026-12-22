@@ -44,6 +44,7 @@ import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import CountryToggle from '../components/CountryToggle';
 import { addressLabels, addressProblem, countriesServedFrom, Country, hasRegion, normalizePostalCode, toCountry } from '../lib/address';
 import { t, tn } from '../i18n';
+import { sizeText } from '../lib/sizes';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 
 function CheckoutField({ label, value, onChangeText, placeholder, half = false, keyboardType, autoCapitalize }: {
@@ -369,7 +370,7 @@ export default function CheckoutScreen() {
                 <View style={styles.itemCopy}>
                   <Text style={styles.itemTitle} numberOfLines={1}>{item.title}</Text>
                   <Text style={styles.itemMeta} numberOfLines={1}>
-                    {item.listing_kind === 'outfit' ? t('Outfit · {count} pieces', { count: item.pieces?.length ?? 0 }) : [item.brand, item.size ? `Size ${item.size}` : null].filter(Boolean).join(' · ') || t(item.category)}
+                    {item.listing_kind === 'outfit' ? t('Outfit · {count} pieces', { count: item.pieces?.length ?? 0 }) : [item.brand, sizeText(item.size)].filter(Boolean).join(' · ') || t(item.category)}
                   </Text>
                 </View>
                 <Text style={styles.itemPrice}>{money(item.price_cents)}</Text>

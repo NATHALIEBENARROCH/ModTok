@@ -119,6 +119,8 @@ type MarketplaceContextType = {
   createBrandListing: (listing: NewBrandListing) => Promise<void>;
   /** Brands: change how many of a size are for sale (0 takes it off sale). */
   setListingStock: (listingId: string, stock: number) => Promise<void>;
+  /** Change the size buyers see on a piece that is already for sale. */
+  setListingSize: (listingId: string, size: string) => Promise<void>;
   archiveListing: (listingId: string) => Promise<void>;
   shippingRates: ShippingRate[];
   shippingRate: (size: PackageSize) => ShippingRate;
@@ -572,6 +574,16 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     await refreshListings();
   }, [refreshListings]);
 
+  const setListingSize = useCallback(async (listingId: string, size: string) => {
+    const { error } = await supabase
+      .from('marketplace_listings')
+      .update({ size: size || null })
+      .eq('id', listingId)
+      .eq('status', 'active');
+    if (error) throw error;
+    await refreshListings();
+  }, [refreshListings]);
+
   const archiveListing = useCallback(async (listingId: string) => {
     const { error } = await supabase
       .from('marketplace_listings')
@@ -628,6 +640,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       createOutfitListing,
       createBrandListing,
       setListingStock,
+      setListingSize,
       archiveListing,
       shippingRates,
       shippingRate,

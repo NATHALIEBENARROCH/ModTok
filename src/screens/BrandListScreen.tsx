@@ -24,18 +24,7 @@ import { useSocial } from '../context/SocialContext';
 import { PackageSize, defaultPackageSize, formatMoney } from '../types/marketplace';
 import { BRAND_FEE_PERCENT, brandFreeUntil, useBrandSince } from '../lib/brand';
 import { t } from '../i18n';
-
-const LETTER_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-const NUMBER_SIZES = ['0', '2', '4', '6', '8', '10', '12', '14'];
-const SHOE_SIZES = ['5', '6', '7', '8', '9', '10', '11'];
-const ONE_SIZE = 'One size';
-
-function presetsFor(category: string): string[] {
-  if (/shoe|boot|sneaker|heel|sandal/i.test(category)) return SHOE_SIZES;
-  if (/pant|jean|skirt|short/i.test(category)) return [...LETTER_SIZES, ...NUMBER_SIZES];
-  if (/bag|jewel|accessor|hat|belt|scar/i.test(category)) return [ONE_SIZE];
-  return LETTER_SIZES;
-}
+import { ONE_SIZE, cleanSize, sizesForCategory } from '../lib/sizes';
 
 const imageOf = (item: ClothingItem) => item.image_url ?? item.image;
 
@@ -69,10 +58,11 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
     setDescription(item.notes ?? '');
     setPrice(item.salePrice ? String(item.salePrice) : item.price ? String(item.price) : '');
     setPackageSize(defaultPackageSize(item.category));
+    setCustomSize('');
     setStock(item.size ? { [item.size]: 1 } : {});
   };
 
-  const sizes = piece ? Array.from(new Set([...presetsFor(piece.category), ...Object.keys(stock)])) : [];
+  const sizes = piece ? Array.from(new Set([...sizesForCategory(piece.category), ...Object.keys(stock)])) : [];
   const toggleSize = (size: string) => setStock((current) => {
     const next = { ...current };
     if (next[size]) delete next[size];
@@ -87,7 +77,7 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
     return next;
   });
   const addCustomSize = () => {
-    const size = customSize.trim().toUpperCase();
+    const size = cleanSize(customSize);
     if (!size) return;
     setStock((current) => ({ ...current, [size]: current[size] ?? 1 }));
     setCustomSize('');
@@ -98,7 +88,10 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
   const freeUntil = brandFreeUntil(brandSince);
   const inFreePeriod = !freeUntil || freeUntil.getTime() > Date.now();
   const youReceive = inFreePeriod ? priceCents : Math.round(priceCents * (100 - BRAND_FEE_PERCENT) / 100);
-  const totalUnits = Object.values(stock).reduce((sum, n) => sum + n, 0);
+  // A size typed but not yet added with + still counts.
+  const typedSize = cleanSize(customSize);
+  const finalStock = typedSize && !stock[typedSize] ? { ...stock, [typedSize]: 1 } : stock;
+  const totalUnits = Object.values(finalStock).reduce((sum, n) => sum + n, 0);
 
   const publish = async () => {
     if (!piece) return;
@@ -128,7 +121,7 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
         image_urls: [imageOf(piece)!],
         price_cents: priceCents,
         package_size: packageSize,
-        sizes: Object.entries(stock).map(([size, count]) => ({ size: size === ONE_SIZE ? '' : size, stock: count })),
+        sizes: Object.entries(finalStock).map(([size, count]) => ({ size: size === ONE_SIZE ? '' : size, stock: count })),
       });
       Alert.alert(t('Listing is live'), t('{name} is now available in the ModTok marketplace.', { name: title.trim() }), [
         { text: t('List another'), onPress: () => setPiece(null) },
@@ -187,18 +180,6 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
             </View>
           </View>
 
-          <Text style={styles.label}>{t('NAME')}</Text>
-          <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder={t('e.g. Linen wrap dress')} placeholderTextColor={Colors.mediumGray} maxLength={120} />
-
-          <Text style={styles.label}>{t('DESCRIPTION')}</Text>
-          <TextInput style={[styles.input, styles.multiline]} multiline value={description} onChangeText={setDescription} placeholder={t('Fabric, fit, care, made in...')} placeholderTextColor={Colors.mediumGray} textAlignVertical="top" maxLength={2000} />
-
-          <Text style={styles.label}>{t('PRICE ({currency})', { currency: sellerCurrency.toUpperCase() })}</Text>
-          <View style={styles.priceField}>
-            <Text style={styles.priceSymbol}>{sellerCurrency === 'eur' ? '€' : '$'}</Text>
-            <TextInput style={styles.priceInput} placeholder="0.00" placeholderTextColor={Colors.mediumGray} keyboardType="decimal-pad" inputAccessoryViewID={KEYBOARD_DONE_ID} value={price} onChangeText={setPrice} />
-          </View>
-
           <Text style={styles.label}>{t('SIZES AND STOCK')}</Text>
           <View style={styles.sizeRow}>
             {sizes.map((size) => (
@@ -219,6 +200,18 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
               <TouchableOpacity style={styles.stepBtn} onPress={() => changeStock(size, 1)} accessibilityLabel={t('One more')}><Ionicons name="add" size={18} color={Colors.textPrimary} /></TouchableOpacity>
             </View>
           ))}
+
+          <Text style={styles.label}>{t('NAME')}</Text>
+          <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder={t('e.g. Linen wrap dress')} placeholderTextColor={Colors.mediumGray} maxLength={120} />
+
+          <Text style={styles.label}>{t('DESCRIPTION')}</Text>
+          <TextInput style={[styles.input, styles.multiline]} multiline value={description} onChangeText={setDescription} placeholder={t('Fabric, fit, care, made in...')} placeholderTextColor={Colors.mediumGray} textAlignVertical="top" maxLength={2000} />
+
+          <Text style={styles.label}>{t('PRICE ({currency})', { currency: sellerCurrency.toUpperCase() })}</Text>
+          <View style={styles.priceField}>
+            <Text style={styles.priceSymbol}>{sellerCurrency === 'eur' ? '€' : '$'}</Text>
+            <TextInput style={styles.priceInput} placeholder="0.00" placeholderTextColor={Colors.mediumGray} keyboardType="decimal-pad" inputAccessoryViewID={KEYBOARD_DONE_ID} value={price} onChangeText={setPrice} />
+          </View>
 
           <Text style={styles.label}>{t('PACKAGE SIZE')}</Text>
           <PackageSizePicker value={packageSize} onChange={setPackageSize} />

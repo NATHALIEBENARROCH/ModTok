@@ -44,6 +44,7 @@ import { tryOnCategory } from '../lib/tryOn';
 import { formatMoney } from '../types/marketplace';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import { t, tn } from '../i18n';
+import { sizeText } from '../lib/sizes';
 
 const DURATIONS = [15, 30, 60];
 
@@ -449,7 +450,7 @@ export default function LiveShowScreen() {
               <View style={styles.lotInfo}>
                 <Text style={styles.lotTitle} numberOfLines={1}>{lot.title}</Text>
                 <Text style={styles.lotMeta} numberOfLines={1}>
-                  {[lot.size ? t('Size {size}', { size: lot.size }) : null, tn(lot.bid_count, '{n} bid', '{n} bids')].filter(Boolean).join(' · ')}
+                  {[sizeText(lot.size), tn(lot.bid_count, '{n} bid', '{n} bids')].filter(Boolean).join(' · ')}
                 </Text>
                 {lot.status === 'open' ? (
                   <Text style={styles.lotPrice}>

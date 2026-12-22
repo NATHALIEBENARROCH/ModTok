@@ -28,6 +28,7 @@ import { useSocial } from '../context/SocialContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { tryOnCategory } from '../lib/tryOn';
 import { t, tn } from '../i18n';
+import { sizeText } from '../lib/sizes';
 
 const PAGE_WIDTH = Dimensions.get('window').width - Spacing.base * 2;
 const GRID_GAP = Spacing.sm;
@@ -372,7 +373,7 @@ export default function OutfitDetailScreen() {
             <View style={styles.itemInfo}>
               <Text style={styles.itemCategory}>{t(item.category)}</Text>
               <Text style={styles.itemName}>{item.name}</Text>
-              {!!item.brand && <Text style={styles.itemBrand}>{item.brand}</Text>}
+              {(!!item.brand || !!item.size) && <Text style={styles.itemBrand}>{[item.brand, sizeText(item.size)].filter(Boolean).join(' · ')}</Text>}
             </View>
             <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
           </TouchableOpacity>

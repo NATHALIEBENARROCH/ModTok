@@ -26,6 +26,7 @@ import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 import { useOutfit } from '../context/OutfitContext';
+import SizePicker from '../components/SizePicker';
 import { cleanUpPhoto } from '../lib/cleanPhoto';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
 import { t } from '../i18n';
@@ -260,6 +261,7 @@ interface ItemFormData {
   name: string;
   category: string;
   brand: string;
+  size: string;
   color: string;
   season: string;
   occasions: string[];
@@ -290,6 +292,7 @@ function StepDetails({
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>([]);
   const [selectedColor, setSelectedColor] = useState('');
   const [brand, setBrand] = useState('');
+  const [size, setSize] = useState('');
   const [price, setPrice] = useState('');
   const [savedChoices, setSavedChoices] = useState<SavedChoice[]>([]);
   const [showOccasionInput, setShowOccasionInput] = useState(false);
@@ -422,6 +425,7 @@ function StepDetails({
       name: caption.trim() || selectedCategories[0],
       category: selectedCategories[0],
       brand,
+      size,
       color: selectedColor,
       season: selectedSeason,
       occasions: selectedOccasions,
@@ -512,6 +516,13 @@ function StepDetails({
               </TouchableOpacity>
             );
           })}
+        </View>
+
+        {/* Size */}
+        <Text style={styles.sectionLabel}>{t('Size')}</Text>
+        <Text style={styles.sectionSub}>{t('Tap your size, or type another one.')}</Text>
+        <View style={styles.sizeBlock}>
+          <SizePicker category={selectedCategories[0]} value={size} onChange={setSize} />
         </View>
 
         {/* Style Tags */}
@@ -820,6 +831,7 @@ export default function AddItemScreen() {
         name: itemData.name,
         category: itemData.category,
         brand: itemData.brand || undefined,
+        size: itemData.size || undefined,
         color: itemData.color || undefined,
         season: itemData.season || undefined,
         occasions: itemData.occasions,
@@ -1047,6 +1059,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   fieldHalf: { flex: 1 },
+  sizeBlock: { marginBottom: Spacing.base },
   fieldLabel: {
     fontSize: Typography.fontSize.xs,
     color: Colors.textSecondary,

@@ -19,8 +19,12 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { useMarketplace } from '../context/MarketplaceContext';
 import { MarketplaceOrder, OrderStatus, PACKAGE_SIZE_LABELS, RETURN_DAYS, formatMoney } from '../types/marketplace';
 import { formatDate, t } from '../i18n';
-
+import { sizeText } from '../lib/sizes';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
+
+/** "Silk skirt (Size M)", so the seller packs the right one. */
+const withSize = (piece: { title?: string; size?: string | null }) =>
+  piece.size ? `${piece.title ?? ''} (${sizeText(piece.size)})` : piece.title ?? '';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -74,11 +78,14 @@ function OrderCard({ order, tab, onShip, onAction }: {
         <View style={styles.orderCopy}>
           <Text style={styles.orderTitle} numberOfLines={2}>{title}</Text>
           <Text style={styles.orderParty}>{tab === 'Purchases' ? t('Seller') : t('Buyer')}: {otherParty}</Text>
+          {!!order.listing_snapshot.size && bundleItems.length === 0 && (
+            <Text style={styles.orderParty}>{sizeText(order.listing_snapshot.size)}</Text>
+          )}
           {bundleItems.length > 0 && (
-            <Text style={styles.orderParty} numberOfLines={2}>{bundleItems.map((item) => item.title).join(' · ')}</Text>
+            <Text style={styles.orderParty} numberOfLines={2}>{bundleItems.map((item) => withSize(item)).join(' · ')}</Text>
           )}
           {outfitPieces.length > 0 && (
-            <Text style={styles.orderParty} numberOfLines={2}>{t('Outfit: {pieces}', { pieces: outfitPieces.map((piece) => piece.title).join(' · ') })}</Text>
+            <Text style={styles.orderParty} numberOfLines={2}>{t('Outfit: {pieces}', { pieces: outfitPieces.map((piece) => withSize(piece)).join(' · ') })}</Text>
           )}
           <Text style={styles.orderPrice}>{formatMoney(order.total_amount_cents, order.currency)}</Text>
           {tab === 'Sales' && (

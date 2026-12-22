@@ -11,9 +11,10 @@ import { cleanUpPhoto } from '../lib/cleanPhoto';
 import { addPieceForClient } from '../lib/clientCloset';
 import { useCloset } from '../context/ClosetContext';
 import { t } from '../i18n';
+import SizePicker from '../components/SizePicker';
 
 type Status = 'waiting' | 'working' | 'done' | 'failed';
-type QueuedPhoto = { key: string; uri: string; category: string; status: Status; note?: string };
+type QueuedPhoto = { key: string; uri: string; category: string; size: string; status: Status; note?: string };
 
 // Stylist adds many pieces to a client's closet at once: pick a category, then choose
 // or take photos. Each photo is uploaded, cleaned up (optional) and saved to the client.
@@ -22,6 +23,7 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
   const { clientId, name, own, brandName } = route.params as { clientId?: string; name: string; own?: boolean; brandName?: string };
   const { addItem } = useCloset();
   const [category, setCategory] = useState('Tops');
+  const [size, setSize] = useState('');
   const [cleanBackgrounds, setCleanBackgrounds] = useState(true);
   const [queue, setQueue] = useState<QueuedPhoto[]>([]);
   const [busy, setBusy] = useState(false);
@@ -50,7 +52,7 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
         if (own) {
           await addItem({ name: photo.category, category: photo.category, brand: brandName || undefined, image_url: imageUrl, tags: [], isFavorite: false });
         } else {
-          await addPieceForClient(clientId!, { category: photo.category, image_url: imageUrl });
+          await addPieceForClient(clientId!, { category: photo.category, size: photo.size, image_url: imageUrl });
         }
         update(photo.key, { status: 'done' });
       } catch (e: any) {
@@ -61,7 +63,7 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
   };
 
   const enqueue = (uris: string[]) => {
-    const photos = uris.map((uri, i) => ({ key: `${Date.now()}-${i}`, uri, category, status: 'waiting' as Status }));
+    const photos = uris.map((uri, i) => ({ key: `${Date.now()}-${i}`, uri, category, size, status: 'waiting' as Status }));
     setQueue((list) => [...photos, ...list]);
     void processPhotos(photos);
   };
@@ -102,11 +104,22 @@ export default function ClientBulkAddScreen({ navigation, route }: { navigation:
         <Text style={styles.step}>{t('1. What are you adding?')}</Text>
         <View style={styles.chips}>
           {CLOTHING_CATEGORIES.map((cat) => (
-            <TouchableOpacity key={cat} style={[styles.chip, category === cat && styles.chipActive]} onPress={() => setCategory(cat)}>
+            <TouchableOpacity key={cat} style={[styles.chip, category === cat && styles.chipActive]} onPress={() => { setCategory(cat); setSize(''); }}>
               <Text style={[styles.chipText, category === cat && styles.chipTextActive]}>{cat}</Text>
             </TouchableOpacity>
           ))}
         </View>
+
+        {/* Brands choose sizes and stock when they list each piece. */}
+        {!own && (
+          <>
+            <Text style={styles.sizeTitle}>{t('Size (optional)')}</Text>
+            <Text style={styles.cleanText}>{t('Goes on the next photos you add. Change it any time.')}</Text>
+            <View style={styles.sizeBlock}>
+              <SizePicker key={category} category={category} value={size} onChange={setSize} />
+            </View>
+          </>
+        )}
 
         <View style={styles.cleanRow}>
           <View style={{ flex: 1 }}>
@@ -167,6 +180,8 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: Colors.black, borderColor: Colors.black },
   chipText: { fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
   chipTextActive: { color: Colors.white, fontWeight: '600' },
+  sizeTitle: { fontSize: Typography.fontSize.base, fontWeight: '700', color: Colors.textPrimary, marginTop: Spacing.base },
+  sizeBlock: { marginTop: Spacing.sm, marginBottom: Spacing.base },
   cleanRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.white, borderRadius: BorderRadius.md, padding: Spacing.md, marginVertical: Spacing.base },
   cleanTitle: { fontSize: Typography.fontSize.base, fontWeight: '600', color: Colors.textPrimary },
   cleanText: { fontSize: Typography.fontSize.xs, color: Colors.textSecondary, marginTop: 2 },

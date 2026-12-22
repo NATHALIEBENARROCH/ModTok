@@ -19,6 +19,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { ClothingItem, useCloset } from '../context/ClosetContext';
 import { Outfit, useOutfit } from '../context/OutfitContext';
 import { useMarketplace } from '../context/MarketplaceContext';
+import SizePicker from '../components/SizePicker';
 import PackageSizePicker from '../components/PackageSizePicker';
 import {
   CONDITION_LABELS,
@@ -31,6 +32,7 @@ import {
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 import { t } from '../i18n';
+import { sizeText } from '../lib/sizes';
 
 function itemImage(item: ClothingItem) {
   return item.image_url ?? item.image;
@@ -47,6 +49,7 @@ type PieceState = {
   blockedReason: string | null;
   price: string;
   packageSize: PackageSize;
+  size: string;
 };
 
 export default function SellOutfitScreen() {
@@ -55,9 +58,9 @@ export default function SellOutfitScreen() {
   // Opened from an outfit's page ("Sell Outfit"): skip the picker and go straight to that outfit.
   const startOutfitId: string | undefined = route.params?.outfitId;
   const startHandled = useRef(false);
-  const { items, loading: itemsLoading } = useCloset();
+  const { items, loading: itemsLoading, updateItem } = useCloset();
   const { outfits, loading: outfitsLoading } = useOutfit();
-  const { myListings, sellerStatus, shipFrom, createOutfitListing, sellerCurrency } = useMarketplace();
+  const { myListings, sellerStatus, shipFrom, createOutfitListing, setListingSize, sellerCurrency } = useMarketplace();
   const money = (cents: number) => formatMoney(cents, sellerCurrency);
   const [outfit, setOutfit] = useState<Outfit | null>(null);
   const [pieces, setPieces] = useState<PieceState[]>([]);
@@ -67,6 +70,7 @@ export default function SellOutfitScreen() {
   const [condition, setCondition] = useState<ListingCondition>('good');
   const [packageSize, setPackageSize] = useState<PackageSize>('large');
   const [allowSeparate, setAllowSeparate] = useState(false);
+  const [sizingId, setSizingId] = useState<string | null>(null); // the piece whose sizes are open
   const [saving, setSaving] = useState(false);
 
   const sellerReady = sellerStatus.details_submitted && sellerStatus.charges_enabled && sellerStatus.payouts_enabled;
@@ -112,10 +116,12 @@ export default function SellOutfitScreen() {
           blockedReason,
           price: existing ? (existing.price_cents / 100).toFixed(2) : item.salePrice ? String(item.salePrice) : '',
           packageSize: existing?.package_size ?? defaultPackageSize(item.category),
+          size: item.size || existing?.size || '',
         };
       });
     setOutfit(chosen);
     setPieces(next);
+    setSizingId(next.find((piece) => !piece.size)?.item.id ?? null);
     setTitle(chosen.name);
     setDescription('');
     setAllowSeparate(next.some((piece) => piece.existing));
@@ -154,6 +160,12 @@ export default function SellOutfitScreen() {
       Alert.alert(t('Add more pieces'), t('An outfit needs at least 2 pieces from your wardrobe.'));
       return;
     }
+    const noSize = pieces.find((piece) => !piece.size);
+    if (noSize) {
+      setSizingId(noSize.item.id);
+      Alert.alert(t('Add a size'), t('Choose a size for {name}. If it has no size, tap One size.', { name: noSize.item.name }));
+      return;
+    }
     const outfitCents = toCents(price);
     if (!Number.isFinite(outfitCents) || outfitCents < 100) {
       Alert.alert(t('Add a price'), t('Enter an outfit price of at least {amount}.', { amount: money(100) }));
@@ -178,6 +190,13 @@ export default function SellOutfitScreen() {
 
     setSaving(true);
     try {
+      // The outfit listing copies each size from the closet, so save the sizes there first.
+      for (const piece of pieces) {
+        if (piece.size !== (piece.item.size ?? '') && !(await updateItem(piece.item.id, { size: piece.size }))) {
+          throw new Error(t('The size of {name} could not be saved. Please try again.', { name: piece.item.name }));
+        }
+        if (piece.existing && piece.size !== (piece.existing.size ?? '')) await setListingSize(piece.existing.id, piece.size);
+      }
       await createOutfitListing({
         outfit_id: outfit.id,
         title: title.trim() || outfit.name,
@@ -295,13 +314,19 @@ export default function SellOutfitScreen() {
             <Text style={styles.fieldLabel}>{t('PIECES ({count})', { count: pieces.length })}</Text>
             <View style={styles.pieceCard}>
               {pieces.map((piece, index) => (
-                <View key={piece.item.id} style={[styles.pieceRow, index > 0 && styles.pieceDivider]}>
+                <View key={piece.item.id} style={index > 0 && styles.pieceDivider}>
+                <View style={styles.pieceRow}>
                   <Image source={{ uri: itemImage(piece.item) }} style={styles.pieceImage} resizeMode="contain" />
                   <View style={styles.pieceCopy}>
                     <Text style={styles.pieceName} numberOfLines={1}>{piece.item.name}</Text>
-                    <Text style={styles.pieceMeta} numberOfLines={1}>
-                      {t(piece.item.category)}{piece.item.size ? ` · ${piece.item.size}` : ''}
-                    </Text>
+                    <Text style={styles.pieceMeta} numberOfLines={1}>{t(piece.item.category)}</Text>
+                    <TouchableOpacity
+                      style={[styles.sizeButton, !piece.size && styles.sizeButtonEmpty]}
+                      onPress={() => setSizingId((open) => (open === piece.item.id ? null : piece.item.id))}
+                    >
+                      <Text style={[styles.sizeButtonText, !piece.size && styles.sizeButtonTextEmpty]}>{sizeText(piece.size) ?? t('Add size')}</Text>
+                      <Ionicons name={sizingId === piece.item.id ? 'chevron-up' : 'chevron-down'} size={13} color={piece.size ? Colors.textPrimary : Colors.primary} />
+                    </TouchableOpacity>
                     {piece.blockedReason ? (
                       <Text style={styles.pieceBlocked}>{piece.blockedReason}</Text>
                     ) : piece.existing ? (
@@ -322,6 +347,12 @@ export default function SellOutfitScreen() {
                       />
                     </View>
                   )}
+                </View>
+                {sizingId === piece.item.id && (
+                  <View style={styles.sizeBlock}>
+                    <SizePicker category={piece.item.category} value={piece.size} onChange={(size) => updatePiece(piece.item.id, { size })} />
+                  </View>
+                )}
                 </View>
               ))}
             </View>
@@ -419,6 +450,11 @@ const styles = StyleSheet.create({
   description: { minHeight: 100, paddingTop: Spacing.md, paddingBottom: Spacing.md },
   pieceCard: { backgroundColor: Colors.white, borderRadius: BorderRadius.lg, borderWidth: 1, borderColor: Colors.cardBorder, paddingHorizontal: Spacing.md },
   pieceRow: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm },
+  sizeButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: BorderRadius.pill, borderWidth: 1, borderColor: Colors.cardBorder },
+  sizeButtonEmpty: { borderColor: Colors.primary },
+  sizeButtonText: { color: Colors.textPrimary, fontSize: Typography.fontSize.xs, fontWeight: '700' },
+  sizeButtonTextEmpty: { color: Colors.primary },
+  sizeBlock: { paddingBottom: Spacing.md },
   pieceDivider: { borderTopWidth: 1, borderTopColor: Colors.cardBorder },
   pieceImage: { width: 48, height: 60, borderRadius: BorderRadius.sm, backgroundColor: '#FFFDF9' },
   pieceCopy: { flex: 1, minWidth: 0 },
