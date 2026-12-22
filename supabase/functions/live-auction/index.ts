@@ -310,6 +310,22 @@ async function payWin(user: { id: string; email?: string | null }, orderId: stri
   };
 }
 
+// ─── Test mode ──────────────────────────────────────────────────────────────────
+// Charging a finished show and paying a win always work, so nothing is left half done.
+async function liveAllowed(userId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin.rpc('live_allowed', { p_user: userId });
+  if (error) {
+    // Test-mode SQL not run yet: keep Live closed rather than open to everyone.
+    console.error('live-auction: live_allowed failed', error.message);
+    return false;
+  }
+  return data === true;
+}
+
+async function requireLiveAllowed(userId: string) {
+  if (!(await liveAllowed(userId))) throw new Error('ModTok Live is not open yet.');
+}
+
 Deno.serve(async (request) => {
   const cors = handleCors(request);
   if (cors) return cors;
@@ -320,15 +336,20 @@ Deno.serve(async (request) => {
     const body = await request.json().catch(() => ({}));
     switch (body?.action) {
       case 'status':
-        // The app only shows ModTok Live once the LiveKit keys are saved.
+        // The app only shows ModTok Live once the LiveKit keys are saved, and (test mode, see
+        // supabase/v1_12_live_test_mode.sql) only to testers until it's opened to everyone.
         return jsonResponse({
-          ready: Boolean(Deno.env.get('LIVEKIT_URL') && Deno.env.get('LIVEKIT_API_KEY') && Deno.env.get('LIVEKIT_API_SECRET')),
+          ready: Boolean(Deno.env.get('LIVEKIT_URL') && Deno.env.get('LIVEKIT_API_KEY') && Deno.env.get('LIVEKIT_API_SECRET')) &&
+            await liveAllowed(user.id),
         });
       case 'token':
+        await requireLiveAllowed(user.id);
         return jsonResponse(await videoToken(user, requireId(body.show_id, 'Show')));
       case 'bidder_setup':
+        await requireLiveAllowed(user.id);
         return jsonResponse(await bidderSetup(user, body));
       case 'bidder_confirm':
+        await requireLiveAllowed(user.id);
         return jsonResponse(await bidderConfirm(user, body));
       case 'charge_show':
         return jsonResponse(await chargeShow(user, requireId(body.show_id, 'Show')));
