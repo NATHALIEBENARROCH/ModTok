@@ -4,6 +4,7 @@ A 4th account type next to **For myself**, **Stylist** and **Influencer**.
 
 ## What brands get
 - **Sign-up / Settings > Account type:** "I'm a brand". A **Brand** badge shows on their profile and posts.
+- **Logo:** Brand studio > Add your logo (or Edit Profile). The whole logo is placed on a white or black background (no forced crop) and saved as the profile picture (`profiles.avatar_url`), so it shows on the profile, posts, comments and item pages.
 - **Brand studio** (the My closet | Brand studio switch on the first tab):
   - **Add your collection:** upload up to 30 photos at a time (camera or library), with optional background clean-up. Pieces go into the brand's own closet, so they can also style them, post looks and go live.
   - **List a piece:** choose a piece, name, description, price, and **sizes with stock** (XS–XXL, numbers, shoe sizes, one size, or custom). Listed as *New with tags*.

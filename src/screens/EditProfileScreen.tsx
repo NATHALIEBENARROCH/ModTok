@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
 import { avatarFor, useSocial } from '../context/SocialContext';
+import LogoSheet from '../components/LogoSheet';
 import { t } from '../i18n';
 
 type EditProfileScreenProps = {
@@ -54,6 +55,8 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
   const [website, setWebsite] = useState('');
   const [gender, setGender] = useState('');
 
+  const isBrand = myProfile?.account_type === 'brand';
+  const [logoOpen, setLogoOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const changePhoto = async () => {
     if (Platform.OS !== 'web') {
@@ -125,8 +128,8 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
           <View style={styles.avatarWrapper}>
             <Image source={{ uri: avatarFor({ avatar_url: myProfile?.avatar_url, display_name: name || 'user' }) }} style={styles.avatar} />
           </View>
-          <TouchableOpacity activeOpacity={0.7} onPress={changePhoto} disabled={photoBusy}>
-            <Text style={styles.changePhotoText}>{photoBusy ? t('Uploading…') : t('Change photo')}</Text>
+          <TouchableOpacity activeOpacity={0.7} onPress={isBrand ? () => setLogoOpen(true) : changePhoto} disabled={photoBusy}>
+            <Text style={styles.changePhotoText}>{photoBusy ? t('Uploading…') : !isBrand ? t('Change photo') : myProfile?.avatar_url ? t('Change logo') : t('Add your logo')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -219,6 +222,7 @@ export default function EditProfileScreen({ navigation }: EditProfileScreenProps
 
         <View style={{ height: 60 }} />
       </ScrollView>
+      {isBrand && <LogoSheet visible={logoOpen} onClose={() => setLogoOpen(false)} />}
     </SafeAreaView>
   );
 }
