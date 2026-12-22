@@ -23,8 +23,8 @@ when this was worn?" (the evolution of fashion).
    says "The first mystery is coming soon".
 2. Supabase > SQL Editor > New query > paste `supabase/v1_14_guess_who_wore_this.sql` > Run.
    The result should show info@modtokapp.com.
-3. Same again with `supabase/v1_15_history_mysteries.sql`. It fills the next free days with
-   mysteries from history. The web version is live from this moment.
+3. Same again with `supabase/v1_15_first_mysteries.sql`. It fills the next free days: seven stars
+   first, starting today with Timothée Chalamet, then eight mysteries from history. The web version is live from this moment.
 4. Make the next app build. No new packages or permissions.
 
 5. Daily email, whenever you are ready:
