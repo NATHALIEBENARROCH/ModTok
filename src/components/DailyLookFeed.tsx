@@ -73,11 +73,11 @@ export default function DailyLookFeed({ refreshing }: { refreshing: boolean }) {
       <View style={styles.thumb}><OutfitMosaic urls={look.image_urls} compact /></View>
       <View style={{ flex: 1 }}>
         <Text style={styles.stripTitle} numberOfLines={1}>
-          {look.revealed ? t('{name} wore it!', { name: look.choices[look.answer_index ?? 0] }) : t('Guess who wore this?')}
+          {look.revealed ? t('{name} wore it!', { name: look.choices[look.answer_index ?? 0] }) : t('Mystery Mod')}
         </Text>
         <Text style={styles.stripText} numberOfLines={2}>
           {look.revealed
-            ? t('Look #{n}. See the answer again.', { n: look.look_number })
+            ? t('Mystery Mod #{n}. See the answer again.', { n: look.look_number })
             : t('Your guess is in. The answer comes tomorrow.')}
         </Text>
       </View>
@@ -96,7 +96,7 @@ export default function DailyLookFeed({ refreshing }: { refreshing: boolean }) {
           <View style={[styles.thumb, styles.addThumb]}><Ionicons name="add" size={26} color={Colors.primary} /></View>
           <View style={{ flex: 1 }}>
             <Text style={styles.stripTitle}>{t('Add today’s outfit')}</Text>
-            <Text style={styles.stripText}>{t('Guess who wore this? Only the ModTok team sees this.')}</Text>
+            <Text style={styles.stripText}>{t('Mystery Mod. Only the ModTok team sees this.')}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={Colors.primary} />
         </TouchableOpacity>

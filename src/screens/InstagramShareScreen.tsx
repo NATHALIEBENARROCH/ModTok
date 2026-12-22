@@ -15,12 +15,14 @@ type Format = 'story' | 'post';
  * that sheet lets the person pick Story, Post or Message. No Instagram/Facebook app ID needed.
  *
  * Params: urls (photos; a "wearing it" photo is marked with #look), title, credit (e.g. @name),
- * footnote (replaces the "Styled by" line).
+ * subtitle, stars (your 1 to 5 rating), footnote (replaces the "Styled by" line).
  */
 export default function InstagramShareScreen({ navigation, route }: { navigation: any; route: any }) {
   const urls: string[] = (route?.params?.urls ?? []).filter(Boolean);
   const title: string | undefined = route?.params?.title || undefined;
   const credit: string | undefined = route?.params?.credit || undefined;
+  const subtitle: string | undefined = route?.params?.subtitle || undefined;
+  const stars: number = route?.params?.stars ?? 0;
   const footnote: string | undefined = route?.params?.footnote || undefined;
 
   const { width } = useWindowDimensions();
@@ -112,6 +114,19 @@ export default function InstagramShareScreen({ navigation, route }: { navigation
               {title}
             </Text>
           )}
+          {!!subtitle && (
+            <Text style={[styles.cardSubtitle, { fontSize: 12 * scale }]} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          )}
+          {stars > 0 && (
+            <View style={[styles.rating, { gap: 2 * scale, marginVertical: 4 * scale }]}>
+              <Text style={[styles.ratingText, { fontSize: 12 * scale, marginRight: 3 * scale }]}>{t('My rating')}</Text>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Ionicons key={star} name={star <= stars ? 'star' : 'star-outline'} size={17 * scale} color={Colors.primary} />
+              ))}
+            </View>
+          )}
           <Text style={[styles.cardCredit, { fontSize: 11 * scale }]} numberOfLines={1}>
             {footnote ? footnote : credit ? t('Styled by {name} on ModTok', { name: credit }) : t('Styled on ModTok')}
           </Text>
@@ -169,6 +184,9 @@ const styles = StyleSheet.create({
   photoFrame: { flex: 1, backgroundColor: Colors.white, overflow: 'hidden' },
   fill: { width: '100%', height: '100%' },
   cardTitle: { textAlign: 'center', color: Colors.textPrimary, fontWeight: '800' },
+  cardSubtitle: { textAlign: 'center', color: Colors.textPrimary, fontWeight: '600', marginTop: 1 },
+  rating: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  ratingText: { color: Colors.textPrimary, fontWeight: '800' },
   cardCredit: { textAlign: 'center', color: Colors.textSecondary, marginTop: 2 },
   linkPill: { alignSelf: 'center', backgroundColor: Colors.primary, borderRadius: 999 },
   linkText: { color: Colors.white, fontWeight: '800', letterSpacing: 0.3 },

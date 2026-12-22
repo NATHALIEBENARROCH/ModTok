@@ -1,5 +1,5 @@
 -- ============================================================
--- ModTok: "Guess who wore this?" (daily game in the Feed)
+-- ModTok: Mystery Mod, "Guess who wore this?" (daily game in the Feed)
 -- Every day one outfit, shown as separate pieces, with 4 names to choose from.
 -- Everyone gets one guess. The next day the Feed shows who wore it.
 -- Everyone can rate the outfit from 1 to 5 stars.

@@ -34,7 +34,7 @@ export default function GuessWhoScreen({ navigation }: { navigation: any }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title={t('Guess who wore this?')} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t('Mystery Mod')} onBack={() => navigation.goBack()} />
       {editor && (
         <TouchableOpacity style={styles.editorButton} onPress={() => navigation.navigate('DailyLookEditor')} accessibilityRole="button">
           <Ionicons name="calendar-outline" size={18} color={Colors.primary} />

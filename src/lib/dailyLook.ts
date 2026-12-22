@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { openShareBar } from './shareBar';
 import { t } from '../i18n';
 
-/** One outfit of the daily "Guess who wore this?" game, as players see it. */
+/** One outfit of the daily Mystery Mod game ("Guess who wore this?"), as players see it. */
 export interface DailyLook {
   id: string;
   look_number: number;
@@ -115,22 +115,24 @@ export function addDays(day: string, amount: number): string {
  * friends can still play or be curious about the reveal.
  */
 export function shareDailyLook(look: DailyLook, streak: number, navigation: any) {
-  const lines = [t('Guess who wore this? ModTok look #{n}', { n: look.look_number })];
+  const lines = [t('Mystery Mod #{n}: guess who wore this?', { n: look.look_number })];
   if (look.revealed && look.my_guess != null) {
     lines.push(look.my_guess === look.answer_index ? t('✅ I guessed it!') : t('❌ I got it wrong. Would you have known?'));
     if (streak > 1) lines.push(t('🔥 {n} in a row', { n: streak }));
   } else if (!look.revealed && look.my_guess != null) {
     lines.push(t('🤫 I made my guess. The answer comes tomorrow. What’s yours?'));
   }
-  if (look.my_stars) lines.push('⭐️'.repeat(look.my_stars));
+  if (look.my_stars) lines.push(t('My rating: {stars}', { stars: '⭐️'.repeat(look.my_stars) }));
   openShareBar({
-    title: t('Share the game'),
+    title: t('Share Mystery Mod'),
     message: lines.join('\n'),
     link: WEBSITE,
     image: look.image_urls[0] ?? null,
     onInstagramStory: () => navigation.navigate('InstagramShare', {
       urls: look.image_urls,
-      title: t('Guess who wore this?'),
+      title: t('Mystery Mod #{n}', { n: look.look_number }),
+      subtitle: t('Guess who wore this?'),
+      stars: look.my_stars,
       footnote: look.revealed ? t('Play every day on ModTok') : t('Answer tomorrow on ModTok'),
     }),
   });

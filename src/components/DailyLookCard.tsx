@@ -18,7 +18,7 @@ type Props = {
 };
 
 /**
- * "Guess who wore this?": the pieces of an outfit and four names. One guess, and the answer
+ * Mystery Mod, "Guess who wore this?": the pieces of an outfit and four names. One guess, and the answer
  * comes the next day, with the photo of the person wearing it when we have the right to show it.
  */
 export default function DailyLookCard({ look, streak, onChange }: Props) {
@@ -69,7 +69,7 @@ export default function DailyLookCard({ look, streak, onChange }: Props) {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.kicker}>
-            {look.revealed ? t('THE ANSWER · LOOK #{n}', { n: look.look_number }) : t('LOOK OF THE DAY #{n}', { n: look.look_number })}
+            {look.revealed ? t('MYSTERY MOD #{n} · THE ANSWER', { n: look.look_number }) : t('MYSTERY MOD #{n}', { n: look.look_number })}
           </Text>
           <Text style={styles.title}>{look.revealed ? t('{name} wore it!', { name: answer }) : t('Guess who wore this?')}</Text>
         </View>

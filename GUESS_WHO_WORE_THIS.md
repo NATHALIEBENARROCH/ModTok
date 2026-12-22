@@ -1,4 +1,4 @@
-# Guess who wore this? (daily game in the Feed)
+# Mystery Mod: "Guess who wore this?" (daily game in the Feed)
 
 One outfit a day at the top of the Feed (For you), shown as separate pieces with four names.
 Everyone gets one guess. The next day the Feed shows who wore it.
@@ -8,7 +8,7 @@ Everyone gets one guess. The next day the Feed shows who wore it.
 - **Rating:** 1 to 5 stars, before or after the answer. The average shows once you have rated.
 - **🔥 Streak:** right answers in a row.
 - **Share:** Instagram, WhatsApp, Messages, Messenger, Copy link, More. The text never gives
-  the answer away.
+  the answer away. If you rated the outfit, your stars are in the text and on the Instagram picture.
 
 ## Turn it on
 
