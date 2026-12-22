@@ -1,12 +1,26 @@
 import { supabase } from './supabase';
 import { openShareBar } from './shareBar';
-import { t } from '../i18n';
+import { isFrench, t } from '../i18n';
 
-/** One outfit of the daily Mystery Mod game ("Guess who wore this?"), as players see it. */
+/** Change the game's name here (and GAME in supabase/functions/mystery-email/emails.ts and the website's mystery.html). */
+export const GAME_NAME = 'Mod Mystery';
+
+/** "who": who wore this outfit? "when": when was this worn? */
+export type MysteryKind = 'who' | 'when';
+
+/** Optional French version, with the names in the same order as the English ones. */
+export interface MysteryFrench {
+  choices?: string[];
+  clue?: string;
+  text?: string;
+}
+
+/** One outfit of the daily Mod Mystery game ("Guess who wore this?"), as players see it. */
 export interface DailyLook {
   id: string;
   look_number: number;
   play_date: string;
+  kind: MysteryKind;
   revealed: boolean;
   image_urls: string[];
   clue: string | null;
@@ -22,31 +36,44 @@ export interface DailyLook {
   reveal_text: string | null;
   reveal_link: string | null;
   reveal_image_url: string | null;
+  /** Where the pictures come from, shown with the answer. */
+  credit: string | null;
 }
 
 /** The full row, which only the team accounts can read and write. */
 export interface DailyLookEntry {
   id: string;
   play_date: string;
+  kind: MysteryKind;
   image_urls: string[];
   clue: string | null;
   choices: string[];
+  fr: MysteryFrench | null;
   answer_index: number;
   reveal_text: string | null;
   reveal_link: string | null;
   reveal_image_url: string | null;
+  credit: string | null;
 }
 
 export type DailyLookDraft = Omit<DailyLookEntry, 'id'>;
 
-const WEBSITE = 'https://modtokapp.com';
+// Opens the game on the website, where friends can play without the app. (Before that page is
+// published it simply opens the home page.)
+const PLAY_LINK = 'https://modtokapp.com/?mystery';
 
 /** Today's outfit and the latest reveals. Empty if the game isn't turned on in Supabase yet. */
 export async function getDailyLooks(maxResults = 2): Promise<DailyLook[]> {
   const { data, error } = await supabase.rpc('get_daily_looks', { max_results: maxResults });
   if (error) throw error;
-  return ((data ?? []) as any[]).map((row) => ({
+  return ((data ?? []) as any[]).map(({ fr, ...row }) => ({
     ...row,
+    kind: row.kind ?? 'who',
+    credit: row.credit ?? null,
+    // The French version when the phone is in French and there is one.
+    choices: (isFrench && fr?.choices) || row.choices,
+    clue: (isFrench && fr?.clue) || row.clue,
+    reveal_text: (isFrench && fr?.text) || row.reveal_text,
     rating_average: row.rating_average == null ? null : Number(row.rating_average),
   }));
 }
@@ -83,7 +110,7 @@ export async function getDailyLookToday(): Promise<string> {
 export async function getDailyLookSchedule(today: string): Promise<DailyLookEntry[]> {
   const { data, error } = await supabase
     .from('daily_looks')
-    .select('id, play_date, image_urls, clue, choices, answer_index, reveal_text, reveal_link, reveal_image_url')
+    .select('id, play_date, kind, image_urls, clue, choices, fr, answer_index, reveal_text, reveal_link, reveal_image_url, credit')
     .gte('play_date', addDays(today, -2))
     .order('play_date');
   if (error) throw error;
@@ -110,12 +137,19 @@ export function addDays(day: string, amount: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+export const questionFor = (kind: MysteryKind) => (kind === 'when' ? t('Guess when this was worn?') : t('Guess who wore this?'));
+
+/** "Maya wore it!" or "It's from 1925!" */
+export const answerTitle = (kind: MysteryKind, answer: string) => (
+  kind === 'when' ? t('It’s from {answer}!', { answer }) : t('{name} wore it!', { name: answer })
+);
+
 /**
  * Opens the share bar for an outfit. Like Wordle, the text never gives the answer away, so
  * friends can still play or be curious about the reveal.
  */
 export function shareDailyLook(look: DailyLook, streak: number, navigation: any) {
-  const lines = [t('Mystery Mod #{n}: guess who wore this?', { n: look.look_number })];
+  const lines = [`${t('{game} #{n}', { game: GAME_NAME, n: look.look_number })}: ${questionFor(look.kind)}`];
   if (look.revealed && look.my_guess != null) {
     lines.push(look.my_guess === look.answer_index ? t('✅ I guessed it!') : t('❌ I got it wrong. Would you have known?'));
     if (streak > 1) lines.push(t('🔥 {n} in a row', { n: streak }));
@@ -124,14 +158,14 @@ export function shareDailyLook(look: DailyLook, streak: number, navigation: any)
   }
   if (look.my_stars) lines.push(t('My rating: {stars}', { stars: '⭐️'.repeat(look.my_stars) }));
   openShareBar({
-    title: t('Share Mystery Mod'),
+    title: t('Share {game}', { game: GAME_NAME }),
     message: lines.join('\n'),
-    link: WEBSITE,
+    link: PLAY_LINK,
     image: look.image_urls[0] ?? null,
     onInstagramStory: () => navigation.navigate('InstagramShare', {
       urls: look.image_urls,
-      title: t('Mystery Mod #{n}', { n: look.look_number }),
-      subtitle: t('Guess who wore this?'),
+      title: t('{game} #{n}', { game: GAME_NAME, n: look.look_number }),
+      subtitle: questionFor(look.kind),
       stars: look.my_stars,
       footnote: look.revealed ? t('Play every day on ModTok') : t('Answer tomorrow on ModTok'),
     }),

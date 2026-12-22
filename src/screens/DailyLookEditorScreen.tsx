@@ -22,7 +22,7 @@ import { useOutfit } from '../context/OutfitContext';
 import { useCloset } from '../context/ClosetContext';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import {
-  DailyLookEntry, addDays, deleteDailyLook, getDailyLookSchedule, getDailyLookToday, saveDailyLook,
+  DailyLookEntry, MysteryKind, addDays, deleteDailyLook, getDailyLookSchedule, getDailyLookToday, saveDailyLook,
 } from '../lib/dailyLook';
 import { formatDate, t } from '../i18n';
 
@@ -63,6 +63,7 @@ export default function DailyLookEditorScreen({ navigation }: { navigation: any 
   const [editing, setEditing] = useState<DailyLookEntry | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const [kind, setKind] = useState<MysteryKind>('who');
   const [day, setDay] = useState('');
   const [pieces, setPieces] = useState<string[]>([]);
   const [answer, setAnswer] = useState('');
@@ -71,6 +72,7 @@ export default function DailyLookEditorScreen({ navigation }: { navigation: any 
   const [revealText, setRevealText] = useState('');
   const [revealLink, setRevealLink] = useState('');
   const [revealPhoto, setRevealPhoto] = useState<string | null>(null);
+  const [credit, setCredit] = useState('');
   const [rightsOk, setRightsOk] = useState(false);
 
   const load = useCallback(async () => {
@@ -106,6 +108,8 @@ export default function DailyLookEditorScreen({ navigation }: { navigation: any 
     let firstFree = today;
     while (schedule.some((other) => other.play_date === firstFree)) firstFree = addDays(firstFree, 1);
     setEditing(entry);
+    setKind(entry?.kind ?? 'who');
+    setCredit(entry?.credit ?? '');
     setDay(entry?.play_date ?? firstFree);
     setPieces(entry?.image_urls ?? []);
     setAnswer(entry ? entry.choices[entry.answer_index] : '');
@@ -145,22 +149,36 @@ export default function DailyLookEditorScreen({ navigation }: { navigation: any 
     const names = [answer, ...others].map((name) => name.trim());
     const link = revealLink.trim();
     if (pieces.length === 0) return Alert.alert(t('Add the pieces'), t('Choose a saved outfit or add photos of each piece.'));
-    if (names.some((name) => !name)) return Alert.alert(t('Add the names'), t('Write who wore it and three other names.'));
-    if (new Set(names.map((name) => name.toLowerCase())).size < 4) return Alert.alert(t('Add the names'), t('The four names must be different.'));
+    if (names.some((name) => !name)) return Alert.alert(t('Add the answers'), t('Write the right answer and three wrong ones.'));
+    if (new Set(names.map((name) => name.toLowerCase())).size < 4) return Alert.alert(t('Add the answers'), t('The four answers must be different.'));
     if (link && !/^https:\/\/\S+$/i.test(link)) return Alert.alert(t('Check the link'), t('The link must start with https://'));
     if (!rightsOk) return Alert.alert(t('Check the photos'), t('Please confirm that you can use these photos.'));
     setSaving(true);
     try {
       const [imageUrls, revealUrls] = [await uploadAll(pieces), await uploadAll(revealPhoto ? [revealPhoto] : [])];
-      // Mix the names so the right one isn't always first. Once people have guessed, they stay put.
-      const choices = started && editing ? editing.choices : shuffled(names);
+      // Mix the names so the right one isn't always first. Unchanged names keep their places,
+      // so people's guesses and the French version still match.
+      const sameNames = Boolean(editing) && names[0] === editing?.choices[editing.answer_index]
+        && names.slice(1).every((name) => editing?.choices.includes(name));
+      const choices = editing && (started || sameNames) ? editing.choices : shuffled(names);
+      const newClue = clue.trim() || null;
+      const newText = revealText.trim() || null;
+      // Drop the French parts whose English was rewritten; they would say something else.
+      const french = editing?.fr ? {
+        ...(choices === editing.choices && editing.fr.choices ? { choices: editing.fr.choices } : {}),
+        ...(newClue === editing.clue && editing.fr.clue ? { clue: editing.fr.clue } : {}),
+        ...(newText === editing.reveal_text && editing.fr.text ? { text: editing.fr.text } : {}),
+      } : null;
       await saveDailyLook({
         play_date: day,
+        kind,
         image_urls: imageUrls,
-        clue: clue.trim() || null,
+        clue: newClue,
         choices,
-        answer_index: started && editing ? editing.answer_index : choices.indexOf(names[0]),
-        reveal_text: revealText.trim() || null,
+        fr: french,
+        answer_index: editing && choices === editing.choices ? editing.answer_index : choices.indexOf(names[0]),
+        reveal_text: newText,
+        credit: credit.trim() || null,
         reveal_link: link || null,
         reveal_image_url: revealUrls[0] ?? null,
       }, editing?.id);
@@ -243,6 +261,15 @@ export default function DailyLookEditorScreen({ navigation }: { navigation: any 
           </View>
           {started && <Text style={styles.helper}>{t('This outfit is already in the Feed, so only the clue and the answer’s details can change.')}</Text>}
 
+          <Text style={styles.label}>{t('THE QUESTION')}</Text>
+          <View style={styles.kindRow}>
+            {([['who', t('Who wore it?')], ['when', t('When was it worn?')]] as const).map(([value, label]) => (
+              <TouchableOpacity key={value} style={[styles.kind, kind === value && styles.kindActive, started && styles.inputOff]} disabled={started} onPress={() => setKind(value)} accessibilityRole="radio" accessibilityState={{ selected: kind === value }}>
+                <Text style={[styles.kindText, kind === value && styles.kindTextActive]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
           <Text style={styles.label}>{t('THE PIECES')}</Text>
           {pieces.length > 0 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pieceRow}>
@@ -284,9 +311,9 @@ export default function DailyLookEditorScreen({ navigation }: { navigation: any 
             </>
           )}
 
-          <Text style={styles.label}>{t('WHO WORE IT')}</Text>
+          <Text style={styles.label}>{kind === 'when' ? t('WHEN IT WAS WORN') : t('WHO WORE IT')}</Text>
           <TextInput style={[styles.input, started && styles.inputOff]} editable={!started} value={answer} onChangeText={setAnswer} maxLength={60} placeholder={t('The right answer')} placeholderTextColor={Colors.mediumGray} />
-          <Text style={styles.label}>{t('THREE OTHER NAMES')}</Text>
+          <Text style={styles.label}>{t('THREE WRONG ANSWERS')}</Text>
           {others.map((name, index) => (
             <TextInput
               key={index}
@@ -299,7 +326,7 @@ export default function DailyLookEditorScreen({ navigation }: { navigation: any 
               placeholderTextColor={Colors.mediumGray}
             />
           ))}
-          <Text style={styles.helper}>{t('ModTok mixes the four names for you.')}</Text>
+          <Text style={styles.helper}>{t('ModTok mixes the four answers for you.')}</Text>
 
           <Text style={styles.label}>{t('CLUE')} <Text style={styles.optional}>{t('(OPTIONAL)')}</Text></Text>
           <TextInput style={styles.input} value={clue} onChangeText={setClue} maxLength={200} placeholder={t('For example: seen at a premiere in Paris')} placeholderTextColor={Colors.mediumGray} />
@@ -309,6 +336,8 @@ export default function DailyLookEditorScreen({ navigation }: { navigation: any 
           <TextInput style={[styles.input, styles.tall]} multiline value={revealText} onChangeText={setRevealText} maxLength={500} placeholder={t('Where and when they wore it')} placeholderTextColor={Colors.mediumGray} />
           <Text style={styles.label}>{t('LINK TO THE ORIGINAL PHOTO OR POST')} <Text style={styles.optional}>{t('(OPTIONAL)')}</Text></Text>
           <TextInput style={styles.input} value={revealLink} onChangeText={setRevealLink} maxLength={500} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://" placeholderTextColor={Colors.mediumGray} />
+          <Text style={styles.label}>{t('PHOTO CREDIT')} <Text style={styles.optional}>{t('(OPTIONAL)')}</Text></Text>
+          <TextInput style={styles.input} value={credit} onChangeText={setCredit} maxLength={300} placeholder={t('The photographer, painter or museum')} placeholderTextColor={Colors.mediumGray} />
           <Text style={styles.label}>{t('PHOTO OF THEM WEARING IT')} <Text style={styles.optional}>{t('(OPTIONAL)')}</Text></Text>
           {revealPhoto && (
             <View style={{ alignSelf: 'flex-start' }}>
@@ -326,7 +355,7 @@ export default function DailyLookEditorScreen({ navigation }: { navigation: any 
 
           <TouchableOpacity style={styles.checkRow} onPress={() => setRightsOk((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: rightsOk }}>
             <Ionicons name={rightsOk ? 'checkbox' : 'square-outline'} size={24} color={Colors.primary} />
-            <Text style={styles.checkText}>{t('All these photos are mine, or I have permission to use them in ModTok. None are copied from the press, Google or Instagram.')}</Text>
+            <Text style={styles.checkText}>{t('All these photos are mine, I have permission to use them in ModTok, or they are in the public domain. None are copied from the press, Google or Instagram.')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={[styles.mainButton, saving && { opacity: 0.6 }]} onPress={() => { void save(); }} disabled={saving || isTaken(day)} accessibilityRole="button">
@@ -360,6 +389,11 @@ const styles = StyleSheet.create({
   outfit: { width: 110, padding: 5, borderRadius: BorderRadius.md, borderWidth: 1, borderColor: Colors.cardBorder, backgroundColor: Colors.white },
   outfitImage: { width: 98, height: 110, overflow: 'hidden' },
   outfitName: { marginTop: 4, textAlign: 'center', color: Colors.textPrimary, fontSize: Typography.fontSize.xs, fontWeight: '700' },
+  kindRow: { flexDirection: 'row', gap: Spacing.sm },
+  kind: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: BorderRadius.pill, borderWidth: 1, borderColor: Colors.cardBorder, backgroundColor: Colors.white },
+  kindActive: { backgroundColor: Colors.black, borderColor: Colors.black },
+  kindText: { color: Colors.textPrimary, fontSize: Typography.fontSize.sm, fontWeight: '800' },
+  kindTextActive: { color: Colors.white },
   input: { minHeight: 46, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md, borderWidth: 1, borderColor: Colors.cardBorder, backgroundColor: Colors.white, color: Colors.textPrimary, fontSize: Typography.fontSize.base },
   inputOff: { opacity: 0.55 },
   tall: { minHeight: 84, textAlignVertical: 'top' },

@@ -6,7 +6,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, Typography, BorderRadius } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
 import DailyLookCard from '../components/DailyLookCard';
-import { DailyLook, getDailyLookStreak, getDailyLooks, isDailyLookEditor } from '../lib/dailyLook';
+import { DailyLook, GAME_NAME, getDailyLookStreak, getDailyLooks, isDailyLookEditor } from '../lib/dailyLook';
 import { t } from '../i18n';
 
 /** Today's "Guess who wore this?" outfit and all the past answers. */
@@ -34,7 +34,7 @@ export default function GuessWhoScreen({ navigation }: { navigation: any }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title={t('Mystery Mod')} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={GAME_NAME} onBack={() => navigation.goBack()} />
       {editor && (
         <TouchableOpacity style={styles.editorButton} onPress={() => navigation.navigate('DailyLookEditor')} accessibilityRole="button">
           <Ionicons name="calendar-outline" size={18} color={Colors.primary} />

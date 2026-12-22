@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { Colors, Spacing, Typography, BorderRadius } from '../theme';
 import OutfitMosaic, { markLook } from './OutfitMosaic';
-import { DailyLook, guessDailyLook, rateDailyLook, shareDailyLook } from '../lib/dailyLook';
+import { DailyLook, GAME_NAME, answerTitle, guessDailyLook, questionFor, rateDailyLook, shareDailyLook } from '../lib/dailyLook';
 import { t, tn } from '../i18n';
 
 const MAX_APP_WIDTH = 430;
@@ -18,7 +18,7 @@ type Props = {
 };
 
 /**
- * Mystery Mod, "Guess who wore this?": the pieces of an outfit and four names. One guess, and the answer
+ * Mod Mystery, "Guess who wore this?": the pieces of an outfit and four names. One guess, and the answer
  * comes the next day, with the photo of the person wearing it when we have the right to show it.
  */
 export default function DailyLookCard({ look, streak, onChange }: Props) {
@@ -69,9 +69,9 @@ export default function DailyLookCard({ look, streak, onChange }: Props) {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.kicker}>
-            {look.revealed ? t('MYSTERY MOD #{n} · THE ANSWER', { n: look.look_number }) : t('MYSTERY MOD #{n}', { n: look.look_number })}
+            {t('{game} #{n}', { game: GAME_NAME, n: look.look_number }).toUpperCase()}{look.revealed ? ` · ${t('THE ANSWER')}` : ''}
           </Text>
-          <Text style={styles.title}>{look.revealed ? t('{name} wore it!', { name: answer }) : t('Guess who wore this?')}</Text>
+          <Text style={styles.title}>{look.revealed ? answerTitle(look.kind, answer) : questionFor(look.kind)}</Text>
         </View>
         {streak > 1 && (
           <View style={styles.streak} accessibilityLabel={t('{n} right in a row', { n: streak })}>
@@ -116,7 +116,7 @@ export default function DailyLookCard({ look, streak, onChange }: Props) {
             accessibilityRole="button"
           >
             {saving ? <ActivityIndicator color={Colors.white} /> : (
-              <Text style={styles.mainButtonText}>{selected == null ? t('Pick a name') : t('Lock in my guess')}</Text>
+              <Text style={styles.mainButtonText}>{selected == null ? t('Pick an answer') : t('Lock in my guess')}</Text>
             )}
           </TouchableOpacity>
         )}
@@ -124,7 +124,7 @@ export default function DailyLookCard({ look, streak, onChange }: Props) {
         {!look.revealed && (
           <Text style={styles.note}>
             {guessed
-              ? t('Your guess is in. Come back tomorrow to see who wore it!')
+              ? t('Your guess is in. Come back tomorrow for the answer!')
               : t('You get one guess. The answer comes tomorrow.')}
             {look.guess_count > 0 ? ` ${tn(look.guess_count, '{n} guess so far.', '{n} guesses so far.')}` : ''}
           </Text>
@@ -143,6 +143,7 @@ export default function DailyLookCard({ look, streak, onChange }: Props) {
               </Text>
             )}
             {!!look.reveal_text && <Text style={styles.revealText}>{look.reveal_text}</Text>}
+            {!!look.credit && <Text style={styles.credit}>{look.credit}</Text>}
             {!!look.reveal_link && (
               <TouchableOpacity style={styles.linkButton} onPress={() => { Linking.openURL(look.reveal_link as string).catch(() => {}); }} accessibilityRole="link">
                 <Ionicons name="open-outline" size={17} color={Colors.primary} />
@@ -200,6 +201,7 @@ const styles = StyleSheet.create({
   result: { color: Colors.textPrimary, fontSize: Typography.fontSize.md, fontWeight: '800' },
   resultWon: { color: '#2E7D55' },
   revealText: { color: Colors.textPrimary, fontSize: Typography.fontSize.base, lineHeight: 21 },
+  credit: { color: Colors.textSecondary, fontSize: Typography.fontSize.xs, lineHeight: 16 },
   linkButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.pill, borderWidth: 1.5, borderColor: Colors.primary },
   linkButtonText: { color: Colors.primary, fontSize: Typography.fontSize.sm, fontWeight: '800' },
   footer: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingTop: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.cardBorder },

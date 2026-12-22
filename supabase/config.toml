@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.styling-payments]
 verify_jwt = true
+
+[functions.mystery-email]
+verify_jwt = false
