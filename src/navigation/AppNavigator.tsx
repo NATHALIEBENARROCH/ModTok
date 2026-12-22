@@ -38,6 +38,8 @@ import PostDetailScreen from "../screens/PostDetailScreen";
 import FindPeopleScreen from "../screens/FindPeopleScreen";
 import FollowListScreen from "../screens/FollowListScreen";
 import CommentsScreen from "../screens/CommentsScreen";
+import GuessWhoScreen from "../screens/GuessWhoScreen";
+import DailyLookEditorScreen from "../screens/DailyLookEditorScreen";
 import ActivityScreen from "../screens/ActivityScreen";
 import StudioScreen from "../screens/StudioScreen";
 import ClientClosetScreen from "../screens/ClientClosetScreen";
@@ -79,6 +81,7 @@ const PostDetailGated = withAccount(PostDetailScreen, SOCIAL_GATE);
 const FindPeopleGated = withAccount(FindPeopleScreen, SOCIAL_GATE);
 const FollowListGated = withAccount(FollowListScreen, SOCIAL_GATE);
 const CommentsGated = withAccount(CommentsScreen, SOCIAL_GATE);
+const GuessWhoGated = withAccount(GuessWhoScreen, SOCIAL_GATE);
 const ActivityGated = withAccount(ActivityScreen, SOCIAL_GATE);
 const SellItemPickerGated = withAccount(SellItemPickerScreen, {
   icon: "pricetag-outline",
@@ -297,6 +300,8 @@ export default function AppNavigator() {
         <Stack.Screen name="FindPeople" component={FindPeopleGated} />
         <Stack.Screen name="FollowList" component={FollowListGated} />
         <Stack.Screen name="Comments" component={CommentsGated} />
+        <Stack.Screen name="GuessWho" component={GuessWhoGated} />
+        <Stack.Screen name="DailyLookEditor" component={DailyLookEditorScreen} />
         <Stack.Screen name="Activity" component={ActivityGated} />
         <Stack.Screen name="ClientCloset" component={ClientClosetScreen} />
         <Stack.Screen name="ClientBulkAdd" component={ClientBulkAddScreen} />

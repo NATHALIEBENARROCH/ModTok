@@ -28,6 +28,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
 import { askForPushIfNeeded } from '../lib/pushNotifications';
 import { PersonSummary, personName, useSocial } from '../context/SocialContext';
+import DailyLookFeed from '../components/DailyLookFeed';
 import FeedPostCard from '../components/FeedPostCard';
 import PersonRow from '../components/PersonRow';
 import { t, tn } from '../i18n';
@@ -340,6 +341,7 @@ export default function ShareScreen({ route }: { route?: any }) {
           </TouchableOpacity>
         ))}
       </View>
+      {feedMode === 'forYou' && <DailyLookFeed refreshing={feedRefreshing} />}
       {setupMissing && (
         <View style={styles.noticeCard}>
           <Ionicons name="construct-outline" size={20} color={Colors.primary} />
