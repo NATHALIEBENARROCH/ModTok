@@ -121,6 +121,8 @@ type MarketplaceContextType = {
   setListingStock: (listingId: string, stock: number) => Promise<void>;
   /** Change the size buyers see on a piece that is already for sale. */
   setListingSize: (listingId: string, size: string) => Promise<void>;
+  /** Brands: put one more size of a piece that is already for sale. */
+  addListingSize: (listing: MarketplaceListing, size: string) => Promise<void>;
   archiveListing: (listingId: string) => Promise<void>;
   shippingRates: ShippingRate[];
   shippingRate: (size: PackageSize) => ShippingRate;
@@ -584,6 +586,34 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     await refreshListings();
   }, [refreshListings]);
 
+  const addListingSize = useCallback(async (listing: MarketplaceListing, size: string) => {
+    const group = listing.size_group ?? listing.id;
+    if (!listing.size_group) {
+      const { error } = await supabase.from('marketplace_listings').update({ size_group: group }).eq('id', listing.id);
+      if (error) throw error;
+    }
+    const { error } = await supabase.from('marketplace_listings').insert({
+      source_item_id: listing.source_item_id,
+      title: listing.title,
+      description: listing.description,
+      category: listing.category,
+      brand: listing.brand,
+      condition: listing.condition,
+      image_urls: listing.image_urls,
+      price_cents: listing.price_cents,
+      currency: listing.currency,
+      package_size: listing.package_size,
+      seller_id: listing.seller_id,
+      listing_kind: 'item',
+      status: 'active',
+      size: size || null,
+      stock: 1,
+      size_group: group,
+    });
+    if (error) throw error;
+    await refreshListings();
+  }, [refreshListings]);
+
   const archiveListing = useCallback(async (listingId: string) => {
     const { error } = await supabase
       .from('marketplace_listings')
@@ -641,6 +671,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       createBrandListing,
       setListingStock,
       setListingSize,
+      addListingSize,
       archiveListing,
       shippingRates,
       shippingRate,

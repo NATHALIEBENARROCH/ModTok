@@ -25,6 +25,7 @@ import { useMarketplace } from '../context/MarketplaceContext';
 import { MarketplaceListing, formatMoney } from '../types/marketplace';
 import { BRAND_FEE_PERCENT, brandFreeUntil, sortSizes, useBrandSince } from '../lib/brand';
 import { openShareBar } from '../lib/shareBar';
+import BrandSizeSheet from '../components/BrandSizeSheet';
 import { t, tn } from '../i18n';
 
 // The pro portal: Stylist studio (clients), Influencer studio (shop-my-looks page)
@@ -243,6 +244,8 @@ function BrandStudio() {
   const brandSince = useBrandSince();
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // The piece whose size is being changed (or, with no listing, getting one more size).
+  const [sizeEdit, setSizeEdit] = useState<{ rows: MarketplaceListing[]; editing: MarketplaceListing | null } | null>(null);
   const payoutsReady = sellerStatus.details_submitted && sellerStatus.charges_enabled && sellerStatus.payouts_enabled;
   const brandName = myProfile?.display_name ?? '';
 
@@ -362,7 +365,15 @@ function BrandStudio() {
           </View>
           {rows.map((listing) => (
             <View key={listing.id} style={styles.stockLine}>
-              <Text style={styles.stockSize}>{listing.size || t('One size')}</Text>
+              <TouchableOpacity
+                style={styles.sizeName}
+                onPress={() => setSizeEdit({ rows, editing: listing })}
+                accessibilityRole="button"
+                accessibilityLabel={t('Change size')}
+              >
+                <Text style={styles.stockSize}>{listing.size || t('One size')}</Text>
+                <Ionicons name="pencil-outline" size={14} color={Colors.primary} />
+              </TouchableOpacity>
               <TouchableOpacity style={styles.stepBtn} disabled={busyId === listing.id} onPress={() => changeStock(listing, -1)} accessibilityLabel={t('One less')}>
                 <Ionicons name="remove" size={16} color={Colors.textPrimary} />
               </TouchableOpacity>
@@ -372,8 +383,13 @@ function BrandStudio() {
               </TouchableOpacity>
             </View>
           ))}
+          <TouchableOpacity style={styles.addSizeLine} onPress={() => setSizeEdit({ rows, editing: null })}>
+            <Ionicons name="add" size={16} color={Colors.primary} />
+            <Text style={styles.addSizeText}>{t('Add a size')}</Text>
+          </TouchableOpacity>
         </View>
       ))}
+      {sizeEdit && <BrandSizeSheet rows={sizeEdit.rows} editing={sizeEdit.editing} onClose={() => setSizeEdit(null)} />}
 
       <View style={styles.infoCard}>
         <Ionicons name="pricetag-outline" size={22} color={Colors.primary} />
@@ -449,7 +465,10 @@ const styles = StyleSheet.create({
   stockHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.xs },
   stockImage: { width: 44, height: 54, borderRadius: BorderRadius.sm, backgroundColor: '#FFFDF9' },
   stockLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: 6, borderTopWidth: 1, borderTopColor: Colors.cardBorder },
-  stockSize: { flex: 1, fontSize: Typography.fontSize.base, fontWeight: '700', color: Colors.textPrimary },
+  sizeName: { flex: 1, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  addSizeLine: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: Colors.cardBorder },
+  addSizeText: { color: Colors.primary, fontSize: Typography.fontSize.sm, fontWeight: '700' },
+  stockSize: { fontSize: Typography.fontSize.base, fontWeight: '700', color: Colors.textPrimary },
   stepBtn: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: Colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   stockCount: { minWidth: 30, textAlign: 'center', fontSize: Typography.fontSize.base, fontWeight: '800', color: Colors.textPrimary },
 });

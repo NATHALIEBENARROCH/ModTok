@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
+import SizeOptions from '../components/SizeOptions';
 import PackageSizePicker from '../components/PackageSizePicker';
 import { ClothingItem, useCloset } from '../context/ClosetContext';
 import { useMarketplace } from '../context/MarketplaceContext';
@@ -24,7 +25,7 @@ import { useSocial } from '../context/SocialContext';
 import { PackageSize, defaultPackageSize, formatMoney } from '../types/marketplace';
 import { BRAND_FEE_PERCENT, brandFreeUntil, useBrandSince } from '../lib/brand';
 import { t } from '../i18n';
-import { ONE_SIZE, cleanSize, sizesForCategory } from '../lib/sizes';
+import { ONE_SIZE, cleanSize, sizeText, useSizeSystem } from '../lib/sizes';
 
 const imageOf = (item: ClothingItem) => item.image_url ?? item.image;
 
@@ -41,6 +42,7 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
   const [packageSize, setPackageSize] = useState<PackageSize>('medium');
   const [stock, setStock] = useState<Record<string, number>>({});
   const [customSize, setCustomSize] = useState('');
+  const [system, setSystem] = useSizeSystem(piece?.category, piece?.size ?? '');
   const [saving, setSaving] = useState(false);
 
   // Pieces of the collection that are not on sale yet.
@@ -62,7 +64,6 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
     setStock(item.size ? { [item.size]: 1 } : {});
   };
 
-  const sizes = piece ? Array.from(new Set([...sizesForCategory(piece.category), ...Object.keys(stock)])) : [];
   const toggleSize = (size: string) => setStock((current) => {
     const next = { ...current };
     if (next[size]) delete next[size];
@@ -77,7 +78,7 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
     return next;
   });
   const addCustomSize = () => {
-    const size = cleanSize(customSize);
+    const size = cleanSize(customSize, system);
     if (!size) return;
     setStock((current) => ({ ...current, [size]: current[size] ?? 1 }));
     setCustomSize('');
@@ -89,7 +90,7 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
   const inFreePeriod = !freeUntil || freeUntil.getTime() > Date.now();
   const youReceive = inFreePeriod ? priceCents : Math.round(priceCents * (100 - BRAND_FEE_PERCENT) / 100);
   // A size typed but not yet added with + still counts.
-  const typedSize = cleanSize(customSize);
+  const typedSize = cleanSize(customSize, system);
   const finalStock = typedSize && !stock[typedSize] ? { ...stock, [typedSize]: 1 } : stock;
   const totalUnits = Object.values(finalStock).reduce((sum, n) => sum + n, 0);
 
@@ -181,20 +182,20 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
           </View>
 
           <Text style={styles.label}>{t('SIZES AND STOCK')}</Text>
-          <View style={styles.sizeRow}>
-            {sizes.map((size) => (
-              <TouchableOpacity key={size} style={[styles.sizeChip, stock[size] ? styles.sizeChipOn : null]} onPress={() => toggleSize(size)}>
-                <Text style={[styles.sizeChipText, stock[size] ? styles.sizeChipTextOn : null]}>{size === ONE_SIZE ? t('One size') : size}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <SizeOptions
+            category={piece.category}
+            system={system}
+            onSystem={setSystem}
+            selected={Object.keys(stock)}
+            onTap={toggleSize}
+          />
           <View style={styles.customRow}>
             <TextInput style={[styles.input, { flex: 1 }]} value={customSize} onChangeText={setCustomSize} placeholder={t('Other size (e.g. 38, 2X)')} placeholderTextColor={Colors.mediumGray} autoCapitalize="characters" onSubmitEditing={addCustomSize} returnKeyType="done" />
             <TouchableOpacity style={styles.addBtn} onPress={addCustomSize}><Ionicons name="add" size={20} color={Colors.white} /></TouchableOpacity>
           </View>
           {Object.keys(stock).map((size) => (
             <View key={size} style={styles.stockRow}>
-              <Text style={styles.stockSize}>{size === ONE_SIZE ? t('One size') : t('Size {size}', { size })}</Text>
+              <Text style={styles.stockSize}>{sizeText(size)}</Text>
               <TouchableOpacity style={styles.stepBtn} onPress={() => changeStock(size, -1)} accessibilityLabel={t('One less')}><Ionicons name="remove" size={18} color={Colors.textPrimary} /></TouchableOpacity>
               <Text style={styles.stockCount}>{stock[size]}</Text>
               <TouchableOpacity style={styles.stepBtn} onPress={() => changeStock(size, 1)} accessibilityLabel={t('One more')}><Ionicons name="add" size={18} color={Colors.textPrimary} /></TouchableOpacity>
@@ -265,11 +266,6 @@ const styles = StyleSheet.create({
   priceField: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: Spacing.base, backgroundColor: Colors.white, borderRadius: BorderRadius.md, borderWidth: 1, borderColor: Colors.cardBorder },
   priceSymbol: { color: Colors.textPrimary, fontSize: Typography.fontSize.lg, fontWeight: '800', marginRight: Spacing.xs },
   priceInput: { flex: 1, color: Colors.textPrimary, fontSize: Typography.fontSize.lg, fontWeight: '700', paddingVertical: Spacing.sm },
-  sizeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  sizeChip: { minWidth: 46, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.md, borderRadius: BorderRadius.md, borderWidth: 1.5, borderColor: Colors.cardBorder, backgroundColor: Colors.white },
-  sizeChipOn: { backgroundColor: Colors.black, borderColor: Colors.black },
-  sizeChipText: { color: Colors.textPrimary, fontWeight: '700', fontSize: Typography.fontSize.sm },
-  sizeChipTextOn: { color: Colors.white },
   customRow: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm, alignItems: 'center' },
   addBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
   stockRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, backgroundColor: Colors.white, borderRadius: BorderRadius.md, padding: Spacing.sm, paddingLeft: Spacing.md, marginTop: Spacing.sm, borderWidth: 1, borderColor: Colors.cardBorder },
