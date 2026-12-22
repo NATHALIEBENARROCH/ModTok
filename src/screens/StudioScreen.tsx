@@ -21,6 +21,7 @@ import { usePortal } from '../context/PortalContext';
 import { avatarFor, personName, useSocial } from '../context/SocialContext';
 import { ClientLink, createClientInvite, endClientLink, getMyClients, inviteLink, profileLink } from '../lib/proClients';
 import ShopMyLooks from '../components/ShopMyLooks';
+import LogoSheet from '../components/LogoSheet';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { MarketplaceListing, formatMoney } from '../types/marketplace';
 import { BRAND_FEE_PERCENT, brandFreeUntil, sortSizes, useBrandSince } from '../lib/brand';
@@ -242,6 +243,8 @@ function BrandStudio() {
   const { myProfile, myUserId } = useSocial();
   const { myListings, sellerStatus, refreshListings, setListingStock } = useMarketplace();
   const brandSince = useBrandSince();
+  const [logoOpen, setLogoOpen] = useState(false);
+  const logoUrl = myProfile?.avatar_url;
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   // The piece whose size is being changed (or, with no listing, getting one more size).
@@ -302,7 +305,24 @@ function BrandStudio() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refreshListings(); setRefreshing(false); }} />}
     >
-      <Text style={styles.title}>{brandName || t('Your brand')}</Text>
+      <View style={styles.brandHead}>
+        <TouchableOpacity onPress={() => setLogoOpen(true)} accessibilityLabel={logoUrl ? t('Change logo') : t('Add your logo')}>
+          {logoUrl ? (
+            <Image source={{ uri: logoUrl }} style={styles.logo} />
+          ) : (
+            <View style={[styles.logo, styles.logoEmpty]}>
+              <Ionicons name="add" size={26} color={Colors.primary} />
+            </View>
+          )}
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>{brandName || t('Your brand')}</Text>
+          <TouchableOpacity onPress={() => setLogoOpen(true)} hitSlop={8}>
+            <Text style={styles.logoLink}>{logoUrl ? t('Change logo') : t('Add your logo')}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+      <LogoSheet visible={logoOpen} onClose={() => setLogoOpen(false)} />
       <Text style={styles.subtitle}>{t('Upload your collection, sell each piece in every size, and let shoppers try it on before they buy.')}</Text>
 
       {!payoutsReady && (
@@ -417,6 +437,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.base, paddingTop: Spacing.sm },
   title: { fontSize: Typography.fontSize.xl, fontWeight: '800', color: Colors.textPrimary },
   subtitle: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginTop: 4, marginBottom: Spacing.base },
+  brandHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.xs },
+  logo: { width: 64, height: 64, borderRadius: 32, borderWidth: 1, borderColor: Colors.cardBorder, backgroundColor: Colors.white },
+  logoEmpty: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: Colors.primary },
+  logoLink: { fontSize: Typography.fontSize.sm, fontWeight: '600', color: Colors.primary, marginTop: 2 },
   primaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
