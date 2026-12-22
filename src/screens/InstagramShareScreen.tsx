@@ -14,12 +14,14 @@ type Format = 'story' | 'post';
  * Story, 4:5 for a feed post), then opens the iPhone share sheet. Instagram's own button in
  * that sheet lets the person pick Story, Post or Message. No Instagram/Facebook app ID needed.
  *
- * Params: urls (photos; a "wearing it" photo is marked with #look), title, credit (e.g. @name).
+ * Params: urls (photos; a "wearing it" photo is marked with #look), title, credit (e.g. @name),
+ * footnote (replaces the "Styled by" line).
  */
 export default function InstagramShareScreen({ navigation, route }: { navigation: any; route: any }) {
   const urls: string[] = (route?.params?.urls ?? []).filter(Boolean);
   const title: string | undefined = route?.params?.title || undefined;
   const credit: string | undefined = route?.params?.credit || undefined;
+  const footnote: string | undefined = route?.params?.footnote || undefined;
 
   const { width } = useWindowDimensions();
   const [format, setFormat] = useState<Format>('story');
@@ -111,7 +113,7 @@ export default function InstagramShareScreen({ navigation, route }: { navigation
             </Text>
           )}
           <Text style={[styles.cardCredit, { fontSize: 11 * scale }]} numberOfLines={1}>
-            {credit ? t('Styled by {name} on ModTok', { name: credit }) : t('Styled on ModTok')}
+            {footnote ? footnote : credit ? t('Styled by {name} on ModTok', { name: credit }) : t('Styled on ModTok')}
           </Text>
           <View style={[styles.linkPill, { marginTop: 8 * scale, paddingVertical: 6 * scale, paddingHorizontal: 14 * scale }]}>
             <Text style={[styles.linkText, { fontSize: 12 * scale }]}>modtokapp.com</Text>
