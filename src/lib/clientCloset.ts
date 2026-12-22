@@ -21,7 +21,7 @@ export async function getClientPieces(clientId: string): Promise<ClientPiece[]> 
   return (data ?? []) as ClientPiece[];
 }
 
-export async function addPieceForClient(clientId: string, piece: { category: string; image_url: string; name?: string }) {
+export async function addPieceForClient(clientId: string, piece: { category: string; image_url: string; name?: string; size?: string }) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error(t('Please sign in again.'));
   const { error } = await supabase.from('closet_items').insert({
@@ -29,6 +29,7 @@ export async function addPieceForClient(clientId: string, piece: { category: str
     added_by: user.id,
     name: piece.name?.trim() || piece.category,
     category: piece.category,
+    size: piece.size || null,
     image_url: piece.image_url,
   });
   if (error) {

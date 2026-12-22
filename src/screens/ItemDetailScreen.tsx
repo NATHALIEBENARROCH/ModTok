@@ -28,6 +28,7 @@ import { supabase } from '../lib/supabase';
 import { Occasion, useOutfit } from '../context/OutfitContext';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
+import SizePicker from '../components/SizePicker';
 import PrintPicker from '../components/PrintPicker';
 import PrintSwatch from '../components/PrintSwatch';
 import { SavedChoice, loadSavedChoices as fetchSavedChoices } from '../lib/wardrobeChoices';
@@ -69,7 +70,7 @@ function fallbackColorHex(label: string): string {
 }
 
 export default function ItemDetailScreen() {
-  const { sellerCurrency } = useMarketplace();
+  const { sellerCurrency, myListings, setListingSize } = useMarketplace();
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
   const isNarrow = width < 480;
@@ -181,6 +182,7 @@ export default function ItemDetailScreen() {
   // Editable fields
   const [name, setName] = useState(item?.name || '');
   const [brand, setBrand] = useState(item?.brand || '');
+  const [size, setSize] = useState(item?.size || '');
   const [price, setPrice] = useState(item?.price ? String(item.price) : '');
   const [caption, setCaption] = useState(item?.notes || '');
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
@@ -390,6 +392,7 @@ export default function ItemDetailScreen() {
       name: name.trim() || item.name,
       category: selectedCategories[0],
       brand: brand.trim() || undefined,
+      size, // an empty size clears it
       price: price.trim() ? Number(price) : undefined,
       notes: caption.trim() || undefined,
       tags: selectedStyleTags,
@@ -402,6 +405,17 @@ export default function ItemDetailScreen() {
     if (!updatedItem) {
       Alert.alert(t('Could not save changes'), t('Please try again.'));
       return;
+    }
+
+    // If this piece is for sale, buyers see the new size too.
+    const listing = myListings.find((l) => l.closet_item_id === item.id && l.status === 'active');
+    if (listing && size && size !== (listing.size ?? '')) {
+      try {
+        await setListingSize(listing.id, size);
+      } catch {
+        Alert.alert(t('Size not updated on your listing'), t('Your closet is saved, but buyers still see the old size. Please try again.'));
+        return;
+      }
     }
 
     setSaved(true);
@@ -549,6 +563,13 @@ export default function ItemDetailScreen() {
               </TouchableOpacity>
             );
           })}
+        </View>
+
+        {/* Size */}
+        <Text style={styles.sectionLabel}>{t('Size')}</Text>
+        <Text style={styles.sectionSub}>{t('Tap your size, or type another one.')}</Text>
+        <View style={styles.sizeBlock}>
+          <SizePicker category={selectedCategories[0]} value={size} onChange={setSize} />
         </View>
 
         {/* Style Tags */}
@@ -1098,6 +1119,7 @@ const styles = StyleSheet.create({
   fieldRow: { flexDirection: 'row', gap: Spacing.md },
   fieldRowNarrow: { flexDirection: 'column' },
   fieldHalf: { flex: 1 },
+  sizeBlock: { marginBottom: Spacing.base },
   fieldLabel: {
     fontSize: Typography.fontSize.xs,
     color: Colors.textSecondary,

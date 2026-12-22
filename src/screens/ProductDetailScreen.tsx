@@ -19,6 +19,7 @@ import { t } from '../i18n';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
+import { sizeText } from '../lib/sizes';
 import { sortSizes } from '../lib/brand';
 
 export default function ProductDetailScreen() {
@@ -251,7 +252,7 @@ export default function ProductDetailScreen() {
         <View style={styles.titleRow}>
           <View style={styles.titleCopy}>
             <Text style={styles.title}>{listing.title}</Text>
-            <Text style={styles.subtitle}>{listing.brand || t(listing.category)}{listing.size ? t(' · Size {size}', { size: listing.size }) : ''}</Text>
+            <Text style={styles.subtitle}>{listing.brand || t(listing.category)}{listing.size ? ` · ${sizeText(listing.size)}` : ''}</Text>
           </View>
           <Text style={styles.price}>{money(listing.price_cents)}</Text>
         </View>
@@ -259,6 +260,7 @@ export default function ProductDetailScreen() {
         <View style={styles.pillRow}>
           <View style={styles.pill}><Text style={styles.pillText}>{CONDITION_LABELS[listing.condition]}</Text></View>
           <View style={styles.pill}><Text style={styles.pillText}>{t(listing.category)}</Text></View>
+          {!!listing.size && <View style={styles.pill}><Text style={styles.pillText}>{sizeText(listing.size)}</Text></View>}
           {available && (listing.stock ?? 1) > 1 && (listing.stock ?? 1) <= 5 && (
             <View style={[styles.pill, styles.stockPill]}><Text style={styles.stockPillText}>{t('Only {n} left', { n: listing.stock ?? 1 })}</Text></View>
           )}
@@ -315,7 +317,7 @@ export default function ProductDetailScreen() {
                   </View>
                   <View style={styles.pieceCopy}>
                     <Text style={styles.pieceName} numberOfLines={1}>{piece.title}</Text>
-                    <Text style={styles.pieceMeta} numberOfLines={1}>{[piece.brand, piece.category, piece.size ? `Size ${piece.size}` : null].filter(Boolean).join(' · ')}</Text>
+                    <Text style={styles.pieceMeta} numberOfLines={1}>{[piece.brand, piece.category ? t(piece.category) : null, sizeText(piece.size)].filter(Boolean).join(' · ')}</Text>
                   </View>
                   {pieceListing && (
                     <>

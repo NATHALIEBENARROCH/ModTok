@@ -19,9 +19,11 @@ import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 import { ClothingItem, useCloset } from '../context/ClosetContext';
 import { useMarketplace } from '../context/MarketplaceContext';
+import SizePicker from '../components/SizePicker';
 import PackageSizePicker from '../components/PackageSizePicker';
 import { CONDITION_LABELS, ListingCondition, PackageSize, defaultPackageSize, formatMoney } from '../types/marketplace';
 import { t } from '../i18n';
+import { sizeText } from '../lib/sizes';
 
 type SellCategory = { name: string; icon: keyof typeof Ionicons.glyphMap };
 
@@ -46,7 +48,7 @@ function itemImage(item: ClothingItem) {
 
 export default function SellItemPickerScreen() {
   const navigation = useNavigation<any>();
-  const { items } = useCloset();
+  const { items, updateItem } = useCloset();
   const { createListing, myListings, sellerStatus, shipFrom, sellerCurrency } = useMarketplace();
   const minPrice = formatMoney(100, sellerCurrency);
   const [step, setStep] = useState<'category' | 'item' | 'details'>('category');
@@ -54,6 +56,7 @@ export default function SellItemPickerScreen() {
   const [selectedItem, setSelectedItem] = useState<ClothingItem | null>(null);
   const [listingPrice, setListingPrice] = useState('');
   const [packageSize, setPackageSize] = useState<PackageSize>('medium');
+  const [size, setSize] = useState('');
   const [description, setDescription] = useState('');
   const [condition, setCondition] = useState<ListingCondition>('good');
   const [saving, setSaving] = useState(false);
@@ -87,6 +90,7 @@ export default function SellItemPickerScreen() {
     setSelectedItem(item);
     setListingPrice(item.salePrice ? String(item.salePrice) : '');
     setDescription(item.notes ?? '');
+    setSize(item.size ?? '');
     setPackageSize(defaultPackageSize(item.category));
     setStep('details');
   };
@@ -101,6 +105,10 @@ export default function SellItemPickerScreen() {
     }
     if (!imageUrl) {
       Alert.alert(t('Add a photo'), t('This wardrobe item needs a photo before it can be listed.'));
+      return;
+    }
+    if (!size) {
+      Alert.alert(t('Add a size'), t('Buyers need to know the size. If it has no size, tap One size.'));
       return;
     }
     if (!Number.isFinite(price) || price < 1) {
@@ -123,12 +131,14 @@ export default function SellItemPickerScreen() {
         description: description.trim(),
         category: selectedItem.category,
         brand: selectedItem.brand,
-        size: selectedItem.size,
+        size,
         condition,
         image_urls: [imageUrl],
         price_cents: Math.round(price * 100),
         package_size: packageSize,
       });
+      // Remember the size in the closet too.
+      if (size !== (selectedItem.size ?? '')) await updateItem(selectedItem.id, { size });
       Alert.alert(t('Listing is live'), t('{name} is now available in the ModTok marketplace.', { name: selectedItem.name }), [
         { text: t('Done'), onPress: () => navigation.goBack() },
       ]);
@@ -194,7 +204,7 @@ export default function SellItemPickerScreen() {
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.itemRow} onPress={() => chooseItem(item)} activeOpacity={0.82}>
               <Image source={{ uri: itemImage(item) }} style={styles.itemImage} resizeMode="contain" />
-              <View style={styles.itemCopy}><Text style={styles.itemName} numberOfLines={1}>{item.name}</Text><Text style={styles.itemMeta} numberOfLines={1}>{item.category}{item.color ? ` · ${item.color}` : ''}</Text>{item.brand ? <Text style={styles.itemBrand} numberOfLines={1}>{item.brand}</Text> : null}</View>
+              <View style={styles.itemCopy}><Text style={styles.itemName} numberOfLines={1}>{item.name}</Text><Text style={styles.itemMeta} numberOfLines={1}>{[t(item.category), item.color, sizeText(item.size)].filter(Boolean).join(' · ')}</Text>{item.brand ? <Text style={styles.itemBrand} numberOfLines={1}>{item.brand}</Text> : null}</View>
               <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
             </TouchableOpacity>
           )}
@@ -211,6 +221,9 @@ export default function SellItemPickerScreen() {
               <Image source={{ uri: itemImage(selectedItem) }} style={styles.selectedImage} resizeMode="contain" />
               <View style={styles.selectedItemCopy}><Text style={styles.selectedItemName}>{selectedItem.name}</Text><Text style={styles.selectedItemMeta}>{selectedItem.category}{selectedItem.color ? ` · ${selectedItem.color}` : ''}</Text></View>
             </View>
+
+            <Text style={styles.fieldLabel}>{t('SIZE')}</Text>
+            <SizePicker key={selectedItem.id} category={selectedItem.category} value={size} onChange={setSize} />
 
             <Text style={styles.fieldLabel}>{t('CONDITION')}</Text>
             <View style={styles.conditionGrid}>

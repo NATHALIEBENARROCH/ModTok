@@ -18,12 +18,15 @@ import { useOutfit } from '../context/OutfitContext';
 import { MarketplaceListing, PACKAGE_SIZE_LABELS, formatMoney } from '../types/marketplace';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import { t } from '../i18n';
+import { sizeText } from '../lib/sizes';
+import { useCloset } from '../context/ClosetContext';
+import { useSocial } from '../context/SocialContext';
 import { useLiveReady } from '../lib/liveAuctions';
 
 type SellTab = 'Active' | 'Sold' | 'Archived';
 const SELL_TAB_LABELS: Record<SellTab, string> = { Active: t('Active'), Sold: t('Sold'), Archived: t('Archived') };
 
-function ListingCard({ listing, onShare, onArchive }: { listing: MarketplaceListing; onShare: () => void; onArchive: () => void }) {
+function ListingCard({ listing, onShare, onArchive, onAddSize }: { listing: MarketplaceListing; onShare: () => void; onArchive: () => void; onAddSize?: () => void }) {
   const image = listing.image_urls?.[0];
   return (
     <View style={styles.listingCard}>
@@ -40,8 +43,14 @@ function ListingCard({ listing, onShare, onArchive }: { listing: MarketplaceList
         <Text style={styles.listingMeta}>
           {listing.listing_kind === 'outfit'
             ? listing.allow_separate_sale ? t('Pieces also sold separately') : t('Sold as a whole')
-            : `${t(listing.category)}${listing.size ? ` · ${listing.size}` : ''}`}
+            : [t(listing.category), sizeText(listing.size)].filter(Boolean).join(' · ')}
         </Text>
+        {onAddSize && (
+          <TouchableOpacity style={styles.addSize} onPress={onAddSize}>
+            <Ionicons name="add" size={13} color={Colors.primary} />
+            <Text style={styles.addSizeText}>{t('Add size')}</Text>
+          </TouchableOpacity>
+        )}
         <Text style={styles.listingPrice}>{formatMoney(listing.price_cents, listing.currency)}</Text>
         <Text style={styles.listingShipping}>
           {t('{size} package · buyer pays {price}', { size: PACKAGE_SIZE_LABELS[listing.package_size ?? 'medium'], price: formatMoney(listing.shipping_price_cents, listing.currency) })}
@@ -82,6 +91,8 @@ export default function SellScreen() {
     sellerCurrency,
   } = useMarketplace();
   const { createShareStory } = useOutfit();
+  const { items } = useCloset();
+  const { myProfile } = useSocial();
   const [activeTab, setActiveTab] = useState<SellTab>('Active');
   const [openingStripe, setOpeningStripe] = useState(false);
 
@@ -135,6 +146,15 @@ export default function SellScreen() {
       ]);
       return;
     }
+    // Brands can sell a new piece in many sizes, or a single piece like everyone else.
+    if (myProfile?.account_type === 'brand') {
+      Alert.alert(t('What are you selling?'), undefined, [
+        { text: t('New piece, in several sizes'), onPress: () => navigation.navigate('BrandList') },
+        { text: t('One single piece'), onPress: () => navigation.navigate('SellItemPicker') },
+        { text: t('Cancel'), style: 'cancel' },
+      ]);
+      return;
+    }
     navigation.navigate('SellItemPicker');
   };
 
@@ -147,6 +167,13 @@ export default function SellScreen() {
       return;
     }
     navigation.navigate('SellOutfit');
+  };
+
+  // Pieces listed before sizes existed: open the piece in the closet, where its size can be added.
+  const addSizeTo = (listing: MarketplaceListing) => {
+    if (listing.size || listing.status !== 'active' || listing.listing_kind === 'outfit') return undefined;
+    const item = items.find((candidate) => candidate.id === listing.closet_item_id);
+    return item ? () => navigation.navigate('ItemDetail', { item }) : undefined;
   };
 
   const unlist = (listing: MarketplaceListing) => {
@@ -259,7 +286,7 @@ export default function SellScreen() {
             </View>
           </>
         }
-        renderItem={({ item }) => <ListingCard listing={item} onShare={() => shareListing(item)} onArchive={() => unlist(item)} />}
+        renderItem={({ item }) => <ListingCard listing={item} onShare={() => shareListing(item)} onArchive={() => unlist(item)} onAddSize={addSizeTo(item)} />}
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons name={activeTab === 'Sold' ? 'checkmark-done-outline' : 'pricetag-outline'} size={46} color={Colors.mediumGray} />
@@ -321,6 +348,8 @@ const styles = StyleSheet.create({
   listingCopy: { flex: 1, minWidth: 0 },
   listingTitle: { color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '800', lineHeight: 20 },
   listingMeta: { marginTop: 3, color: Colors.textSecondary, fontSize: Typography.fontSize.xs },
+  addSize: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: BorderRadius.pill, borderWidth: 1, borderColor: Colors.primary },
+  addSizeText: { color: Colors.primary, fontSize: Typography.fontSize.xs, fontWeight: '700' },
   listingPrice: { marginTop: 7, color: Colors.primaryDark, fontSize: Typography.fontSize.md, fontWeight: '800' },
   listingShipping: { marginTop: 2, color: Colors.textSecondary, fontSize: 10 },
   listingActions: { alignItems: 'flex-end', gap: Spacing.sm },

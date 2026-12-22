@@ -31,6 +31,7 @@ import TryOnSheet from '../components/TryOnSheet';
 import StyleMeSheet from '../components/StyleMeSheet';
 import { tryOnCategory } from '../lib/tryOn';
 import { t } from '../i18n';
+import { sizeText } from '../lib/sizes';
 import { openShareBar } from '../lib/shareBar';
 import { profileLink } from '../lib/proClients';
 
@@ -559,7 +560,7 @@ export default function StyleScreen() {
                       <Text style={styles.itemName} numberOfLines={1}>
                         {currentItem.name}
                       </Text>
-                      <Text style={styles.itemBrand}>{currentItem.brand}</Text>
+                      <Text style={styles.itemBrand}>{[currentItem.brand, sizeText(currentItem.size)].filter(Boolean).join(' · ')}</Text>
                     </View>
                     {slot.items.length > 1 && (
                       <View style={styles.dots}>

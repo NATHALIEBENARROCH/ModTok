@@ -15,6 +15,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { useMarketplace } from '../context/MarketplaceContext';
 import { MarketRegion, MarketplaceListing, formatMoney, regionOfCurrency } from '../types/marketplace';
 import { t, tn } from '../i18n';
+import { sizeText } from '../lib/sizes';
 import { useLiveReady } from '../lib/liveAuctions';
 
 const REGIONS: { region: MarketRegion; label: string }[] = [
@@ -57,6 +58,7 @@ function ListingCard({ listing, sizes, onPress, inBundle }: { listing: Marketpla
       <Text style={styles.cardTitle} numberOfLines={1}>{listing.title}</Text>
       <Text style={styles.cardMeta} numberOfLines={1}>{listing.brand || t(listing.category)} · {sellerName}</Text>
       {sizes.length > 1 && <Text style={styles.cardSizes} numberOfLines={1}>{t('Sizes {sizes}', { sizes: sizes.join(' · ') })}</Text>}
+      {sizes.length <= 1 && !!listing.size && <Text style={styles.cardSizes} numberOfLines={1}>{sizeText(listing.size)}</Text>}
       <View style={styles.priceRow}>
         <Text style={styles.price}>{formatMoney(listing.price_cents, listing.currency)}</Text>
         <Text style={styles.shipping}>{t('+ {price} shipping', { price: formatMoney(listing.shipping_price_cents, listing.currency) })}</Text>
