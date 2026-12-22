@@ -337,7 +337,7 @@ Deno.serve(async (request) => {
     switch (body?.action) {
       case 'status':
         // The app only shows ModTok Live once the LiveKit keys are saved, and (test mode, see
-        // supabase/v1_12_live_test_mode.sql) only to testers until it's opened to everyone.
+        // supabase/v1_14_live_test_mode.sql) only to testers until it's opened to everyone.
         return jsonResponse({
           ready: Boolean(Deno.env.get('LIVEKIT_URL') && Deno.env.get('LIVEKIT_API_KEY') && Deno.env.get('LIVEKIT_API_SECRET')) &&
             await liveAllowed(user.id),

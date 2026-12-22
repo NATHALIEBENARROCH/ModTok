@@ -41,7 +41,7 @@ You should see "Deployed Functions" for all three.
 
 ## Step 5b. Test mode (do this BEFORE saving the LiveKit keys)
 Live stays visible only to your test accounts until you open it to everyone.
-1. Supabase > SQL Editor > New query: paste `supabase/v1_12_live_test_mode.sql`, click Run.
+1. Supabase > SQL Editor > New query: paste `supabase/v1_14_live_test_mode.sql`, click Run.
 2. New query: paste `live-test-mode.sql` (your test accounts), click Run. It lists the testers.
 3. Deploy the function: `cd ~/Developer/modtok && git pull && npx --yes supabase@latest functions deploy live-auction --project-ref nfklspshcnthsoholtjc`
 4. Later, to open Live to everyone: run `open-live-to-everyone.sql`.
