@@ -61,7 +61,7 @@ export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<StyleMeResult | null>(null);
   const [savedIndex, setSavedIndex] = useState<number[]>([]);
-  const [tryOn, setTryOn] = useState<{ images: string[]; name: string } | null>(null);
+  const [tryOn, setTryOn] = useState<{ images: string[]; categories: string[]; name: string } | null>(null);
 
   // The person's own occasions come first, then a few common ones.
   const occasionChoices = useMemo(() => {
@@ -103,13 +103,13 @@ export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
   };
 
   const startTryOn = (outfit: StyledOutfit) => {
-    const pieces = piecesOf(outfit);
-    const images = pieces.map((p) => p.image_url ?? p.image).filter((uri): uri is string => !!uri);
+    const pieces = piecesOf(outfit).filter((p) => !!(p.image_url ?? p.image));
+    const images = pieces.map((p) => (p.image_url ?? p.image)!);
     if (!pieces.some((p) => tryOnCategory(p.category)) || images.length === 0) {
       Alert.alert(t('Try it on'), t('This look needs a top, bottom or dress with a photo to try on.'));
       return;
     }
-    setTryOn({ images, name: outfit.name });
+    setTryOn({ images, categories: pieces.map((p) => p.category), name: outfit.name });
   };
 
   const close = () => {
@@ -269,6 +269,7 @@ export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
             onClose={() => setTryOn(null)}
             category="outfit"
             outfitImages={tryOn.images}
+            outfitPieces={tryOn.categories}
             title={tryOn.name}
           />
         )}

@@ -1,5 +1,6 @@
 import { requireUser, supabaseAdmin } from '../_shared/clients.ts';
 import { errorResponse, handleCors, jsonResponse } from '../_shared/http.ts';
+import { outfitPrompt } from './outfitPrompt.ts';
 
 // AI virtual try-on, powered by FASHN (https://fashn.ai).
 //
@@ -71,14 +72,14 @@ function friendlyFashnError(error: any): string {
 // One piece uses tryon-v1.6 (1 credit). A whole outfit (a collage of all its pieces, shoes
 // and bags included) uses tryon-max, which can dress someone in several items at once
 // (balanced, 1k = 2 credits): https://docs.fashn.ai/api-reference/tryon-max
-function tryOnRequest(modelImage: string, garmentImage: string, category: Category) {
+function tryOnRequest(modelImage: string, garmentImage: string, category: Category, pieces: string[]) {
   if (category === 'outfit') {
     return {
       model_name: 'tryon-max',
       inputs: {
         model_image: modelImage,
         product_image: garmentImage,
-        prompt: 'Wear the complete outfit shown: every clothing item, the shoes and any accessories.',
+        prompt: outfitPrompt(pieces),
         resolution: '1k',
         generation_mode: 'balanced',
         output_format: 'jpeg',
@@ -100,10 +101,10 @@ function tryOnRequest(modelImage: string, garmentImage: string, category: Catego
   };
 }
 
-async function runTryOn(modelImage: string, garmentImage: string, category: Category): Promise<string> {
+async function runTryOn(modelImage: string, garmentImage: string, category: Category, pieces: string[]): Promise<string> {
   const started = await fashn('/run', {
     method: 'POST',
-    body: JSON.stringify(tryOnRequest(modelImage, garmentImage, category)),
+    body: JSON.stringify(tryOnRequest(modelImage, garmentImage, category, pieces)),
   });
   if (!started?.id) throw new Error(friendlyFashnError(started?.error));
 
@@ -134,6 +135,10 @@ Deno.serve(async (request) => {
     const body = await request.json().catch(() => ({}));
     const person: Person = ['self', 'female', 'male'].includes(body?.person) ? body.person : 'self';
     const category: Category = ['tops', 'bottoms', 'one-pieces', 'outfit'].includes(body?.category) ? body.category : 'auto';
+    // What each piece of an outfit is (its wardrobe category), so the AI knows what to replace.
+    const pieces: string[] = Array.isArray(body?.pieces)
+      ? body.pieces.slice(0, 12).filter((piece: unknown): piece is string => typeof piece === 'string')
+      : [];
     const garmentImage = checkImage(body?.garment_image, 'The clothing photo');
     const modelImage = personImage(person, body?.person_image);
 
@@ -152,6 +157,8 @@ Deno.serve(async (request) => {
       return errorResponse('Try-on is very popular today. Please come back tomorrow.', 429);
     }
 
+    // If the shopper taps Cancel, the app stops waiting but FASHN has no way to stop a try-on and
+    // still charges for it, so a cancelled try-on keeps its place in the daily count.
     // Only the fact that a try-on happened is recorded, never the photos.
     const { data: usage, error: usageError } = await supabaseAdmin
       .from('try_on_usage')
@@ -161,7 +168,7 @@ Deno.serve(async (request) => {
     if (usageError) throw usageError;
     usageId = usage.id;
 
-    const image = await runTryOn(modelImage, garmentImage, category);
+    const image = await runTryOn(modelImage, garmentImage, category, pieces);
     return jsonResponse({ image, remaining_today: Math.max(0, dailyLimit - (mine ?? 0) - 1) });
   } catch (error) {
     console.error('virtual-try-on error', error);

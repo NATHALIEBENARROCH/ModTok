@@ -29,6 +29,13 @@ export function tryOnCategory(category?: string | null): TryOnCategory | null {
   return CATEGORY_MAP[(category ?? '').trim().toLowerCase()] ?? null;
 }
 
+/** Thrown by runTryOn when the shopper cancels. `sent` = the AI had already been asked. */
+export class TryOnCancelled extends Error {
+  constructor(readonly sent: boolean) {
+    super('Try-on cancelled');
+  }
+}
+
 /** Shrinks a photo and returns it as a JPEG data URI, so it uploads quickly. */
 export async function toDataUri(uri: string, maxHeight = 1280): Promise<string> {
   const context = ImageManipulator.manipulate(uri);
@@ -49,6 +56,10 @@ export async function runTryOn(options: {
   category: TryOnCategory;
   person: TryOnPerson;
   personPhotoUri?: string;
+  /** Wardrobe category of each piece in an outfit, so the AI knows which clothes to replace. */
+  pieces?: string[];
+  /** Aborted when the shopper taps Cancel. */
+  signal?: AbortSignal;
 }): Promise<{ image: string; remainingToday?: number }> {
   const garment_image = options.garmentImage.startsWith('https://')
     ? options.garmentImage
@@ -56,10 +67,14 @@ export async function runTryOn(options: {
   const person_image = options.person === 'self' && options.personPhotoUri
     ? await toDataUri(options.personPhotoUri)
     : undefined;
+  // Cancelled before anything was sent: it costs nothing and doesn't count.
+  if (options.signal?.aborted) throw new TryOnCancelled(false);
 
   const { data, error } = await supabase.functions.invoke('virtual-try-on', {
-    body: { garment_image, person_image, person: options.person, category: options.category },
+    body: { garment_image, person_image, person: options.person, category: options.category, pieces: options.pieces },
+    signal: options.signal,
   });
+  if (options.signal?.aborted) throw new TryOnCancelled(true);
   if (error) throw await functionError(error, t('Try-on did not work. Please try again.'));
   if (!data?.image) throw new Error(t('Try-on did not work. Please try again.'));
   return { image: data.image, remainingToday: data.remaining_today };

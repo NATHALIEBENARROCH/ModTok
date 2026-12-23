@@ -170,7 +170,7 @@ export default function OutfitDetailScreen() {
 
   // Whole-outfit try-on: every piece with a photo (shoes and bags too), as long as the
   // outfit has at least one piece of clothing the AI can dress someone in.
-  const tryOnImages = useMemo(() => {
+  const tryOnPieces = useMemo(() => {
     // Top to toe: tops and dresses first, then bottoms, then shoes, bags and the rest.
     const rank = (item: ClothingItem) => {
       const kind = tryOnCategory(item.category);
@@ -178,9 +178,9 @@ export default function OutfitDetailScreen() {
     };
     return [...outfitItems]
       .sort((a, b) => rank(a) - rank(b))
-      .map((item) => item.image_url ?? item.image)
-      .filter((uri): uri is string => !!uri);
+      .filter((item) => !!(item.image_url ?? item.image));
   }, [outfitItems]);
+  const tryOnImages = useMemo(() => tryOnPieces.map((item) => (item.image_url ?? item.image)!), [tryOnPieces]);
   const canTryOnOutfit = tryOnImages.length > 1 && outfitItems.some((item) => !!(item.image_url ?? item.image) && !!tryOnCategory(item.category));
 
   const itemsByCategory = useMemo(() => {
@@ -413,6 +413,7 @@ export default function OutfitDetailScreen() {
           onClose={() => setShowTryOn(false)}
           category="outfit"
           outfitImages={tryOnImages}
+          outfitPieces={tryOnPieces.map((item) => item.category)}
           title={outfit?.name}
           useLabel={t('Save to this outfit')}
           onUseResult={async (uri) => {

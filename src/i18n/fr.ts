@@ -123,6 +123,7 @@ export const FR: Record<string, string> = {
   "Dressing the model up…": "On habille le mannequin…",
   "A whole outfit takes about 30 seconds": "Une tenue complète prend environ 30 secondes",
   "This takes about 15 seconds": "Cela prend environ 15 secondes",
+  "A cancelled try-on still counts for today": "Un essayage annulé compte quand même pour aujourd’hui",
   "AI preview": "Aperçu IA",
   "Create a free account to see how clothes look on you.": "Créez un compte gratuit pour voir les vêtements sur vous.",
   "Create free account": "Créer un compte gratuit",

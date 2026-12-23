@@ -17,8 +17,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../context/AccountContext';
 import { captureRef } from 'react-native-view-shot';
-import { runTryOn, TryOnCategory, TryOnPerson } from '../lib/tryOn';
-import OutfitCollage from './OutfitCollage';
+import { runTryOn, TryOnCancelled, TryOnCategory, TryOnPerson } from '../lib/tryOn';
+import OutfitCollage, { OUTFIT_COLLAGE_MAX } from './OutfitCollage';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import { t, tn } from '../i18n';
 
@@ -35,6 +35,8 @@ type Props = {
   title?: string;
   /** Photos of every piece in an outfit (shoes and bags too), tried on together. */
   outfitImages?: string[];
+  /** Wardrobe category of each of those pieces. */
+  outfitPieces?: string[];
   /** When given, a "Use this photo" button appears under the result (e.g. as a look's photo). */
   onUseResult?: (uri: string) => void | Promise<void>;
   /** Text on that button. */
@@ -42,13 +44,14 @@ type Props = {
 };
 
 /** "Try it on" sheet: put a piece of clothing on your own photo or on a model, using AI. */
-export default function TryOnSheet({ visible, onClose, garmentImage, category, title, outfitImages, onUseResult, useLabel }: Props) {
+export default function TryOnSheet({ visible, onClose, garmentImage, category, title, outfitImages, outfitPieces, onUseResult, useLabel }: Props) {
   const [usingResult, setUsingResult] = useState(false);
   const navigation = useNavigation<any>();
   const { isGuest } = useAccount();
   const [loading, setLoading] = useState<TryOnPerson | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | undefined>(undefined);
+  const running = useRef<AbortController | null>(null);
   const isOutfit = !!outfitImages?.length;
   const collageRef = useRef<View>(null);
   const collageReady = useRef(false);
@@ -69,18 +72,36 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
   };
 
   const tryOn = async (person: TryOnPerson, personPhotoUri?: string) => {
+    const controller = new AbortController();
+    running.current = controller;
     setLoading(person);
     try {
       const garment = isOutfit ? await outfitPicture() : garmentImage;
       if (!garment) throw new Error(t('This piece has no photo yet.'));
-      const { image, remainingToday } = await runTryOn({ garmentImage: garment, category, person, personPhotoUri });
+      const { image, remainingToday } = await runTryOn({ garmentImage: garment, category, person, personPhotoUri, pieces: outfitPieces?.slice(0, OUTFIT_COLLAGE_MAX), signal: controller.signal });
       setResult(image);
       setRemaining(remainingToday);
     } catch (error: any) {
+      // Once the AI has started, a cancelled try-on still counts for today.
+      if (error instanceof TryOnCancelled) {
+        if (error.sent) setRemaining((left) => (left === undefined ? left : Math.max(0, left - 1)));
+        return;
+      }
+      if (controller.signal.aborted) return;
       Alert.alert(t('Try-on'), error?.message ?? t('Please try again.'));
     } finally {
-      setLoading(null);
+      // After a cancel, a new try-on may already be running: leave that one alone.
+      if (running.current === controller) {
+        running.current = null;
+        setLoading(null);
+      }
     }
+  };
+
+  const cancelTryOn = () => {
+    running.current?.abort();
+    running.current = null;
+    setLoading(null);
   };
 
   const pickPhoto = async (source: 'camera' | 'library') => {
@@ -147,6 +168,10 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
                 <ActivityIndicator size="large" color={Colors.white} />
                 <Text style={styles.loadingText}>{loading === 'self' ? t('Dressing you up…') : t('Dressing the model up…')}</Text>
                 <Text style={styles.loadingSub}>{isOutfit ? t('A whole outfit takes about 30 seconds') : t('This takes about 15 seconds')}</Text>
+                <TouchableOpacity style={styles.cancelButton} onPress={cancelTryOn} accessibilityRole="button">
+                  <Text style={styles.cancelText}>{t('Cancel')}</Text>
+                </TouchableOpacity>
+                <Text style={styles.cancelNote}>{t('A cancelled try-on still counts for today')}</Text>
               </View>
             )}
             {result && !loading && (
@@ -225,6 +250,9 @@ const styles = StyleSheet.create({
   loadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(26,26,26,0.55)' },
   loadingText: { marginTop: Spacing.md, color: Colors.white, fontSize: Typography.fontSize.md, fontWeight: '800' },
   loadingSub: { marginTop: 4, color: Colors.white, fontSize: Typography.fontSize.sm },
+  cancelButton: { marginTop: Spacing.lg, minHeight: 44, minWidth: 140, paddingHorizontal: Spacing.xl, alignItems: 'center', justifyContent: 'center', borderRadius: BorderRadius.pill, backgroundColor: Colors.white },
+  cancelText: { color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '800' },
+  cancelNote: { marginTop: Spacing.sm, color: Colors.white, fontSize: Typography.fontSize.xs },
   aiBadge: { position: 'absolute', top: Spacing.md, left: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: BorderRadius.pill, backgroundColor: 'rgba(26,26,26,0.7)' },
   aiBadgeText: { color: Colors.white, fontSize: Typography.fontSize.xs, fontWeight: '700' },
   primaryButton: { marginTop: Spacing.lg, minHeight: 54, flexDirection: 'row', gap: Spacing.sm, alignItems: 'center', justifyContent: 'center', borderRadius: BorderRadius.pill, backgroundColor: Colors.primary },
