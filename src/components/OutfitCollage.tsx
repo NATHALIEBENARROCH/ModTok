@@ -1,6 +1,9 @@
 import React, { forwardRef, useEffect, useRef } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
+/** Pieces that fit in the picture; any others are left out. */
+export const OUTFIT_COLLAGE_MAX = 6;
+
 type Props = {
   images: string[];
   /** Called once every photo has loaded (or failed), so the collage can be captured. */
@@ -13,7 +16,7 @@ type Props = {
  * which dresses the person in everything at once.
  */
 const OutfitCollage = forwardRef<View, Props>(({ images, onReady }, ref) => {
-  const pieces = images.slice(0, 6);
+  const pieces = images.slice(0, OUTFIT_COLLAGE_MAX);
   const settled = useRef(new Set<number>());
 
   useEffect(() => {

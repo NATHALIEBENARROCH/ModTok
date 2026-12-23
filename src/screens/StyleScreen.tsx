@@ -237,10 +237,10 @@ export default function StyleScreen() {
     const kind = tryOnCategory(item.category);
     return kind === 'tops' || kind === 'one-pieces' ? 0 : kind === 'bottoms' ? 1 : 2;
   };
-  const tryOnImages = [...currentPieces]
+  const tryOnPieces = [...currentPieces]
     .sort((a, b) => rankPiece(a) - rankPiece(b))
-    .map((item) => item.image_url ?? item.image)
-    .filter((uri): uri is string => !!uri);
+    .filter((item) => !!(item.image_url ?? item.image));
+  const tryOnImages = tryOnPieces.map((item) => (item.image_url ?? item.image)!);
   const canTryOn = tryOnImages.length > 0 && currentPieces.some((item) => !!(item.image_url ?? item.image) && !!tryOnCategory(item.category));
   const singlePiece = currentPieces.length === 1 ? currentPieces[0] : null;
 
@@ -805,6 +805,7 @@ export default function StyleScreen() {
               category={singlePiece ? tryOnCategory(singlePiece.category)! : 'outfit'}
               garmentImage={singlePiece ? (singlePiece.image_url ?? singlePiece.image) : undefined}
               outfitImages={singlePiece ? undefined : tryOnImages}
+              outfitPieces={singlePiece ? undefined : tryOnPieces.map((item) => item.category)}
               title={outfitName.trim() || undefined}
               onUseResult={(uri) => setLookPhotoUri(uri)}
             />
