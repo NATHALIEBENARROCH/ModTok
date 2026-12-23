@@ -1,10 +1,11 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Share, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Image, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { captureRef } from 'react-native-view-shot';
 import { Colors, Spacing, Typography } from '../theme';
 import OutfitMosaic, { isLook } from '../components/OutfitMosaic';
+import { sharePicture } from '../lib/sharePicture';
 import { t } from '../i18n';
 
 type Format = 'story' | 'post';
@@ -55,7 +56,7 @@ export default function InstagramShareScreen({ navigation, route }: { navigation
     try {
       const path = await captureRef(cardRef, { format: 'jpg', quality: 0.92, width: 1080, result: 'tmpfile' });
       const fileUrl = path.startsWith('file://') ? path : `file://${path}`;
-      await Share.share({ url: fileUrl });
+      await sharePicture(fileUrl);
     } catch (error: any) {
       Alert.alert(t('Could not make the picture'), error?.message ?? t('Please try again.'));
     } finally {

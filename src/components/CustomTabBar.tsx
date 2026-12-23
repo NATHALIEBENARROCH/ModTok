@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
+  Keyboard,
   View,
   TouchableOpacity,
   StyleSheet,
@@ -60,6 +61,20 @@ export default function CustomTabBar({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const maxTabWidth = Math.min(width - 40, 390);
+  const [typing, setTyping] = useState(false);
+
+  // On Android the screen shrinks above the keyboard, so the bar would sit on top of it.
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const shown = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setTyping(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+
+  if (typing) return null;
 
   return (
     <View

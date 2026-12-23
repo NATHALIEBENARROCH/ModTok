@@ -56,7 +56,7 @@ export default function ResetPasswordScreen({ onComplete }: ResetPasswordScreenP
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
         <View style={styles.content}>
           <ModTokLogo size="large" showTagline />
           <Text style={styles.title}>{t('Create a new password')}</Text>

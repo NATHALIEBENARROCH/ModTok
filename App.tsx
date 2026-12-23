@@ -19,6 +19,8 @@ import { CategoryProvider } from "./src/context/CategoryContext";
 import { Colors } from "./src/theme";
 import ModTokLogo from "./src/components/ModTokLogo";
 import ShareBar from "./src/components/ShareBar";
+import KeyboardRoot from "./src/components/KeyboardRoot";
+import AlertHost from "./src/components/AlertHost";
 import { supabase } from "./src/lib/supabase";
 import { rememberLink } from "./src/lib/proClients";
 
@@ -134,7 +136,10 @@ export default function App() {
               <SocialProvider>
                 <CategoryProvider>
                   <StatusBar style="dark" backgroundColor={Colors.background} />
-                  <AppContent />
+                  <KeyboardRoot>
+                    <AppContent />
+                  </KeyboardRoot>
+                  <AlertHost />
                 </CategoryProvider>
               </SocialProvider>
             </MarketplaceProvider>

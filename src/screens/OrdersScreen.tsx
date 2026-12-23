@@ -5,7 +5,6 @@ import {
   FlatList,
   Image,
   Linking,
-  Modal,
   RefreshControl,
   StyleSheet,
   Text,
@@ -13,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from '../components/AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -358,7 +358,7 @@ export default function OrdersScreen() {
 
       {saving && <View style={styles.savingOverlay}><ActivityIndicator color={Colors.white} /></View>}
 
-      <Modal visible={!!shippingOrder} transparent animationType="slide" onRequestClose={() => setShippingOrder(null)}>
+      <AppModal sheet visible={!!shippingOrder} transparent animationType="slide" onRequestClose={() => setShippingOrder(null)}>
         <View style={styles.modalOverlay} />
         <View style={styles.sheet}>
           <View style={styles.sheetHandle} />
@@ -374,7 +374,7 @@ export default function OrdersScreen() {
             <TouchableOpacity style={[styles.saveButton, saving && styles.disabled]} onPress={saveShipping} disabled={saving}><Text style={styles.saveText}>{saving ? t('Saving...') : t('Save tracking')}</Text></TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </SafeAreaView>
   );
 }

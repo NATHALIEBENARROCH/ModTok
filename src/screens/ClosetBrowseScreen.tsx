@@ -158,7 +158,7 @@ export default function ClosetBrowseScreen() {
       />
 
       {/* Delete Confirmation Modal */}
-      <Modal visible={!!itemToDelete} transparent animationType="fade">
+      <Modal visible={!!itemToDelete} transparent animationType="fade" onRequestClose={() => setItemToDelete(null)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <Ionicons name="trash-outline" size={32} color="#D93025" style={{ marginBottom: Spacing.sm }} />

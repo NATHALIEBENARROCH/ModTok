@@ -8,7 +8,6 @@ import {
   StyleSheet,
   ScrollView,
   useWindowDimensions,
-  Modal,
   FlatList,
   PanResponder,
   Animated,
@@ -19,6 +18,7 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
+import AppModal from '../components/AppModal';
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -630,7 +630,7 @@ export default function StyleScreen() {
       </ScrollView>
 
       {/* Add Clothing Category Picker Modal */}
-      <Modal
+      <AppModal
         visible={addPickerVisible}
         transparent
         animationType="slide"
@@ -671,10 +671,10 @@ export default function StyleScreen() {
             />
           </View>
         </TouchableOpacity>
-      </Modal>
+      </AppModal>
 
       {/* Save Outfit Modal */}
-      <Modal
+      <AppModal
         visible={saveModalVisible}
         transparent
         animationType="fade"
@@ -810,10 +810,10 @@ export default function StyleScreen() {
             />
           )}
         </View>
-      </Modal>
+      </AppModal>
 
       {/* Shared Occasion Manager */}
-      <Modal
+      <AppModal
         visible={occasionManagerVisible}
         transparent
         animationType="fade"
@@ -869,10 +869,10 @@ export default function StyleScreen() {
             </View>
           </KeyboardAvoidingView>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* Share Outfit Modal */}
-      <Modal
+      <AppModal
         visible={shareModalVisible}
         transparent
         animationType="slide"
@@ -939,10 +939,10 @@ export default function StyleScreen() {
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
-      </Modal>
+      </AppModal>
 
       {/* Change Category Picker Modal */}
-      <Modal
+      <AppModal
         visible={pickerVisible}
         transparent
         animationType="slide"
@@ -992,7 +992,7 @@ export default function StyleScreen() {
             />
           </View>
         </TouchableOpacity>
-      </Modal>
+      </AppModal>
 
       <StyleMeSheet visible={showStyleMe} onClose={() => setShowStyleMe(false)} onWear={wearOutfit} />
     </SafeAreaView>

@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from './AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -120,7 +120,7 @@ export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
   const formScroll = useRef<ScrollView>(null);
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+    <AppModal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.header}>
           {result ? (
@@ -273,7 +273,7 @@ export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
           />
         )}
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }
 

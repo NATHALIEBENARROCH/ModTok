@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from './AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -124,7 +124,7 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+    <AppModal visible={visible} animationType="slide" presentationStyle="pageSheet" padTop onRequestClose={close}>
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         <View style={styles.header}>
           <TouchableOpacity style={styles.iconButton} onPress={close} disabled={!!loading}>
@@ -208,7 +208,7 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
           </Text>
         </ScrollView>
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }
 

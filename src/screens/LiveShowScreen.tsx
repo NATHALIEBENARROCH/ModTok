@@ -5,7 +5,6 @@ import {
   FlatList,
   Image,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   StyleSheet,
   Text,
@@ -13,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from '../components/AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -522,7 +522,7 @@ export default function LiveShowScreen() {
       </SafeAreaView>
 
       {/* Custom bid */}
-      <Modal visible={customVisible} transparent animationType="fade" onRequestClose={() => setCustomVisible(false)}>
+      <AppModal visible={customVisible} transparent animationType="fade" onRequestClose={() => setCustomVisible(false)}>
         <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('Your bid')}</Text>
@@ -545,10 +545,10 @@ export default function LiveShowScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
 
       {/* Host: items to auction */}
-      <Modal visible={hostPanel} transparent animationType="slide" onRequestClose={() => setHostPanel(false)}>
+      <AppModal visible={hostPanel} transparent animationType="slide" onRequestClose={() => setHostPanel(false)}>
         <View style={styles.sheetBackdrop}>
           <SafeAreaView style={styles.sheet} edges={['bottom']}>
             <View style={styles.sheetHeader}>
@@ -582,7 +582,7 @@ export default function LiveShowScreen() {
             />
           </SafeAreaView>
         </View>
-      </Modal>
+      </AppModal>
 
       {lot && tryOnKind && lot.image_url && (
         <TryOnSheet

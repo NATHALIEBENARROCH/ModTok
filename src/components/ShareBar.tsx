@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
@@ -42,7 +42,8 @@ export default function ShareBar() {
     close();
     // Small delay so the bar is gone before the iPhone sheet slides up.
     setTimeout(() => {
-      void Share.share(content.link && !content.message.includes(content.link) ? { message: content.message, url: content.link } : { message: text });
+      // Android's share sheet ignores `url`, so there the link goes inside the text.
+      void Share.share(Platform.OS === 'ios' && content.link && !content.message.includes(content.link) ? { message: content.message, url: content.link } : { message: text });
     }, 350);
   };
 
@@ -92,7 +93,7 @@ export default function ShareBar() {
       label: t('Messages'),
       color: '#34C759',
       icon: <Ionicons name="chatbubble" size={26} color={Colors.white} />,
-      onPress: () => openApp(`sms:&body=${enc(text)}`),
+      onPress: () => openApp(`sms:${Platform.OS === 'ios' ? '&' : '?'}body=${enc(text)}`),
     },
     {
       key: 'messenger',

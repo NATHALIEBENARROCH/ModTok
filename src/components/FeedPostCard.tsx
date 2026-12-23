@@ -5,7 +5,6 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollView,
-  Modal,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -13,6 +12,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import AppModal from './AppModal';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { Colors, Spacing, Typography, BorderRadius } from '../theme';
@@ -259,7 +259,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
         </TouchableOpacity>
       )}
 
-      <Modal visible={piecesVisible} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPiecesVisible(false)}>
+      <AppModal visible={piecesVisible} animationType="slide" presentationStyle="pageSheet" padTop onRequestClose={() => setPiecesVisible(false)}>
         <View style={styles.piecesSheet}>
           <View style={styles.piecesHeader}>
             <Text style={styles.piecesTitle}>{t('What {name} is wearing', { name: personName(current) })}</Text>
@@ -275,7 +275,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
             ))}
           </ScrollView>
         </View>
-      </Modal>
+      </AppModal>
 
       <View style={styles.actions}>
         <TouchableOpacity onPress={() => like()} style={styles.iconButton} accessibilityLabel={current.liked_by_me ? t('Unlike') : t('Like')}>

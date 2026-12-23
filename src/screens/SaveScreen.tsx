@@ -6,11 +6,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Modal,
   TextInput,
   Alert,
   Image,
 } from "react-native";
+import AppModal from '../components/AppModal';
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { Colors, Spacing, BorderRadius, Typography } from "../theme";
@@ -383,7 +383,7 @@ export default function SaveScreen() {
       )}
 
       {/* Add Occasion Modal */}
-      <Modal
+      <AppModal
         visible={addOccasionVisible}
         transparent
         animationType="slide"
@@ -419,7 +419,7 @@ export default function SaveScreen() {
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
-      </Modal>
+      </AppModal>
     </SafeAreaView>
   );
 }
