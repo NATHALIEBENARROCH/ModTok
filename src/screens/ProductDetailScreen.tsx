@@ -15,6 +15,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { LISTING_SELECT, useMarketplace } from '../context/MarketplaceContext';
 import { supabase } from '../lib/supabase';
 import { BUYER_PROTECTION_INFO, CONDITION_LABELS, MarketplaceListing, PACKAGE_SIZE_LABELS, RETURN_DAYS, SellerPublicInfo, buyerProtectionCents, formatMoney, regionOfCurrency } from '../types/marketplace';
+import { originalOfFilledPhoto } from '../lib/cleanPhoto';
 import { t } from '../i18n';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import TryOnSheet from '../components/TryOnSheet';
@@ -221,6 +222,8 @@ export default function ProductDetailScreen() {
   const available = listing.status === 'active';
   // AI try-on works on single pieces (tops, bottoms, dresses), not whole outfits or accessories.
   const tryOnKind = !isOutfit && listing.image_urls?.[0] ? tryOnCategory(listing.category) : null;
+  // Pieces shown filled out by AI: buyers always see the seller's real photos too.
+  const realPhotos = (listing.image_urls ?? []).map(originalOfFilledPhoto).filter((url): url is string => !!url);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -248,6 +251,15 @@ export default function ProductDetailScreen() {
             <Ionicons name="shirt-outline" size={58} color={Colors.mediumGray} />
           )}
         </View>
+
+        {realPhotos.length > 0 && (
+          <View style={styles.realPhotos}>
+            <Text style={styles.realPhotosText}>{t('AI filled out the main photo to show the shape. This is the seller\'s real photo:')}</Text>
+            {realPhotos.map((url) => (
+              <Image key={url} source={{ uri: url }} style={styles.realPhoto} resizeMode="contain" />
+            ))}
+          </View>
+        )}
 
         <View style={styles.titleRow}>
           <View style={styles.titleCopy}>
@@ -442,6 +454,9 @@ const styles = StyleSheet.create({
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, textAlign: 'center', color: Colors.textPrimary, fontSize: Typography.fontSize.lg, fontWeight: '800' },
   content: { padding: Spacing.base },
+  realPhotos: { marginTop: Spacing.md, gap: Spacing.sm },
+  realPhotosText: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
+  realPhoto: { width: '100%', height: 300, borderRadius: BorderRadius.md, backgroundColor: Colors.white },
   imageFrame: { width: '100%', aspectRatio: 0.78, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.white, borderRadius: BorderRadius.xl, borderWidth: 1, borderColor: Colors.cardBorder, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   titleRow: { marginTop: Spacing.lg, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
