@@ -30,9 +30,10 @@ const BUCKET = 'clothing-photos';
 const WORN_PROMPT = [
   'Turn this photo into a professional ghost mannequin product photo of the main clothing item.',
   'Show the item upright, facing the camera, filled out with natural three-dimensional volume as if worn by an invisible person: rounded shoulders, chest, waist and hips, sleeves or legs hanging naturally, fabric draping with gravity.',
-  'Smooth out creases from lying flat.',
-  'Keep the item itself exactly the same: same colors, print, pattern placement, fabric texture, neckline, sleeve length, hem length, buttons, zips, seams, trims, logos and labels, and any visible stains, holes or wear.',
-  'Do not add, remove or redesign any detail.',
+  'The photo may be taken at an angle from above: correct the perspective, so the item is seen perfectly straight on at chest height with true proportions, upright and symmetrical, with both sleeves or legs hanging evenly at the sides and fully inside the frame.',
+  'Smooth out creases and wrinkles from lying flat, so it looks freshly pressed. Keep it styled as in the photo: buttons stay done up or open, and rolled or folded cuffs stay rolled, just neat and even on both sides.',
+  'Keep the item itself exactly the same: same colors, print, pattern placement, fabric texture, neckline, sleeve length, hem length, buttons, zips, seams, trims, logos, the lining and the brand label inside the neck if they show, and any visible stains, holes or wear.',
+  'Keep the true color of the fabric, without the color cast or shadows of the room. Do not add, remove or redesign any detail.',
   'If the item is shoes, a bag, jewelry or another accessory, show it upright in its natural shape instead.',
   'Remove the floor, carpet, bed, hanger, hands, person and every other object.',
   'No visible mannequin and no body. Show the whole item, centered, on a plain pure white background with soft even studio light.',
