@@ -17,6 +17,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { originalOfFilledPhoto } from '../lib/cleanPhoto';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -161,6 +162,17 @@ export default function ItemDetailScreen() {
     } finally {
       setPhotoBusy(null);
     }
+  };
+
+  // Swaps a "Fill it out, as if worn" picture back to the real photo it was made from.
+  const originalPhoto = originalOfFilledPhoto(mainImage);
+  const useOriginalPhoto = async () => {
+    if (!originalPhoto) return;
+    setPhotoBusy('main');
+    const updated = await updateItem(item.id, { image: originalPhoto });
+    setPhotoBusy(null);
+    if (updated) setMainImage(originalPhoto);
+    else Alert.alert(t('Photo not saved'), t('Please try again.'));
   };
 
   const removeWornPhoto = () => {
@@ -463,6 +475,12 @@ export default function ItemDetailScreen() {
             <Text style={styles.changePhotoText}>{photoBusy === 'main' ? t('Saving...') : t('Change Photo')}</Text>
           </TouchableOpacity>
         </View>
+        {!!originalPhoto && (
+          <TouchableOpacity style={styles.useOriginal} onPress={() => void useOriginalPhoto()} disabled={!!photoBusy}>
+            <Ionicons name="arrow-undo-outline" size={16} color={Colors.primary} />
+            <Text style={styles.wornButtonText}>{t('Use my original photo')}</Text>
+          </TouchableOpacity>
+        )}
 
         {/* Me wearing it */}
         <View style={styles.wornCard}>
@@ -1069,6 +1087,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   changePhotoText: { color: Colors.white, fontWeight: '600', fontSize: Typography.fontSize.sm },
+  useOriginal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: Spacing.sm },
   wornCard: {
     backgroundColor: Colors.white,
     borderRadius: BorderRadius.xl,

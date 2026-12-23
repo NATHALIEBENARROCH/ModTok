@@ -27,7 +27,7 @@ import { useCloset } from '../context/ClosetContext';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 import { useOutfit } from '../context/OutfitContext';
 import SizePicker from '../components/SizePicker';
-import { cleanUpPhoto } from '../lib/cleanPhoto';
+import { cleanUpPhoto, originalOfFilledPhoto } from '../lib/cleanPhoto';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
 import { t } from '../i18n';
 import PrintPicker from '../components/PrintPicker';
@@ -132,7 +132,7 @@ function StepPickPhoto({
   const [selectedUri, setSelectedUri] = useState<string | null>(null);
   // The photo as taken, kept so a clean-up can be undone.
   const [originalUri, setOriginalUri] = useState<string | null>(null);
-  const [cleaning, setCleaning] = useState(false);
+  const [cleaning, setCleaning] = useState<'clean' | 'worn' | null>(null);
   const isCleaned = !!selectedUri && selectedUri !== originalUri;
 
   const choosePhoto = (uri: string) => {
@@ -144,16 +144,16 @@ function StepPickPhoto({
     if (initialUri) choosePhoto(initialUri);
   }, [initialUri]);
 
-  const cleanUp = async () => {
+  const cleanUp = async (look: 'clean' | 'worn') => {
     if (!originalUri || cleaning) return;
-    setCleaning(true);
+    setCleaning(look);
     try {
-      const { imageUrl } = await cleanUpPhoto(originalUri);
+      const { imageUrl } = await cleanUpPhoto(originalUri, look);
       setSelectedUri(imageUrl);
     } catch (error: any) {
-      Alert.alert(t('Clean up background'), error?.message ?? t('The clean-up did not work. Please try again.'));
+      Alert.alert(look === 'worn' ? t('Fill it out, as if worn') : t('Clean up background'), error?.message ?? t('The clean-up did not work. Please try again.'));
     } finally {
-      setCleaning(false);
+      setCleaning(null);
     }
   };
 
@@ -202,8 +202,8 @@ function StepPickPhoto({
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('Add a photo')}</Text>
         <TouchableOpacity
-          onPress={() => selectedUri && !cleaning && onNext(selectedUri, isCleaned ? originalUri : null)}
-          disabled={!selectedUri || cleaning}
+          onPress={() => selectedUri && !cleaning && onNext(selectedUri, isCleaned && !originalOfFilledPhoto(selectedUri) ? originalUri : null)}
+          disabled={!selectedUri || !!cleaning}
         >
           <Text style={[styles.nextText, (!selectedUri || cleaning) && styles.nextTextDisabled]}>{t('Next')}</Text>
         </TouchableOpacity>
@@ -221,16 +221,28 @@ function StepPickPhoto({
             {cleaning ? (
               <View style={styles.cleaningOverlay}>
                 <ActivityIndicator color={Colors.white} size="large" />
-                <Text style={styles.cleaningText}>{t('Cleaning up the background...')}</Text>
+                <Text style={styles.cleaningText}>{cleaning === 'worn' ? t('Filling out your piece. This takes about 30 seconds...') : t('Cleaning up the background...')}</Text>
               </View>
             ) : (
-              <TouchableOpacity
-                style={styles.cleanBtn}
-                onPress={isCleaned ? () => setSelectedUri(originalUri) : cleanUp}
-              >
-                <Ionicons name={isCleaned ? 'arrow-undo-outline' : 'sparkles-outline'} size={18} color={Colors.textPrimary} />
-                <Text style={styles.cleanBtnText}>{isCleaned ? t('Undo clean-up') : t('Clean up background')}</Text>
-              </TouchableOpacity>
+              <View style={styles.cleanActions}>
+                {isCleaned ? (
+                  <TouchableOpacity style={styles.cleanBtn} onPress={() => setSelectedUri(originalUri)}>
+                    <Ionicons name="arrow-undo-outline" size={18} color={Colors.textPrimary} />
+                    <Text style={styles.cleanBtnText}>{t('Back to my photo')}</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <>
+                    <TouchableOpacity style={[styles.cleanBtn, styles.wornLookBtn]} onPress={() => void cleanUp('worn')}>
+                      <Ionicons name="sparkles" size={18} color={Colors.white} />
+                      <Text style={[styles.cleanBtnText, styles.wornLookText]}>{t('Fill it out, as if worn')}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.cleanBtn} onPress={() => void cleanUp('clean')}>
+                      <Ionicons name="cut-outline" size={18} color={Colors.textPrimary} />
+                      <Text style={styles.cleanBtnText}>{t('Clean up background')}</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
+              </View>
             )}
           </>
         ) : (
@@ -243,11 +255,11 @@ function StepPickPhoto({
 
       {/* Source buttons */}
       <View style={styles.sourceRow}>
-        <TouchableOpacity style={styles.sourceBtn} onPress={openLibrary}>
+        <TouchableOpacity style={styles.sourceBtn} onPress={openLibrary} disabled={!!cleaning}>
           <Ionicons name="images-outline" size={20} color={Colors.textPrimary} />
           <Text style={styles.sourceBtnText}>{t('Choose from Library')}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.sourceBtn} onPress={openCamera}>
+        <TouchableOpacity style={styles.sourceBtn} onPress={openCamera} disabled={!!cleaning}>
           <Ionicons name="camera-outline" size={20} color={Colors.textPrimary} />
           <Text style={styles.sourceBtnText}>{t('Take a Photo')}</Text>
         </TouchableOpacity>
@@ -956,10 +968,16 @@ const styles = StyleSheet.create({
   cleanPreview: {
     backgroundColor: Colors.white,
   },
-  cleanBtn: {
+  cleanActions: {
     position: 'absolute',
     bottom: Spacing.base,
     alignSelf: 'center',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  wornLookBtn: { backgroundColor: Colors.primary },
+  wornLookText: { color: Colors.white },
+  cleanBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
@@ -986,6 +1004,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
   cleaningText: {
+    textAlign: 'center',
+    paddingHorizontal: Spacing.base,
     color: Colors.white,
     fontSize: Typography.fontSize.base,
     fontWeight: '600',
