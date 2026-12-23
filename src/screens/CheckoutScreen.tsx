@@ -464,7 +464,7 @@ export default function CheckoutScreen() {
           <View style={styles.paymentCard}>
             <Ionicons name="card-outline" size={24} color={Colors.primary} />
             <View style={styles.paymentCopy}>
-              <Text style={styles.paymentTitle}>{t('Or pay by card')}</Text>
+              <Text style={styles.paymentTitle}>{Platform.OS === 'ios' ? t('Or pay by card') : t('Pay by card')}</Text>
               <Text style={styles.paymentText}>{t('Tap Pay below to use a card on Stripe’s secure payment sheet. ModTok never stores your card number.')}</Text>
             </View>
           </View>

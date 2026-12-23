@@ -54,7 +54,7 @@ export default function SignInScreen() {
       } else {
         Alert.alert(
           t('Check your email'),
-          t('We sent a password-reset link to ') + resetEmail + t('. Open that link on this iPhone to create your new password.')
+          t('We sent a password-reset link to ') + resetEmail + t('. Open that link on this phone to create your new password.')
         );
       }
     } catch (error: any) {
@@ -138,7 +138,7 @@ export default function SignInScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}
       >
         <ScrollView

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import AppModal from './AppModal';
 import { Ionicons } from '@expo/vector-icons';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import SizePicker from './SizePicker';
@@ -40,7 +41,7 @@ export default function BrandSizeSheet({ rows, editing, onClose }: {
   };
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <AppModal visible animationType="slide" presentationStyle="pageSheet" padTop onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.sheet} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           <Text style={styles.title}>{editing ? t('Change size') : t('Add a size')}</Text>
@@ -56,7 +57,7 @@ export default function BrandSizeSheet({ rows, editing, onClose }: {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   );
 }
 

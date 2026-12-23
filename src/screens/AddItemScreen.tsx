@@ -13,11 +13,11 @@ import {
   ActivityIndicator,
   useWindowDimensions,
   Platform,
-  Modal,
   FlatList,
   KeyboardAvoidingView,
   Keyboard,
 } from 'react-native';
+import AppModal from '../components/AppModal';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -723,7 +723,7 @@ function StepDetails({
           }}
         />
 
-        <Modal
+        <AppModal
           visible={showColorPicker}
           transparent
           animationType="slide"
@@ -779,7 +779,7 @@ function StepDetails({
               </View>
             </KeyboardAvoidingView>
           </View>
-        </Modal>
+        </AppModal>
 
         <View style={{ height: 100 }} />
       </ScrollView>

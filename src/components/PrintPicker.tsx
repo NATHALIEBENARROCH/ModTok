@@ -4,7 +4,6 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
-  Modal,
   PanResponder,
   Platform,
   ScrollView,
@@ -15,6 +14,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import AppModal from './AppModal';
 import { Ionicons } from '@expo/vector-icons';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
@@ -179,7 +179,7 @@ export default function PrintPicker({
   const zoom = preview / frame.size;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <AppModal sheet visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <KeyboardAvoidingView style={styles.keyboard} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled" bounces={false} scrollEnabled={!dragging}>
@@ -260,7 +260,7 @@ export default function PrintPicker({
           </ScrollView>
         </KeyboardAvoidingView>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

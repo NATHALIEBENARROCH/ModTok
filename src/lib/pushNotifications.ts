@@ -24,6 +24,17 @@ function projectId() {
   );
 }
 
+// Android files every alert under a channel, and shows its Allow box only once one exists.
+// "default" is the one Expo uses when an alert doesn't name a channel, as ours don't.
+async function prepareAndroidChannel() {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('default', {
+    name: 'ModTok',
+    importance: Notifications.AndroidImportance.HIGH,
+    lightColor: '#E8736A',
+  });
+}
+
 async function saveToken() {
   const { data } = await Notifications.getExpoPushTokenAsync({ projectId: projectId() });
   currentToken = data;
@@ -39,6 +50,7 @@ async function saveToken() {
 export async function registerPushIfAllowed() {
   if (Platform.OS === 'web' || !Device.isDevice) return;
   try {
+    await prepareAndroidChannel();
     const { status } = await Notifications.getPermissionsAsync();
     if (status === 'granted') await saveToken();
   } catch (error: any) {
@@ -50,6 +62,7 @@ export async function registerPushIfAllowed() {
 export async function askForPushIfNeeded() {
   if (Platform.OS === 'web' || !Device.isDevice) return;
   try {
+    await prepareAndroidChannel();
     const current = await Notifications.getPermissionsAsync();
     if (current.status === 'granted') {
       await saveToken();

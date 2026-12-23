@@ -5,7 +5,6 @@ import {
   FlatList,
   Image,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -14,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from '../components/AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -424,7 +424,7 @@ export default function OutfitDetailScreen() {
         />
       )}
 
-      <Modal visible={editorVisible} animationType="slide" onRequestClose={() => setEditorVisible(false)}>
+      <AppModal visible={editorVisible} animationType="slide" onRequestClose={() => setEditorVisible(false)}>
         <SafeAreaView style={styles.editorSafeArea}>
           <KeyboardAvoidingView
             style={styles.editorKeyboard}
@@ -599,7 +599,7 @@ export default function OutfitDetailScreen() {
             )}
           </KeyboardAvoidingView>
         </SafeAreaView>
-      </Modal>
+      </AppModal>
     </SafeAreaView>
   );
 }

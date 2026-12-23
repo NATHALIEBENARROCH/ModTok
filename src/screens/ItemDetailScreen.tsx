@@ -11,11 +11,11 @@ import {
   Switch,
   Alert,
   useWindowDimensions,
-  Modal,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
 } from 'react-native';
+import AppModal from '../components/AppModal';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import { Ionicons } from '@expo/vector-icons';
@@ -796,7 +796,7 @@ export default function ItemDetailScreen() {
       </KeyboardAvoidingView>
 
       {/* Saved Choice Manager */}
-      <Modal
+      <AppModal
         visible={showChoiceManager}
         transparent
         animationType="fade"
@@ -880,10 +880,10 @@ export default function ItemDetailScreen() {
             </View>
           </KeyboardAvoidingView>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* Shared Occasion Manager */}
-      <Modal
+      <AppModal
         visible={showOccasionManager}
         transparent
         animationType="fade"
@@ -956,7 +956,7 @@ export default function ItemDetailScreen() {
             </View>
           </KeyboardAvoidingView>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* Delete Confirmation Modal */}
       {!!item.image && tryOnCategory(item.category) && (
@@ -977,7 +977,7 @@ export default function ItemDetailScreen() {
         />
       )}
 
-      <Modal visible={showDeleteModal} transparent animationType="fade">
+      <AppModal visible={showDeleteModal} transparent animationType="fade" onRequestClose={() => setShowDeleteModal(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <Ionicons name="trash-outline" size={32} color="#D93025" style={{ marginBottom: Spacing.sm }} />
@@ -993,10 +993,10 @@ export default function ItemDetailScreen() {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* Category Required Modal */}
-      <Modal visible={showCategoryAlert} transparent animationType="fade">
+      <AppModal visible={showCategoryAlert} transparent animationType="fade" onRequestClose={() => setShowCategoryAlert(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <Ionicons name="alert-circle-outline" size={32} color={Colors.primary} style={{ marginBottom: Spacing.sm }} />
@@ -1007,7 +1007,7 @@ export default function ItemDetailScreen() {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* Saved toast */}
       {saved && (

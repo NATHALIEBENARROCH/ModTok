@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import AppModal from './AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -98,7 +99,7 @@ export default function LogoSheet({ visible, onClose }: Props) {
   const size = PREVIEW * scale;
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+    <AppModal visible={visible} animationType="slide" presentationStyle="pageSheet" padTop onRequestClose={close}>
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         <View style={styles.header}>
           <TouchableOpacity style={styles.headerBtn} onPress={close} disabled={busy} accessibilityLabel={t('Close')}>
@@ -171,7 +172,7 @@ export default function LogoSheet({ visible, onClose }: Props) {
           )}
         </View>
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }
 

@@ -7,7 +7,6 @@ import {
   RefreshControl,
   Image,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,6 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from '../components/AppModal';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { ShareStory, useOutfit } from '../context/OutfitContext';
@@ -429,7 +429,7 @@ export default function ShareScreen({ route }: { route?: any }) {
         showsVerticalScrollIndicator={false}
       />
 
-      <Modal visible={creatorVisible} animationType="slide" onRequestClose={resetCreator}>
+      <AppModal visible={creatorVisible} animationType="slide" onRequestClose={resetCreator}>
         <SafeAreaView style={styles.modalSafeArea}>
           <KeyboardAvoidingView style={styles.creatorKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={styles.creatorHeader}>
@@ -503,9 +503,9 @@ export default function ShareScreen({ route }: { route?: any }) {
             </View>
           </KeyboardAvoidingView>
         </SafeAreaView>
-      </Modal>
+      </AppModal>
 
-      <Modal visible={Boolean(viewerStory)} animationType="fade" onRequestClose={() => setViewerStory(null)}>
+      <AppModal visible={Boolean(viewerStory)} animationType="fade" onRequestClose={() => setViewerStory(null)}>
         <View style={styles.viewerRoot}>
           <SafeAreaView style={styles.viewerSafeArea}>
             <View style={styles.viewerTopBar}>
@@ -568,7 +568,7 @@ export default function ShareScreen({ route }: { route?: any }) {
             </View>
           </SafeAreaView>
         </View>
-      </Modal>
+      </AppModal>
     </SafeAreaView>
   );
 }
