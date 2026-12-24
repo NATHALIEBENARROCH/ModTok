@@ -736,6 +736,7 @@ function StepDetails({
         />
 
         <AppModal
+          sheet
           visible={showColorPicker}
           transparent
           animationType="slide"

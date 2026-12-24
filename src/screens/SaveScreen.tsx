@@ -384,6 +384,7 @@ export default function SaveScreen() {
 
       {/* Add Occasion Modal */}
       <AppModal
+        sheet
         visible={addOccasionVisible}
         transparent
         animationType="slide"

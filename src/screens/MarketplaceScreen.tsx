@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigationBarInset } from '../hooks/useNavigationBarInset';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useMarketplace } from '../context/MarketplaceContext';
@@ -68,6 +69,7 @@ function ListingCard({ listing, sizes, onPress, inBundle }: { listing: Marketpla
 }
 
 export default function MarketplaceScreen() {
+  const navigationBarInset = useNavigationBarInset();
   const navigation = useNavigation<any>();
   const liveReady = useLiveReady();
   const route = useRoute<any>();
@@ -231,7 +233,7 @@ export default function MarketplaceScreen() {
 
       {bundle && (
         <TouchableOpacity
-          style={styles.bundleBar}
+          style={[styles.bundleBar, { bottom: Spacing.xl + navigationBarInset }]}
           onPress={() => navigation.navigate('Checkout', { listingIds: bundle.listingIds })}
           activeOpacity={0.9}
         >
@@ -268,7 +270,7 @@ const styles = StyleSheet.create({
   regionTextActive: { color: Colors.white },
   searchBox: { minHeight: 50, marginHorizontal: Spacing.base, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, backgroundColor: Colors.white, borderRadius: BorderRadius.lg, borderWidth: 1, borderColor: Colors.cardBorder },
   searchInput: { flex: 1, color: Colors.textPrimary, fontSize: Typography.fontSize.base, paddingVertical: Spacing.sm },
-  categoryScroller: { flexGrow: 0, marginTop: Spacing.md, marginBottom: Spacing.md },
+  categoryScroller: { flexGrow: 0, flexShrink: 0, marginTop: Spacing.md, marginBottom: Spacing.md },
   categoryList: { paddingHorizontal: Spacing.base, gap: Spacing.sm },
   categoryPill: { minHeight: 36, justifyContent: 'center', paddingHorizontal: Spacing.base, borderRadius: BorderRadius.pill, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.cardBorder },
   categoryPillActive: { backgroundColor: Colors.black, borderColor: Colors.black },
