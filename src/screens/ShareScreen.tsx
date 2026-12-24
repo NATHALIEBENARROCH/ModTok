@@ -38,7 +38,7 @@ function storyCover(story: ShareStory) {
 }
 
 function displayName(story: ShareStory, own: boolean) {
-  if (own) return 'Your Story';
+  if (own) return t('Your Story');
   return t('Style story');
 }
 
@@ -277,7 +277,7 @@ export default function ShareScreen({ route }: { route?: any }) {
   };
 
   const storyName = (story: ShareStory) => {
-    if (story.user_id === currentUserId) return 'Your Story';
+    if (story.user_id === currentUserId) return t('Your Story');
     const person = storyPeople[story.user_id];
     return person ? personName(person) : displayName(story, false);
   };
@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
   storyFeed: { padding: Spacing.base },
   feedLoading: { padding: Spacing.xxl, alignItems: 'center' },
   emptyFeed: { alignItems: 'center', paddingHorizontal: Spacing.xl, paddingTop: Spacing.xxl },
-  emptyButtons: { flexDirection: 'row', gap: Spacing.sm },
+  emptyButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing.sm },
   outlineButton: { marginTop: Spacing.lg, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, borderWidth: 1.5, borderColor: Colors.cardBorder, backgroundColor: Colors.white, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, borderRadius: BorderRadius.pill },
   outlineButtonText: { color: Colors.textPrimary, fontSize: Typography.fontSize.sm, fontWeight: '800' },
   suggestions: { alignSelf: 'stretch', marginTop: Spacing.xl, marginHorizontal: -Spacing.xl, backgroundColor: Colors.white, borderTopWidth: 1, borderBottomWidth: 1, borderColor: Colors.cardBorder, paddingVertical: Spacing.sm },

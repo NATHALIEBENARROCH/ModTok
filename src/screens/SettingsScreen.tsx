@@ -19,7 +19,7 @@ import { unregisterPush } from '../lib/pushNotifications';
 import { functionError } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
 import { ACCOUNT_TYPE_LABELS, usePortal } from '../context/PortalContext';
-import { t, isFrench } from '../i18n';
+import { t, languageName } from '../i18n';
 import { openLink, PRIVACY_URL, SUPPORT_URL, TERMS_URL, WEBSITE_URL } from '../lib/legal';
 
 type SettingsScreenProps = {
@@ -171,15 +171,15 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
         {
           icon: 'language-outline',
           label: t('Language'),
-          // iPhone: Settings > ModTok > Language switches between English and French.
+          // iPhone: Settings > ModTok > Language switches between English, French, Italian and Spanish.
           onPress: () => { void Linking.openSettings(); },
-          value: isFrench ? 'Français' : 'English',
+          value: languageName,
         },
         {
           icon: 'color-palette-outline',
           label: t('Appearance'),
           onPress: () => {},
-          value: 'Light',
+          value: t('Light'),
         },
       ],
     },

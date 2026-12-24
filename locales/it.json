@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "ModTok",
+    "NSCameraUsageDescription": "ModTok usa la fotocamera per fotografare i capi del tuo armadio, scattarti una foto per la prova virtuale e mostrarti in video quando vai in diretta.",
+    "NSPhotoLibraryUsageDescription": "ModTok accede alle tue foto per importare immagini di vestiti e una tua foto per la prova virtuale.",
+    "NSPhotoLibraryAddUsageDescription": "ModTok salva le immagini dei tuoi outfit nella libreria foto.",
+    "NSMicrophoneUsageDescription": "ModTok usa il microfono perché chi guarda possa sentirti quando vai in diretta."
+  }
+}

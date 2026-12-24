@@ -182,6 +182,9 @@ function builtInStylist(items: Item[], occasion: string, weather: string): { out
   return { outfits, gaps: gaps.slice(0, 3) };
 }
 
+/** The languages the app speaks. */
+const LANGUAGES: Record<string, string> = { en: 'English', fr: 'French', it: 'Italian', es: 'Spanish' };
+
 async function aiStylist(items: Item[], occasion: string, weather: string, note: string, language: string) {
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey) return null;
@@ -212,7 +215,7 @@ async function aiStylist(items: Item[], occasion: string, weather: string, note:
     'Make the 3 outfits clearly different from each other.',
     'Then list up to 3 pieces the closet is missing that would make these looks better ("gaps"); use one of these category names: Coats, Jackets, Cardigans, Sweaters, Tops, Blouses, Shirts, T shirts, Dresses, Pants, Skirts, Shorts, Shoes, Boots, Sneakers, Bags, Jewelry, Hats, Accessories.',
     'Outfit names are short and fun (2 to 4 words). Each "why" is one short sentence.',
-    language === 'fr' ? 'Write the names and sentences in French.' : 'Write the names and sentences in English.',
+    `Write the names and sentences in ${LANGUAGES[language] ?? 'English'}.`,
   ].join('\n');
 
   const request = [
@@ -294,7 +297,7 @@ Deno.serve(async (request) => {
     const occasion = cleanText(body?.occasion, 60) || 'Everyday';
     const weather = cleanText(body?.weather, 40) || 'Mild';
     const note = cleanText(body?.note, 200);
-    const language = body?.language === 'fr' ? 'fr' : 'en';
+    const language = String(body?.language ?? 'en');
 
     const { data: rows, error: itemsError } = await supabaseAdmin
       .from('closet_items')

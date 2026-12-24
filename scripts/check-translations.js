@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Lists app text that has no French translation yet.
-//   node scripts/check-translations.js          -> missing keys (exit 1 if any)
-//   node scripts/check-translations.js --json   -> missing keys as a JSON object to fill in
+// Lists app text that has no French, Italian or Spanish translation yet.
+//   node scripts/check-translations.js             -> missing keys (exit 1 if any)
+//   node scripts/check-translations.js --json      -> missing keys per language, as JSON to fill in
 // Text is found in t('...') and tn(n, '...', '...') calls under src/ and App.tsx.
 const fs = require('fs');
 const path = require('path');
@@ -36,29 +36,40 @@ for (const file of files) {
   visit(source);
 }
 
-// fr.ts is plain TypeScript; read its keys without compiling the app.
-const frSource = ts.createSourceFile('fr.ts', fs.readFileSync(path.join(root, 'src/i18n/fr.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
-const fr = new Map();
-frSource.forEachChild(function visit(node) {
-  if (ts.isPropertyAssignment(node)) {
-    const key = ts.isStringLiteral(node.name) || ts.isIdentifier(node.name) ? node.name.text : null;
-    if (key !== null && ts.isStringLiteral(node.initializer)) fr.set(key, node.initializer.text);
-  }
-  ts.forEachChild(node, visit);
-});
+// The language files are plain TypeScript; read their keys without compiling the app.
+function readTranslations(file) {
+  const source = ts.createSourceFile(file, fs.readFileSync(path.join(root, 'src/i18n', file), 'utf8'), ts.ScriptTarget.Latest, true);
+  const texts = new Map();
+  source.forEachChild(function visit(node) {
+    if (ts.isPropertyAssignment(node)) {
+      const key = ts.isStringLiteral(node.name) || ts.isIdentifier(node.name) ? node.name.text : null;
+      if (key !== null && ts.isStringLiteral(node.initializer)) texts.set(key, node.initializer.text);
+    }
+    ts.forEachChild(node, visit);
+  });
+  return texts;
+}
 
-const missing = [...keys.keys()].filter((key) => key.trim() && !fr.has(key));
-const badPlaceholders = [...fr.entries()].filter(([key, value]) => {
-  const a = (key.match(/\{\w+\}/g) ?? []).sort().join();
-  const b = (value.match(/\{\w+\}/g) ?? []).sort().join();
-  return a !== b;
-});
+const placeholders = (text) => (text.match(/\{\w+\}/g) ?? []).sort().join();
+const languages = [['French', 'fr.ts'], ['Italian', 'it.ts'], ['Spanish', 'es.ts']].map(([name, file]) => ({ name, file, texts: readTranslations(file) }));
 
-if (process.argv.includes('--json')) {
-  console.log(JSON.stringify(Object.fromEntries(missing.map((key) => [key, ''])), null, 2));
-} else {
-  console.log(`${keys.size} texts in the app, ${fr.size} French translations, ${missing.length} missing.`);
+// Text reached through a variable, such as t(category), can't be found in the code.
+// A key that one language has and another lacks shows it is missing there.
+for (const { file, texts } of languages) {
+  for (const key of texts.keys()) if (!keys.has(key)) keys.set(key, `src/i18n/${file}`);
+}
+
+let failed = false;
+const toFill = {};
+for (const { name, file, texts } of languages) {
+  const missing = [...keys.keys()].filter((key) => key.trim() && !texts.get(key));
+  const badPlaceholders = [...texts].filter(([key, value]) => placeholders(key) !== placeholders(value));
+  if (missing.length || badPlaceholders.length) failed = true;
+  if (missing.length) toFill[file] = Object.fromEntries(missing.map((key) => [key, '']));
+  if (process.argv.includes('--json')) continue;
+  console.log(`${name}: ${keys.size} texts in the app, ${texts.size} translations, ${missing.length} missing.`);
   for (const key of missing) console.log(`  missing: ${JSON.stringify(key)}  (${keys.get(key)})`);
   for (const [key] of badPlaceholders) console.log(`  placeholders differ: ${JSON.stringify(key)}`);
 }
-process.exit(missing.length || badPlaceholders.length ? 1 : 0);
+if (process.argv.includes('--json')) console.log(JSON.stringify(toFill, null, 2));
+process.exit(failed ? 1 : 0);

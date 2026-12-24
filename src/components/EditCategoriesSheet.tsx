@@ -62,7 +62,7 @@ export default function EditCategoriesSheet({ visible, onClose }: Props) {
 
             <Text style={styles.section}>{t('Quick set')}</Text>
             <View style={styles.presets}>
-              {([['women', 'Womenswear', 'woman-outline'], ['men', 'Menswear', 'man-outline'], ['all', t('Show all'), 'apps-outline']] as const).map(([key, label, icon]) => (
+              {([['women', t('Womenswear'), 'woman-outline'], ['men', t('Menswear'), 'man-outline'], ['all', t('Show all'), 'apps-outline']] as const).map(([key, label, icon]) => (
                 <TouchableOpacity key={key} style={styles.preset} onPress={() => applyPreset(key)} activeOpacity={0.8}>
                   <Ionicons name={icon} size={18} color={Colors.textPrimary} />
                   <Text style={styles.presetText}>{label}</Text>

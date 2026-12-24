@@ -58,8 +58,8 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
     });
   }, [isGuest]);
 
-  const username = personHandle(myProfile) || (userEmail ? '@' + userEmail.split('@')[0] : isGuest ? 'Guest' : '@user');
-  const displayName = myProfile?.display_name?.trim() || (userEmail ? userEmail.split('@')[0] : isGuest ? 'Guest' : 'ModTok User');
+  const username = personHandle(myProfile) || (userEmail ? '@' + userEmail.split('@')[0] : isGuest ? t('Guest') : '@user');
+  const displayName = myProfile?.display_name?.trim() || (userEmail ? userEmail.split('@')[0] : isGuest ? t('Guest') : t('ModTok User'));
   const avatarUri = myProfile ? avatarFor(myProfile) : `https://api.dicebear.com/7.x/initials/png?seed=${displayName}`;
   const openFollowList = (type: 'followers' | 'following') => {
     if (isGuest || !userId) {
