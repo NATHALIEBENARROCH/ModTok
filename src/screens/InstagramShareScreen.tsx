@@ -11,14 +11,16 @@ import { t } from '../i18n';
 type Format = 'story' | 'post';
 
 /**
- * "Share to Instagram": turns a post or outfit into one ModTok-branded picture (9:16 for a
- * Story, 4:5 for a feed post), then opens the iPhone share sheet. Instagram's own button in
- * that sheet lets the person pick Story, Post or Message. No Instagram/Facebook app ID needed.
+ * "Share to Instagram" and "Share to TikTok": turns a post or outfit into one ModTok-branded picture (9:16 for a
+ * Story or TikTok, 4:5 for a feed post), then opens the iPhone share sheet. Instagram's own button in
+ * that sheet lets the person pick Story, Post or Message. TikTok is
+ * in the same sheet. No Instagram/Facebook/TikTok app ID needed.
  *
- * Params: urls (photos; a "wearing it" photo is marked with #look), title, credit (e.g. @name),
+ * Params: app ('instagram' or 'tiktok'), urls (photos; a "wearing it" photo is marked with #look), title, credit (e.g. @name),
  * subtitle, stars (your 1 to 5 rating), footnote (replaces the "Styled by" line).
  */
 export default function InstagramShareScreen({ navigation, route }: { navigation: any; route: any }) {
+  const tiktok = route?.params?.app === 'tiktok';
   const urls: string[] = (route?.params?.urls ?? []).filter(Boolean);
   const title: string | undefined = route?.params?.title || undefined;
   const credit: string | undefined = route?.params?.credit || undefined;
@@ -73,11 +75,11 @@ export default function InstagramShareScreen({ navigation, route }: { navigation
         <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.goBack()} accessibilityLabel={t('Close')}>
           <Ionicons name="close" size={26} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('Share to Instagram')}</Text>
+        <Text style={styles.headerTitle}>{tiktok ? t('Share to TikTok') : t('Share to Instagram')}</Text>
         <View style={styles.headerBtn} />
       </View>
 
-      <View style={styles.tabs}>
+      {!tiktok && <View style={styles.tabs}>
         {(['story', 'post'] as Format[]).map((option) => (
           <TouchableOpacity
             key={option}
@@ -90,7 +92,7 @@ export default function InstagramShareScreen({ navigation, route }: { navigation
             </Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </View>}
 
       <View style={styles.previewArea}>
         <View
@@ -139,7 +141,9 @@ export default function InstagramShareScreen({ navigation, route }: { navigation
 
       <View style={styles.footer}>
         <Text style={styles.tip}>
-          {format === 'story'
+          {tiktok
+            ? t('Next, tap TikTok. If you don’t see it, swipe the row of apps left and tap More.')
+            : format === 'story'
             ? t('Next, tap Instagram (or More), then Story. Add a Link sticker with modtokapp.com so friends can find ModTok.')
             : t('Next, tap Instagram (or More), then Post. Mention modtokapp.com in your caption.')}
         </Text>
@@ -153,8 +157,8 @@ export default function InstagramShareScreen({ navigation, route }: { navigation
             <ActivityIndicator color={Colors.white} />
           ) : (
             <>
-              <Ionicons name="logo-instagram" size={22} color={Colors.white} />
-              <Text style={styles.shareButtonText}>{t('Share to Instagram')}</Text>
+              <Ionicons name={tiktok ? 'logo-tiktok' : 'logo-instagram'} size={22} color={Colors.white} />
+              <Text style={styles.shareButtonText}>{tiktok ? t('Share to TikTok') : t('Share to Instagram')}</Text>
             </>
           )}
         </TouchableOpacity>

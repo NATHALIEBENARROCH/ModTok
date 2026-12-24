@@ -1522,6 +1522,8 @@ export const IT: Record<string, string> = {
   "Something else": "Altro",
   "Could not remove the message.": "Impossibile rimuovere il messaggio.",
   "Share to Instagram": "Condividi su Instagram",
+  "Share to TikTok": "Condividi su TikTok",
+  "Next, tap TikTok. If you don’t see it, swipe the row of apps left and tap More.": "Ora tocca TikTok. Se non lo vedi, scorri la riga delle app verso sinistra e tocca Altro.",
   "Styled by {name} on ModTok": "Look di {name} su ModTok",
   "Styled on ModTok": "Look creato su ModTok",
   "Could not make the picture": "Impossibile creare l’immagine",

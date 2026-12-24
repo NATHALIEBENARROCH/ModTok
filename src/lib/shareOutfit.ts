@@ -22,8 +22,8 @@ export function shareOutfitMenu(
     message: t('My look “{name}” on ModTok', { name: outfit.name }),
     link: myUserId ? profileLink(myUserId) : null,
     image: picture ?? pieces[0] ?? null,
-    onInstagramStory: storyUrls.length
-      ? () => navigation.navigate('InstagramShare', { urls: storyUrls, title: outfit.name })
+    onSharePicture: storyUrls.length
+      ? (app) => navigation.navigate('InstagramShare', { app, urls: storyUrls, title: outfit.name })
       : undefined,
     actions: [
       {

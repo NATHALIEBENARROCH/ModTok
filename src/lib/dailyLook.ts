@@ -162,7 +162,8 @@ export function shareDailyLook(look: DailyLook, streak: number, navigation: any)
     message: lines.join('\n'),
     link: PLAY_LINK,
     image: look.image_urls[0] ?? null,
-    onInstagramStory: () => navigation.navigate('InstagramShare', {
+    onSharePicture: (app) => navigation.navigate('InstagramShare', {
+      app,
       urls: look.image_urls,
       title: t('{game} #{n}', { game: GAME_NAME, n: look.look_number }),
       subtitle: questionFor(look.kind),
