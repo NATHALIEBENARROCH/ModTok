@@ -56,7 +56,7 @@ export default function FollowButton({ userId, compact, style, onChange }: Props
         <ActivityIndicator size="small" color={following ? Colors.textPrimary : Colors.white} />
       ) : (
         <Text style={[styles.text, following ? styles.followingText : styles.followText]}>
-          {following ? t('Following') : t('Follow')}
+          {following ? t('Following (button)') : t('Follow')}
         </Text>
       )}
     </TouchableOpacity>

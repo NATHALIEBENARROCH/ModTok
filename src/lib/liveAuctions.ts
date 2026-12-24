@@ -80,7 +80,7 @@ export function minNextBid(lot: Pick<LiveLot, 'current_bid_cents' | 'starting_bi
 }
 
 function rpcError(error: any, fallback: string): Error {
-  return new Error(t(error?.message || fallback));
+  return new Error(error?.message ? t(error.message) : fallback);
 }
 
 async function callLive(body: Record<string, unknown>, fallback: string) {
@@ -193,18 +193,18 @@ export function watchShow(showId: string, handlers: {
 
 export async function startShow(title: string, lots: { listing_id: string; starting_bid_cents: number }[]): Promise<LiveShow> {
   const { data, error } = await supabase.rpc('start_live_show', { p_title: title, p_lots: lots });
-  if (error) throw rpcError(error, 'Could not go live.');
+  if (error) throw rpcError(error, t('Could not go live.'));
   return data as LiveShow;
 }
 
 export async function addLot(showId: string, listingId: string, startingBidCents: number) {
   const { error } = await supabase.rpc('add_live_lot', { p_show_id: showId, p_listing_id: listingId, p_starting_bid_cents: startingBidCents });
-  if (error) throw rpcError(error, 'Could not add the item.');
+  if (error) throw rpcError(error, t('Could not add the item.'));
 }
 
 export async function openLot(lotId: string, seconds: number) {
   const { data, error } = await supabase.rpc('open_live_lot', { p_lot_id: lotId, p_seconds: seconds });
-  if (error) throw rpcError(error, 'Could not start the auction.');
+  if (error) throw rpcError(error, t('Could not start the auction.'));
   return data as LiveLot;
 }
 
@@ -215,19 +215,19 @@ export async function closeLot(lotId: string) {
 
 export async function placeBid(lotId: string, amountCents: number) {
   const { data, error } = await supabase.rpc('place_live_bid', { p_lot_id: lotId, p_amount_cents: amountCents });
-  if (error) throw rpcError(error, 'Your bid did not go through.');
+  if (error) throw rpcError(error, t('Your bid did not go through.'));
   return data as LiveLot;
 }
 
 export async function sendChat(showId: string, body: string) {
   const { error } = await supabase.rpc('send_live_chat', { p_show_id: showId, p_body: body });
-  if (error) throw rpcError(error, 'Message not sent.');
+  if (error) throw rpcError(error, t('Message not sent.'));
 }
 
 /** Host: remove any message. Everyone: remove their own. */
 export async function removeChat(chatId: number) {
   const { error } = await supabase.rpc('remove_live_chat', { p_chat_id: chatId });
-  if (error) throw rpcError(error, 'Could not remove the message.');
+  if (error) throw rpcError(error, t('Could not remove the message.'));
 }
 
 /** Sends a chat message (or a person) to the ModTok team, through Report a problem. */
@@ -260,7 +260,7 @@ export async function blockPerson(personId: string) {
 /** Ends the show and charges every winner once (one shipping fee per winner). */
 export async function endShowAndCharge(showId: string): Promise<{ charged: number; needs_action: number; failed: number }> {
   const { error } = await supabase.rpc('end_live_show', { p_show_id: showId });
-  if (error) throw rpcError(error, 'Could not end the show.');
+  if (error) throw rpcError(error, t('Could not end the show.'));
   return callLive({ action: 'charge_show', show_id: showId }, t('Could not charge the winners. Try again from ModTok Live.'));
 }
 

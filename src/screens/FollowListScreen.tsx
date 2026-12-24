@@ -24,7 +24,7 @@ export default function FollowListScreen({ navigation, route }: { navigation: an
     return () => { active = false; };
   }, [getFollowList, type, userId]));
 
-  const title = type === 'following' ? 'Following' : 'Followers';
+  const title = type === 'following' ? t('Following') : t('Followers');
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>

@@ -268,7 +268,7 @@ export default function SaveScreen() {
                 activeTab === tab && styles.activeTabText,
               ]}
             >
-              {tab}
+              {tab === "Outfits" ? t('Outfits') : t('Occasions')}
             </Text>
           </TouchableOpacity>
         ))}

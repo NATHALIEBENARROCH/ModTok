@@ -516,19 +516,22 @@ update public.marketplace_listings
 set package_size = package_size
 where status in ('draft','active');
 
--- 9. Alerts in the person's language. The app saves the phone's language ('fr' or 'en').
+-- 9. Alerts in the person's language. The app saves the phone's language ('en', 'fr', 'it' or 'es').
+-- Same functions as v1_17_alert_languages.sql: change both files together.
 alter table public.profiles add column if not exists app_language text;
 
-create or replace function public.speaks_french(p_user uuid)
-returns boolean
+-- The alert text in the person's language; English when ModTok doesn't know it.
+create or replace function public.alert_text(p_user uuid, en text, fr text, it text, es text)
+returns text
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select coalesce((select lower(app_language) like 'fr%' from public.profiles where id = p_user), false);
+  select case (select left(lower(app_language), 2) from public.profiles where id = p_user)
+    when 'fr' then fr when 'it' then it when 'es' then es else en end;
 $$;
-revoke all on function public.speaks_french(uuid) from public, anon, authenticated;
+revoke all on function public.alert_text(uuid, text, text, text, text) from public, anon, authenticated;
 
 -- A new alert type for return requests.
 do $$
@@ -554,12 +557,13 @@ security definer
 set search_path = public
 as $$
 declare
-  fr boolean := public.speaks_french(new.following_id);
+  who text := public.notification_name(new.follower_id);
 begin
   perform public.add_notification(
     new.following_id, new.follower_id, 'follow',
-    case when fr then 'Nouvel abonné' else 'New follower' end,
-    public.notification_name(new.follower_id) || case when fr then ' s''est abonné(e) à vous.' else ' started following you.' end,
+    public.alert_text(new.following_id, 'New follower', 'Nouvel abonné', 'Nuovo follower', 'Nuevo seguidor'),
+    who || public.alert_text(new.following_id,
+      ' started following you.', ' s''est abonné(e) à vous.', ' ha iniziato a seguirti.', ' empezó a seguirte.'),
     null, null, jsonb_build_object('screen', 'UserProfile', 'userId', new.follower_id)
   );
   return null;
@@ -574,14 +578,15 @@ set search_path = public
 as $$
 declare
   owner uuid;
-  fr boolean;
+  who text := public.notification_name(new.user_id);
 begin
   select user_id into owner from public.feed_posts where id = new.post_id;
-  fr := public.speaks_french(owner);
   perform public.add_notification(
     owner, new.user_id, 'like',
-    case when fr then 'Nouveau j''aime' else 'New like' end,
-    public.notification_name(new.user_id) || case when fr then ' a aimé votre publication.' else ' liked your post.' end,
+    public.alert_text(owner, 'New like', 'Nouveau j''aime', 'Nuovo Mi piace', 'Nuevo Me gusta'),
+    public.alert_text(owner,
+      who || ' liked your post.', who || ' a aimé votre publication.',
+      'A ' || who || ' piace il tuo post.', 'A ' || who || ' le gusta tu publicación.'),
     new.post_id, null, jsonb_build_object('screen', 'PostDetail', 'postId', new.post_id)
   );
   return null;
@@ -600,7 +605,8 @@ begin
   select user_id into owner from public.feed_posts where id = new.post_id;
   perform public.add_notification(
     owner, new.user_id, 'comment',
-    public.notification_name(new.user_id) || case when public.speaks_french(owner) then ' a commenté' else ' commented' end,
+    public.notification_name(new.user_id)
+      || public.alert_text(owner, ' commented', ' a commenté', ' ha commentato', ' comentó'),
     left(new.body, 200),
     new.post_id, null, jsonb_build_object('screen', 'Comments', 'postId', new.post_id)
   );
@@ -615,33 +621,38 @@ security definer
 set search_path = public
 as $$
 declare
-  item text := coalesce(nullif(new.listing_snapshot->>'title', ''), 'your item');
-  seller_fr boolean := public.speaks_french(new.seller_id);
-  buyer_fr boolean := public.speaks_french(new.buyer_id);
+  title text := nullif(new.listing_snapshot->>'title', '');
+  person uuid := case when new.status = 'paid' then new.seller_id else new.buyer_id end;
+  item text := coalesce(title, public.alert_text(person, 'your item', 'votre article', 'il tuo articolo', 'tu artículo'));
 begin
   if new.status is not distinct from old.status then
     return null;
   end if;
   if new.status = 'paid' then
     perform public.add_notification(
-      new.seller_id, null, 'sale',
-      case when seller_fr then 'Vous avez fait une vente ! 🎉' else 'You made a sale! 🎉' end,
-      case when seller_fr then 'Quelqu''un a acheté ' || item || '. Expédiez-le sous 2 jours.'
-           else 'Someone bought ' || item || '. Ship it within 2 days.' end,
+      person, null, 'sale',
+      public.alert_text(person, 'You made a sale! 🎉', 'Vous avez fait une vente ! 🎉', 'Hai fatto una vendita! 🎉', '¡Hiciste una venta! 🎉'),
+      public.alert_text(person,
+        'Someone bought ' || item || '. Ship it within 2 days.',
+        'Quelqu''un a acheté ' || item || '. Expédiez-le sous 2 jours.',
+        'Hai venduto: ' || item || '. Spedisci entro 2 giorni.',
+        'Vendiste: ' || item || '. Envíalo en un plazo de 2 días.'),
       null, new.id, jsonb_build_object('screen', 'Orders')
     );
   elsif new.status = 'shipped' then
     perform public.add_notification(
-      new.buyer_id, null, 'shipped',
-      case when buyer_fr then 'Votre commande est expédiée' else 'Your order shipped' end,
-      item || case when buyer_fr then ' est en route.' else ' is on its way.' end,
+      person, null, 'shipped',
+      public.alert_text(person, 'Your order shipped', 'Votre commande est expédiée', 'Il tuo ordine è stato spedito', 'Tu pedido fue enviado'),
+      item || public.alert_text(person, ' is on its way.', ' est en route.', ' è in viaggio.', ' está en camino.'),
       null, new.id, jsonb_build_object('screen', 'Orders')
     );
   elsif new.status = 'delivered' then
     perform public.add_notification(
-      new.buyer_id, null, 'delivered',
-      case when buyer_fr then 'Votre commande est livrée' else 'Your order was delivered' end,
-      item || case when buyer_fr then ' est arrivé. Profitez-en !' else ' has arrived. Enjoy!' end,
+      person, null, 'delivered',
+      public.alert_text(person, 'Your order was delivered', 'Votre commande est livrée', 'Il tuo ordine è stato consegnato', 'Tu pedido fue entregado'),
+      public.alert_text(person,
+        item || ' has arrived. Enjoy!', item || ' est arrivé. Profitez-en !',
+        'Consegna completata: ' || item || '. Buon divertimento!', 'Entrega completada: ' || item || '. ¡Que lo disfrutes!'),
       null, new.id, jsonb_build_object('screen', 'Orders')
     );
   end if;
@@ -657,17 +668,20 @@ security definer
 set search_path = public
 as $$
 declare
-  item text := coalesce(nullif(new.listing_snapshot->>'title', ''), 'your item');
-  fr boolean := public.speaks_french(new.seller_id);
+  item text := coalesce(nullif(new.listing_snapshot->>'title', ''),
+    public.alert_text(new.seller_id, 'your item', 'votre article', 'il tuo articolo', 'tu artículo'));
 begin
   if new.return_requested_at is null or old.return_requested_at is not null then
     return null;
   end if;
   perform public.add_notification(
     new.seller_id, new.buyer_id, 'return',
-    case when fr then 'Demande de retour' else 'Return requested' end,
-    case when fr then 'L''acheteur renvoie ' || item || ' (droit de rétractation de 14 jours). Remboursez à réception du colis.'
-         else 'The buyer is returning ' || item || ' (14-day right of withdrawal). Refund once the parcel is back.' end,
+    public.alert_text(new.seller_id, 'Return requested', 'Demande de retour', 'Reso richiesto', 'Devolución solicitada'),
+    public.alert_text(new.seller_id,
+      'The buyer is returning ' || item || ' (14-day right of withdrawal). Refund once the parcel is back.',
+      'L''acheteur renvoie ' || item || ' (droit de rétractation de 14 jours). Remboursez à réception du colis.',
+      'L''acquirente sta restituendo: ' || item || ' (diritto di recesso di 14 giorni). Rimborsa quando ricevi il pacco.',
+      'El comprador devuelve: ' || item || ' (derecho de desistimiento de 14 días). Reembolsa cuando recibas el paquete.'),
     null, new.id, jsonb_build_object('screen', 'Orders')
   );
   return null;
