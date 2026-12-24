@@ -80,6 +80,8 @@ alter table public.daily_looks drop constraint if exists daily_looks_kind_check;
 alter table public.daily_looks add constraint daily_looks_kind_check check (kind in ('who', 'when'));
 -- Where the pictures come from, shown with the answer (for example a painting and its museum).
 alter table public.daily_looks add column if not exists credit text;
+-- Optional: the same pieces cut to stack beside the reveal photo. Shown with the answer only.
+alter table public.daily_looks add column if not exists reveal_piece_urls text[];
 -- Optional French version: {"choices": [4 names, same order], "clue": "...", "text": "..."}.
 alter table public.daily_looks add column if not exists fr jsonb;
 alter table public.daily_looks drop constraint if exists daily_looks_fr_check;
@@ -138,6 +140,10 @@ begin
     or new.image_urls <> old.image_urls
   ) then
     raise exception 'This outfit is already in the Feed, so only the reveal can change.';
+  end if;
+  -- New pieces: the old stacked versions no longer match.
+  if new.image_urls <> old.image_urls and new.reveal_piece_urls is not distinct from old.reveal_piece_urls then
+    new.reveal_piece_urls := null;
   end if;
   return new;
 end;
@@ -204,7 +210,9 @@ as $$
     from public.daily_look_web_plays w where w.stars is not null and w.look_id in (select v.id from visible v)
   )
   select
-    v.id, v.n, v.play_date, v.kind, v.is_revealed, v.image_urls, v.clue, v.choices,
+    v.id, v.n, v.play_date, v.kind, v.is_revealed,
+    case when v.is_revealed then coalesce(v.reveal_piece_urls, v.image_urls) else v.image_urls end,
+    v.clue, v.choices,
     case when v.is_revealed then v.fr else v.fr - 'text' end,
     (select count(*)::integer from guesses g where g.look_id = v.id),
     (select g.choice_index::integer from guesses g where g.look_id = v.id and (g.user_id = p_user or g.player_id = p_player) limit 1),
