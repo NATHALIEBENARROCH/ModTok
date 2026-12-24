@@ -929,8 +929,8 @@ export default function StyleScreen() {
                   message: shareCaption.trim() || t('My ModTok look'),
                   link: myUserId ? profileLink(myUserId) : null,
                   image: sharePieceUrls()[0] ?? null,
-                  onInstagramStory: sharePieceUrls().length
-                    ? () => navigation.navigate('InstagramShare', { urls: sharePieceUrls() })
+                  onSharePicture: sharePieceUrls().length
+                    ? (app) => navigation.navigate('InstagramShare', { app, urls: sharePieceUrls() })
                     : undefined,
                 });
               }}

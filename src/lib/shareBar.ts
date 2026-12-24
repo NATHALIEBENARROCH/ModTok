@@ -8,6 +8,9 @@ export interface ShareBarAction {
   onPress: () => void;
 }
 
+/** Apps that get the ModTok-branded picture instead of a text and link. */
+export type PictureApp = 'instagram' | 'tiktok';
+
 /**
  * What the TikTok-style share bar sends. The text and the modtokapp.com link go to
  * Instagram Direct, WhatsApp, Messages, Messenger, Copy link and the iPhone's More sheet.
@@ -21,8 +24,8 @@ export interface ShareBarContent {
   link?: string | null;
   /** Small picture shown on the left of the bar. */
   image?: string | null;
-  /** Opens the ModTok-branded picture for an Instagram Story. */
-  onInstagramStory?: () => void;
+  /** Opens the ModTok-branded picture to post on Instagram or TikTok. */
+  onSharePicture?: (app: PictureApp) => void;
   /** ModTok actions shown in a second row (Feed, Story...). */
   actions?: ShareBarAction[];
 }

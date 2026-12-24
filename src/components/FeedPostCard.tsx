@@ -291,8 +291,9 @@ export default function FeedPostCard({ post, onChange }: Props) {
               : t('Look at this from {name} on ModTok', { name: personHandle(current) || personName(current) }),
             link: profileLink(current.user_id),
             image: current.image_urls[0] ?? null,
-            onInstagramStory: current.image_urls.length
-              ? () => navigation.navigate('InstagramShare', {
+            onSharePicture: current.image_urls.length
+              ? (app) => navigation.navigate('InstagramShare', {
+                  app,
                   urls: current.image_urls,
                   credit: personHandle(current) || personName(current),
                 })

@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, Typography } from '../theme';
-import { registerShareBar, shareText, type ShareBarContent } from '../lib/shareBar';
+import { registerShareBar, shareText, type PictureApp, type ShareBarContent } from '../lib/shareBar';
 import { t } from '../i18n';
 
 const enc = encodeURIComponent;
@@ -53,6 +53,13 @@ export default function ShareBar() {
     Linking.openURL(url).catch(() => setTimeout(more, 0));
   };
 
+  /** Opens the ModTok-branded picture, ready for Instagram or TikTok. */
+  const openPicture = (app: PictureApp) => {
+    const open = content.onSharePicture;
+    close();
+    setTimeout(() => open?.(app), 300);
+  };
+
   const copyLink = async () => {
     await Clipboard.setStringAsync(content.link || text);
     setCopied(true);
@@ -68,17 +75,19 @@ export default function ShareBar() {
       icon: <Ionicons name="paper-plane" size={26} color={Colors.white} />,
       onPress: () => openApp(`instagram://sharesheet?text=${enc(text)}`),
     },
-    ...(content.onInstagramStory
+    ...(content.onSharePicture
       ? [{
           key: 'story',
           label: t('Instagram Story'),
           colors: ['#FEDA75', '#FA7E1E', '#D62976', '#962FBF', '#4F5BD5'],
           icon: <Ionicons name="logo-instagram" size={28} color={Colors.white} />,
-          onPress: () => {
-            const open = content.onInstagramStory!;
-            close();
-            setTimeout(open, 300);
-          },
+          onPress: () => openPicture('instagram'),
+        }, {
+          key: 'tiktok',
+          label: 'TikTok',
+          color: '#000000',
+          icon: <Ionicons name="logo-tiktok" size={28} color={Colors.white} />,
+          onPress: () => openPicture('tiktok'),
         }]
       : []),
     {
