@@ -12,7 +12,7 @@ so the bill stays capped. Failed clean-ups don't count.
 
 For a piece photographed flat (on a carpet, a bed...), **Fill it out, as if worn** removes the
 background and fills the piece out, as if someone invisible were wearing it. It uses FASHN's
-edit model and then its background removal: 2 credits per photo, and 2 of the 30 daily clean-ups.
+Agent Images and then its background removal: 3 credits per photo, and 2 of the 30 daily clean-ups.
 
 The real photo is always saved too. The piece's page has **Use my original photo**, and a
 marketplace listing shows buyers the real photo under the AI one.
