@@ -39,7 +39,7 @@ const WORN_PROMPT = [
   'Trousers, jeans and shorts: waistband level, both legs straight, the same length and slightly apart, hems even.',
   'Keep the item itself exactly the same: same colors, print, pattern placement, fabric texture, neckline, sleeve length, hem length, buttons, zips, seams, trims, logos, the lining and the brand label inside the neck if they show, and any visible stains, holes or wear.',
   'Prints and patterns: copy the real motif from the photo, with the same shapes, colors, size, spacing, direction and amount of plain background between motifs. Do not simplify it, make it denser or replace it with a similar pattern.',
-  'Only the pose is even, not the design: the left and right sides of the item may differ. If a band, trim, pocket, bow, tie or closure is on one side only, keep it on that side only and never mirror or copy it to the other side.',
+  'Work out how the item is really made. If it lies slightly turned or folded, so that a trim, band or seam is hidden on one side but its matching half shows on the other, show it on both sides, as it would look from the front when worn. Details that are clearly single, such as one chest pocket, a side bow, an asymmetric hem or a logo, stay single and on their own side.',
   'Keep the true color of the fabric, without the color cast or shadows of the room, and do not make it greyer, darker or browner. Do not add, remove or redesign any detail.',
   'If the item is shoes, a bag, jewelry or another accessory, show it upright in its natural shape instead.',
   'Remove the floor, carpet, bed, hanger, hands, person and every other object.',
