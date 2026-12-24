@@ -10,8 +10,8 @@ import { errorResponse, handleCors, jsonResponse } from '../_shared/http.ts';
 // well inside Supabase's CPU and memory limits.
 //
 // With { mode: 'worn' } ("Fill it out, as if worn") the piece is first redrawn filled out, as if an
-// invisible person were wearing it, with FASHN edit (https://docs.fashn.ai/api-reference/edit),
-// then cut out the same way. That is 2 FASHN credits instead of 1, so it uses 2 of the person's
+// invisible person were wearing it, with FASHN Agent Images (https://docs.fashn.ai/api-reference/agent-images),
+// then cut out the same way. That is 3 FASHN credits instead of 1, and it uses 2 of the person's
 // daily clean-ups. Because the result is an AI picture and not the real photo, the original is
 // saved next to it: <id>-filled.png and <id>-filled-original.jpg. The app finds the original
 // from that name (src/lib/cleanPhoto.ts), so keep the two in step.
@@ -19,31 +19,28 @@ import { errorResponse, handleCors, jsonResponse } from '../_shared/http.ts';
 // Server secrets (supabase secrets set ...):
 //   FASHN_API_KEY                  required (the same key virtual try-on uses)
 //   PHOTO_CLEANUP_DAILY_LIMIT      clean-ups per person per 24 hours (default 30)
-//   WORN_LOOK_MODE                 FASHN quality for the worn look: balanced (default, 1 credit) or
-//                                  quality (2 credits, slower)
 //   PHOTO_CLEANUP_GLOBAL_LIMIT     clean-ups across all of ModTok per 24 hours (default 1000), a spending cap
 
 const FASHN_BASE = 'https://api.fashn.ai/v1';
 const MAX_IMAGE_CHARS = 8_000_000; // about 6 MB of image once decoded
 const POLL_INTERVAL_MS = 1000;
-const POLL_TIMEOUT_MS = 70_000;
+const POLL_TIMEOUT_MS = 50_000;
+const WORN_TIMEOUT_MS = 90_000;
 const BUCKET = 'clothing-photos';
 
+// Tuned on real pieces (a jacket, trousers, a printed halter top, a printed dress). Short and
+// colors first works best: longer versions came out lighter and redrew the prints.
 const WORN_PROMPT = [
-  'Turn this photo into a professional ghost mannequin product photo of the main clothing item.',
-  'Show the item upright, facing the camera, filled out with natural three-dimensional volume as if worn by an invisible person: rounded shoulders, chest, waist and hips, sleeves or legs hanging naturally, fabric draping with gravity.',
-  'The photo may be taken at an angle from above: correct the perspective, so the item is seen perfectly straight on at chest height with true proportions, upright and hanging evenly, with both sleeves or legs hanging evenly at the sides and fully inside the frame.',
-  'Smooth out creases and wrinkles from lying flat, so it looks freshly pressed. Keep creases that belong to the design, such as pleats, darts and the pressed front creases of trousers, sharp and straight. Keep it styled as in the photo: buttons stay done up or open, and rolled or folded cuffs stay rolled, just neat and even on both sides.',
-  'Sleeves: full and rounded down to the cuff, held slightly away from the body at the same angle on both sides, with a clear gap between each sleeve and the body.',
-  'Hems and horizontal border bands: level and continuous all the way across, with every band in its real order and width. If the back hem is longer than the front, keep it showing below.',
-  'Trousers, jeans and shorts: waistband level, both legs straight, the same length and slightly apart, hems even.',
-  'Keep the item itself exactly the same: same colors, print, pattern placement, fabric texture, neckline, sleeve length, hem length, buttons, zips, seams, trims, logos, the lining and the brand label inside the neck if they show, and any visible stains, holes or wear.',
-  'Prints and patterns: copy the real motif from the photo, with the same shapes, colors, size, spacing, direction and amount of plain background between motifs. Do not simplify it, make it denser or replace it with a similar pattern.',
-  'Work out how the item is really made. If it lies slightly turned or folded, so that a trim, band or seam is hidden on one side but its matching half shows on the other, show it on both sides, as it would look from the front when worn. Details that are clearly single, such as one chest pocket, a side bow, an asymmetric hem or a logo, stay single and on their own side.',
-  'Keep the true color of the fabric, without the color cast or shadows of the room, and do not make it greyer, darker or browner. Do not add, remove or redesign any detail.',
+  'Ghost mannequin product photo of the exact garment in this photo, on a plain pure white background.',
+  "Reproduce the garment's real colors exactly as photographed, equally dark, muted and deep, not lighter, pinker or brighter.",
+  'Copy its print or weave motif for motif: same shapes, colors, size, spacing and direction, using no color that is not in the photo, and keep subtle stripes and texture visible.',
+  'Keep every seam, trim, band, button, collar, gathering, cuff and label, with the label text unchanged, and any stain, hole or wear.',
+  "Keep the garment's real cut: same width, length and proportions, so an oversized piece stays oversized.",
+  'Change only the pose and the surroundings: garment upright, straight on, filled out with natural volume as if worn by an invisible person, sleeves or legs hanging evenly, freshly pressed, hems level, pleats and front creases kept, folded cuffs still folded.',
+  'If the garment lies slightly turned so that a matching trim is hidden on one side, show it on both sides.',
   'If the item is shoes, a bag, jewelry or another accessory, show it upright in its natural shape instead.',
-  'Remove the floor, carpet, bed, hanger, hands, person and every other object.',
-  'No visible mannequin and no body. Show the whole item, centered, on a plain pure white background with soft even studio light.',
+  'Remove the floor, hanger, hands and everything else. No person, no mannequin, no shadow, nothing floating beside the garment. Show the whole garment, centered.',
+  'Make exactly one image.',
 ].join(' ');
 
 function intEnv(name: string, fallback: number): number {
@@ -92,17 +89,35 @@ async function runFashn(modelName: string, inputs: Record<string, unknown>): Pro
 const removeBackground = (image: string) => runFashn('background-remove', { image });
 
 /**
- * Returns the URL of the item redrawn filled out, as if worn. Balanced (the default) costs 1 credit at 2k
- * just as at 1k, and small prints need the extra detail.
+ * Returns the URL of the item redrawn filled out, as if worn (2 credits at 2k). At 1k small
+ * prints and labels come out wrong, and the older 'edit' model changes colors and prints.
  */
-const makeLookWorn = (image: string) =>
-  runFashn('edit', {
-    image,
-    prompt: WORN_PROMPT,
-    resolution: '2k',
-    generation_mode: Deno.env.get('WORN_LOOK_MODE') === 'quality' ? 'quality' : 'balanced',
-    output_format: 'png',
+async function makeLookWorn(image: string): Promise<string> {
+  const started = await fashn('/agent/images/run', {
+    method: 'POST',
+    body: JSON.stringify({
+      prompt: WORN_PROMPT,
+      images: [image],
+      aspect_ratio: '3:4',
+      resolution: '2k',
+      output_format: 'png',
+      max_steps: 1, // one picture, so a photo can never cost more than planned
+    }),
   });
+  if (!started?.id) throw new Error('The clean-up did not work this time. Please try another photo.');
+
+  const deadline = Date.now() + WORN_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+    const run = await fashn(`/agent/status/${started.id}`);
+    if (run.status === 'processing') continue;
+    const done = run.predictions?.find((p: any) => p.status === 'completed' && p.results?.[0]);
+    if (run.status === 'completed' && done) return done.results[0];
+    console.error('FASHN agent images failed', run.status, run.error);
+    throw new Error('The clean-up did not work this time. Please try another photo.');
+  }
+  throw new Error('The clean-up took too long. Please try again.');
+}
 
 function decodeDataUri(uri: string): { bytes: Uint8Array; contentType: string } {
   const comma = uri.indexOf(',');
