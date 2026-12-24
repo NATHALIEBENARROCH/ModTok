@@ -24,16 +24,18 @@ import { errorResponse, handleCors, jsonResponse } from '../_shared/http.ts';
 const FASHN_BASE = 'https://api.fashn.ai/v1';
 const MAX_IMAGE_CHARS = 8_000_000; // about 6 MB of image once decoded
 const POLL_INTERVAL_MS = 1000;
-const POLL_TIMEOUT_MS = 60_000;
+const POLL_TIMEOUT_MS = 70_000;
 const BUCKET = 'clothing-photos';
 
 const WORN_PROMPT = [
   'Turn this photo into a professional ghost mannequin product photo of the main clothing item.',
   'Show the item upright, facing the camera, filled out with natural three-dimensional volume as if worn by an invisible person: rounded shoulders, chest, waist and hips, sleeves or legs hanging naturally, fabric draping with gravity.',
-  'The photo may be taken at an angle from above: correct the perspective, so the item is seen perfectly straight on at chest height with true proportions, upright and symmetrical, with both sleeves or legs hanging evenly at the sides and fully inside the frame.',
+  'The photo may be taken at an angle from above: correct the perspective, so the item is seen perfectly straight on at chest height with true proportions, upright and hanging evenly, with both sleeves or legs hanging evenly at the sides and fully inside the frame.',
   'Smooth out creases and wrinkles from lying flat, so it looks freshly pressed. Keep creases that belong to the design, such as pleats, darts and the pressed front creases of trousers, sharp and straight. Keep it styled as in the photo: buttons stay done up or open, and rolled or folded cuffs stay rolled, just neat and even on both sides.',
   'Trousers, jeans and shorts: waistband level, both legs straight, the same length and slightly apart, hems even.',
   'Keep the item itself exactly the same: same colors, print, pattern placement, fabric texture, neckline, sleeve length, hem length, buttons, zips, seams, trims, logos, the lining and the brand label inside the neck if they show, and any visible stains, holes or wear.',
+  'Prints and patterns: copy the real motif from the photo, with the same shapes, colors, size, spacing, direction and amount of plain background between motifs. Do not simplify it, make it denser or replace it with a similar pattern.',
+  'Only the pose is even, not the design: the left and right sides of the item may differ. If a band, trim, pocket, bow, tie or closure is on one side only, keep it on that side only and never mirror or copy it to the other side.',
   'Keep the true color of the fabric, without the color cast or shadows of the room. Do not add, remove or redesign any detail.',
   'If the item is shoes, a bag, jewelry or another accessory, show it upright in its natural shape instead.',
   'Remove the floor, carpet, bed, hanger, hands, person and every other object.',
@@ -85,9 +87,12 @@ async function runFashn(modelName: string, inputs: Record<string, unknown>): Pro
 /** Returns the URL of the cut-out item as a transparent PNG. */
 const removeBackground = (image: string) => runFashn('background-remove', { image });
 
-/** Returns the URL of the item redrawn filled out, as if worn (balanced, 1k = 1 credit). */
+/**
+ * Returns the URL of the item redrawn filled out, as if worn. Balanced costs 1 credit at 2k
+ * just as at 1k, and small prints need the extra detail.
+ */
 const makeLookWorn = (image: string) =>
-  runFashn('edit', { image, prompt: WORN_PROMPT, resolution: '1k', generation_mode: 'balanced', output_format: 'png' });
+  runFashn('edit', { image, prompt: WORN_PROMPT, resolution: '2k', generation_mode: 'balanced', output_format: 'png' });
 
 function decodeDataUri(uri: string): { bytes: Uint8Array; contentType: string } {
   const comma = uri.indexOf(',');
