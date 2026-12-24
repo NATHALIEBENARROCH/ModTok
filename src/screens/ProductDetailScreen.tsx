@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigationBarInset } from '../hooks/useNavigationBarInset';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { LISTING_SELECT, useMarketplace } from '../context/MarketplaceContext';
@@ -24,6 +25,7 @@ import { sizeText } from '../lib/sizes';
 import { sortSizes } from '../lib/brand';
 
 export default function ProductDetailScreen() {
+  const navigationBarInset = useNavigationBarInset();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const listingId = route.params?.listingId as string;
@@ -412,10 +414,10 @@ export default function ProductDetailScreen() {
             </Text>
           </View>
         </View>
-        <View style={{ height: 110 }} />
+        <View style={{ height: 110 + navigationBarInset }} />
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, navigationBarInset > 0 && { paddingBottom: Spacing.base + navigationBarInset }]}>
         {!isOwner && available ? (
           <TouchableOpacity style={styles.cancelButton} onPress={onAddToBundle}>
             <Text style={styles.cancelButtonText}>{inBundle ? t('In bundle ✓') : t('Add to bundle')}</Text>

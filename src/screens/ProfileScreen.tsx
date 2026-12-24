@@ -7,12 +7,11 @@ import {
   StyleSheet,
   ScrollView,
   Modal,
-  SafeAreaView,
 } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows } from '../theme';
 import OutfitMosaic from '../components/OutfitMosaic';
-import { SafeAreaView as SafeAreaContextView } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
 import { ShareStory, useOutfit } from '../context/OutfitContext';
@@ -286,7 +285,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
 
       <Modal visible={Boolean(viewerStory)} animationType="fade" onRequestClose={() => setViewerStory(null)}>
         <View style={styles.storyViewerRoot}>
-          <SafeAreaContextView style={styles.storyViewerSafeArea} edges={['top', 'bottom']}>
+          <SafeAreaView style={styles.storyViewerSafeArea} edges={['top', 'bottom']}>
             <View style={styles.storyViewerIdentity}>
               <View style={styles.storyMiniRing}>
                 <Image source={{ uri: avatarUri }} style={styles.storyMiniAvatar} />
@@ -325,7 +324,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
                 <Text style={styles.closeStoryText}>{t('Close')}</Text>
               </TouchableOpacity>
             </View>
-          </SafeAreaContextView>
+          </SafeAreaView>
         </View>
       </Modal>
     </SafeAreaView>
