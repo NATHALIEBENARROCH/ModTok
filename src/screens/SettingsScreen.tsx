@@ -50,7 +50,6 @@ type SettingsItem = ToggleSettingsItem | LinkSettingsItem;
 type SettingsSection = { title: string; items: SettingsItem[] };
 
 export default function SettingsScreen({ navigation }: SettingsScreenProps) {
-  const [privateAccount, setPrivateAccount] = useState(false);
   const [notifications, setNotifications] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -139,29 +138,6 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
           toggle: true,
           value: notifications,
           onToggle: setNotifications,
-        },
-      ],
-    },
-    {
-      title: t('Who can see your content'),
-      items: [
-        {
-          icon: 'lock-closed-outline',
-          label: t('Account privacy'),
-          toggle: true,
-          value: privateAccount,
-          onToggle: setPrivateAccount,
-          subtitle: privateAccount ? t('Private') : t('Public'),
-        },
-        {
-          icon: 'star-outline',
-          label: t('Close Friends'),
-          onPress: () => {},
-        },
-        {
-          icon: 'ban-outline',
-          label: t('Blocked'),
-          onPress: () => {},
         },
       ],
     },
