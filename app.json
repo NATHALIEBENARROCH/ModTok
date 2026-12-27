@@ -115,7 +115,8 @@
             "image/*"
           ]
         }
-      ]
+      ],
+      "./plugins/withCropScreenColors"
     ],
     "extra": {
       "eas": {

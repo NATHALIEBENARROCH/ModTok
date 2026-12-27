@@ -631,6 +631,7 @@ export default function StyleScreen() {
 
       {/* Add Clothing Category Picker Modal */}
       <AppModal
+        sheet
         visible={addPickerVisible}
         transparent
         animationType="slide"
@@ -675,6 +676,7 @@ export default function StyleScreen() {
 
       {/* Save Outfit Modal */}
       <AppModal
+        sheet
         visible={saveModalVisible}
         transparent
         animationType="fade"
@@ -815,6 +817,7 @@ export default function StyleScreen() {
 
       {/* Shared Occasion Manager */}
       <AppModal
+        sheet
         visible={occasionManagerVisible}
         transparent
         animationType="fade"
@@ -874,6 +877,7 @@ export default function StyleScreen() {
 
       {/* Share Outfit Modal */}
       <AppModal
+        sheet
         visible={shareModalVisible}
         transparent
         animationType="slide"
@@ -944,6 +948,7 @@ export default function StyleScreen() {
 
       {/* Change Category Picker Modal */}
       <AppModal
+        sheet
         visible={pickerVisible}
         transparent
         animationType="slide"

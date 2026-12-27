@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigationBarInset } from '../hooks/useNavigationBarInset';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useMarketplace } from '../context/MarketplaceContext';
@@ -17,6 +18,7 @@ function suggestedStart(priceCents: number): string {
 
 /** Seller picks the pieces to auction (from their active listings) and goes live. */
 export default function GoLiveScreen() {
+  const navigationBarInset = useNavigationBarInset();
   const navigation = useNavigation<any>();
   const { myListings } = useMarketplace();
   const active = useMemo(() => myListings.filter((listing) => listing.status === 'active'), [myListings]);
@@ -67,7 +69,7 @@ export default function GoLiveScreen() {
       <FlatList
         data={active}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: 120 + navigationBarInset }]}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <>
@@ -118,7 +120,7 @@ export default function GoLiveScreen() {
         }}
       />
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, navigationBarInset > 0 && { paddingBottom: Spacing.base + navigationBarInset }]}>
         <TouchableOpacity style={[styles.goButton, starting && { opacity: 0.7 }]} onPress={goLive} disabled={starting}>
           {starting ? <ActivityIndicator color={Colors.white} /> : (
             <>

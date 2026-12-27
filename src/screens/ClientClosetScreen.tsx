@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigationBarInset } from '../hooks/useNavigationBarInset';
 import { View, Text, StyleSheet, FlatList, Image, ActivityIndicator, TouchableOpacity, Alert, TextInput, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -12,6 +13,7 @@ import { t } from '../i18n';
 
 // Stylist view of one client's closet: add clothes for them, and build outfits to send.
 export default function ClientClosetScreen({ navigation, route }: { navigation: any; route: any }) {
+  const navigationBarInset = useNavigationBarInset();
   const { linkId, clientId, name } = route.params as { linkId: string; clientId: string; name: string };
   const [pieces, setPieces] = useState<ClientPiece[]>([]);
   const [loading, setLoading] = useState(true);
@@ -138,7 +140,7 @@ export default function ClientClosetScreen({ navigation, route }: { navigation: 
         />
       )}
       {picking && (
-        <View style={styles.sendBar}>
+        <View style={[styles.sendBar, navigationBarInset > 0 && { paddingBottom: Spacing.base + navigationBarInset }]}>
           <TouchableOpacity onPress={() => { setPicking(false); setSelected([]); }} style={{ padding: Spacing.md }}>
             <Text style={styles.cancelText}>{t('Cancel')}</Text>
           </TouchableOpacity>
