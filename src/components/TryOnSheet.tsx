@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -17,7 +17,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../context/AccountContext';
 import { captureRef } from 'react-native-view-shot';
-import { runTryOn, TryOnCancelled, TryOnCategory, TryOnPerson } from '../lib/tryOn';
+import { runTryOn, TryOnCancelled, TryOnCategory } from '../lib/tryOn';
+import { TRY_ON_MODELS, lastTryOnModel, modelPhoto, rememberTryOnModel, type TryOnModel } from '../lib/tryOnModels';
 import OutfitCollage, { OUTFIT_COLLAGE_MAX } from './OutfitCollage';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import { t, tn } from '../i18n';
@@ -48,13 +49,23 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
   const [usingResult, setUsingResult] = useState(false);
   const navigation = useNavigation<any>();
   const { isGuest } = useAccount();
-  const [loading, setLoading] = useState<TryOnPerson | null>(null);
+  const [loading, setLoading] = useState<'self' | 'model' | null>(null);
+  const [model, setModel] = useState<TryOnModel>(TRY_ON_MODELS[0]);
   const [result, setResult] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | undefined>(undefined);
   const running = useRef<AbortController | null>(null);
   const isOutfit = !!outfitImages?.length;
   const collageRef = useRef<View>(null);
   const collageReady = useRef(false);
+
+  useEffect(() => {
+    if (visible) lastTryOnModel().then((last) => last && setModel(last));
+  }, [visible]);
+
+  const chooseModel = (next: TryOnModel) => {
+    setModel(next);
+    rememberTryOnModel(next);
+  };
 
   // The outfit is sent as one picture: the collage shown on screen, captured as a JPEG.
   const outfitPicture = async (): Promise<string> => {
@@ -71,14 +82,17 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
     onClose();
   };
 
-  const tryOn = async (person: TryOnPerson, personPhotoUri?: string) => {
+  /** On the shopper's own photo, or on the chosen model when there is none. */
+  const tryOn = async (ownPhotoUri?: string) => {
     const controller = new AbortController();
     running.current = controller;
-    setLoading(person);
+    setLoading(ownPhotoUri ? 'self' : 'model');
     try {
       const garment = isOutfit ? await outfitPicture() : garmentImage;
       if (!garment) throw new Error(t('This piece has no photo yet.'));
-      const { image, remainingToday } = await runTryOn({ garmentImage: garment, category, person, personPhotoUri, pieces: outfitPieces?.slice(0, OUTFIT_COLLAGE_MAX), signal: controller.signal });
+      const pieces = outfitPieces?.slice(0, OUTFIT_COLLAGE_MAX);
+      const personPhotoUri = ownPhotoUri ?? await modelPhoto(model, category, pieces);
+      const { image, remainingToday } = await runTryOn({ garmentImage: garment, category, personPhotoUri, pieces, signal: controller.signal });
       setResult(image);
       setRemaining(remainingToday);
     } catch (error: any) {
@@ -120,7 +134,7 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
       : await ImagePicker.launchImageLibraryAsync(options);
     if (picked.canceled || !picked.assets.length) return;
     rememberedSelfPhoto = picked.assets[0].uri;
-    tryOn('self', rememberedSelfPhoto);
+    tryOn(rememberedSelfPhoto);
   };
 
   const onTryOnYou = () => {
@@ -130,7 +144,7 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
       { text: t('Cancel'), style: 'cancel' },
     ];
     if (rememberedSelfPhoto) {
-      choices.unshift({ text: t('Use my last photo'), onPress: () => tryOn('self', rememberedSelfPhoto!) });
+      choices.unshift({ text: t('Use my last photo'), onPress: () => tryOn(rememberedSelfPhoto!) });
     }
     Alert.alert(
       t('Try on you'),
@@ -216,12 +230,28 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
                 <Ionicons name="camera-outline" size={21} color={Colors.white} />
                 <Text style={styles.primaryButtonText}>{t('Try on you')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.secondaryButton, !!loading && styles.disabled]} onPress={() => tryOn('female')} disabled={!!loading}>
-                <Text style={styles.secondaryButtonText}>{t('Try on a female model')}</Text>
+              <Text style={styles.modelsTitle}>{t('Or choose a model')}</Text>
+              {(['women', 'men'] as const).map((group) => (
+                <View key={group} style={styles.modelRow}>
+                  {TRY_ON_MODELS.filter((one) => one.group === group).map((one, index) => (
+                    <TouchableOpacity
+                      key={one.id}
+                      style={[styles.modelRing, one.id === model.id && styles.modelRingSelected]}
+                      onPress={() => chooseModel(one)}
+                      disabled={!!loading}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: one.id === model.id }}
+                      accessibilityLabel={group === 'women' ? t('Woman {n}', { n: index + 1 }) : t('Man {n}', { n: index + 1 })}
+                    >
+                      <Image source={one.face} style={styles.modelFace} />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ))}
+              <TouchableOpacity style={[styles.secondaryButton, !!loading && styles.disabled]} onPress={() => tryOn()} disabled={!!loading}>
+                <Text style={styles.secondaryButtonText}>{t('Try on this model')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.secondaryButton, !!loading && styles.disabled]} onPress={() => tryOn('male')} disabled={!!loading}>
-                <Text style={styles.secondaryButtonText}>{t('Try on a male model')}</Text>
-              </TouchableOpacity>
+              <Text style={styles.modelsNote}>{t('Models are made with AI. They are not real people.')}</Text>
               {remaining !== undefined && (
                 <Text style={styles.remaining}>{tn(remaining, '{n} try-on left today', '{n} try-ons left today')}</Text>
               )}
@@ -259,6 +289,12 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: Colors.white, fontSize: Typography.fontSize.base, fontWeight: '800' },
   secondaryButton: { marginTop: Spacing.md, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: BorderRadius.pill, backgroundColor: Colors.lightGray },
   secondaryButtonText: { color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '700' },
+  modelsTitle: { marginTop: Spacing.xl, marginBottom: Spacing.sm, color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '800' },
+  modelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing.sm },
+  modelRing: { width: '18.5%', aspectRatio: 1, padding: 3, borderRadius: 999, borderWidth: 3, borderColor: 'transparent' },
+  modelRingSelected: { borderColor: Colors.primary },
+  modelFace: { width: '100%', height: '100%', borderRadius: 999 },
+  modelsNote: { marginTop: Spacing.sm, textAlign: 'center', color: Colors.textSecondary, fontSize: Typography.fontSize.xs },
   disabled: { opacity: 0.5 },
   remaining: { marginTop: Spacing.md, textAlign: 'center', color: Colors.textSecondary, fontSize: Typography.fontSize.xs, fontWeight: '600' },
   guestText: { marginTop: Spacing.lg, textAlign: 'center', color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '600' },
