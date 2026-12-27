@@ -58,3 +58,20 @@ export async function savePrintChoice(label: string, patternUrl: string): Promis
   }
   return data as unknown as SavedChoice;
 }
+
+/** Saves a named color so it can be picked again for other pieces. */
+export async function saveColorChoice(label: string, hex: string): Promise<SavedChoice> {
+  const { data: { session } } = await supabase.auth.getSession();
+  const user = session?.user;
+  if (!user) throw new Error('signed-out');
+  const { data, error } = await supabase
+    .from('wardrobe_choices')
+    .upsert(
+      { user_id: user.id, choice_type: 'color', label, color_hex: hex },
+      { onConflict: 'user_id,choice_type,label' },
+    )
+    .select(WITHOUT_PRINT)
+    .single();
+  if (error || !data) throw new Error(error?.message ?? 'save-failed');
+  return data as unknown as SavedChoice;
+}

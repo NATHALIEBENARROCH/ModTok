@@ -14,10 +14,8 @@ import {
   useWindowDimensions,
   Platform,
   FlatList,
-  KeyboardAvoidingView,
   Keyboard,
 } from 'react-native';
-import AppModal from '../components/AppModal';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -30,6 +28,7 @@ import SizePicker from '../components/SizePicker';
 import { cleanUpPhoto, originalOfFilledPhoto } from '../lib/cleanPhoto';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
 import { t } from '../i18n';
+import ColorPicker from '../components/ColorPicker';
 import PrintPicker from '../components/PrintPicker';
 import PrintSwatch from '../components/PrintSwatch';
 import { SavedChoice, loadSavedChoices as fetchSavedChoices } from '../lib/wardrobeChoices';
@@ -94,14 +93,6 @@ const COLORS_LIST = [
   { name: 'Gray', hex: '#9E9E9E' },
   { name: 'Yellow', hex: '#F9A825' },
   { name: 'Purple', hex: '#6A1B9A' },
-];
-
-const COLOR_PICKER_SWATCHES = [
-  '#EF4444', '#F97316', '#FBBF24', '#84CC16', '#22C55E', '#14B8A6',
-  '#06B6D4', '#3B82F6', '#6366F1', '#8B5CF6', '#A855F7', '#EC4899',
-  '#F43F5E', '#7F1D1D', '#92400E', '#A16207', '#365314', '#166534',
-  '#115E59', '#0E7490', '#1E3A8A', '#312E81', '#581C87', '#831843',
-  '#F8FAFC', '#D1D5DB', '#9CA3AF', '#4B5563', '#1F2937', '#111827',
 ];
 
 function colorHexForLabel(label: string): string {
@@ -310,8 +301,6 @@ function StepDetails({
   const [showOccasionInput, setShowOccasionInput] = useState(false);
   const [newOccasion, setNewOccasion] = useState('');
   const [showColorPicker, setShowColorPicker] = useState(false);
-  const [newColorChoice, setNewColorChoice] = useState('');
-  const [pickerColorHex, setPickerColorHex] = useState('#D4AF37');
   const [showPrintPicker, setShowPrintPicker] = useState(false);
   const { occasions, addOccasion } = useOutfit();
 
@@ -367,66 +356,6 @@ function StepDetails({
     loadSavedChoices();
     return () => { active = false; };
   }, []);
-
-  const addSavedChoice = async (
-    choiceType: 'color',
-    rawLabel: string,
-    providedHex?: string,
-  ): Promise<boolean> => {
-    const label = rawLabel.trim();
-    if (!label) return false;
-
-    const existing = savedChoices.find(
-      (choice) => choice.choice_type === choiceType && choice.label.toLowerCase() === label.toLowerCase(),
-    );
-    if (existing) {
-      setSelectedColor(existing.label);
-      return true;
-    }
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      Alert.alert(t('Sign in required'), t('Please sign in before saving a reusable choice.'));
-      return false;
-    }
-
-    const colorHex = choiceType === 'color'
-      ? (/^#[0-9A-Fa-f]{6}$/.test(providedHex ?? '') ? providedHex! : colorHexForLabel(label))
-      : null;
-
-    const { data, error } = await supabase
-      .from('wardrobe_choices')
-      .upsert(
-        { user_id: user.id, choice_type: choiceType, label, color_hex: colorHex },
-        { onConflict: 'user_id,choice_type,label' },
-      )
-      .select('id, choice_type, label, color_hex')
-      .single();
-
-    if (error || !data) {
-      Alert.alert(t('Could not save color'), t('Please run the attached color repair in Supabase, then try one more time.'));
-      return false;
-    }
-
-    const choice = data as SavedChoice;
-    setSavedChoices((previous) => {
-      const withoutDuplicate = previous.filter((saved) => saved.id !== choice.id);
-      return [...withoutDuplicate, choice];
-    });
-    setSelectedColor(choice.label);
-    return true;
-  };
-
-  const savePickedColor = async () => {
-    if (!newColorChoice.trim()) {
-      Alert.alert(t('Name your color'), t('For example: Gold, Metallic Silver, or Cherry Red.'));
-      return;
-    }
-    const saved = await addSavedChoice('color', newColorChoice, pickerColorHex);
-    if (!saved) return;
-    setNewColorChoice('');
-    setShowColorPicker(false);
-  };
 
   const handleSave = () => {
     if (selectedCategories.length === 0) {
@@ -701,11 +630,7 @@ function StepDetails({
           })}
           <TouchableOpacity
             style={styles.colorItem}
-            onPress={() => {
-              setNewColorChoice('');
-              setPickerColorHex('#D4AF37');
-              setShowColorPicker(true);
-            }}
+            onPress={() => setShowColorPicker(true)}
             activeOpacity={0.8}
           >
             <View style={[styles.colorSwatch, styles.addColorSwatch]}>
@@ -735,64 +660,16 @@ function StepDetails({
           }}
         />
 
-        <AppModal
-          sheet
+        <ColorPicker
           visible={showColorPicker}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setShowColorPicker(false)}
-        >
-          <View style={styles.colorPickerOverlay}>
-            <KeyboardAvoidingView
-              style={styles.colorPickerKeyboard}
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            >
-              <View style={styles.colorPickerSheet}>
-                <View style={styles.colorPickerHeader}>
-                  <Text style={styles.colorPickerTitle}>{t('Pick a color')}</Text>
-                  <TouchableOpacity onPress={() => setShowColorPicker(false)}>
-                    <Ionicons name="close" size={24} color={Colors.textPrimary} />
-                  </TouchableOpacity>
-                </View>
-
-                <Text style={styles.colorPickerHint}>{t('1. Tap a shade first')}</Text>
-                <View style={styles.pickerSwatchGrid}>
-                  {COLOR_PICKER_SWATCHES.map((hex) => (
-                    <TouchableOpacity
-                      key={hex}
-                      onPress={() => setPickerColorHex(hex)}
-                      style={[
-                        styles.pickerSwatch,
-                        { backgroundColor: hex },
-                        pickerColorHex === hex && styles.pickerSwatchSelected,
-                      ]}
-                      activeOpacity={0.8}
-                    >
-                      {pickerColorHex === hex && <Ionicons name="checkmark" size={16} color={Colors.white} />}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-
-                <View style={styles.colorPreviewRow}>
-                  <View style={[styles.colorPreview, { backgroundColor: pickerColorHex }]} />
-                  <TextInput
-                    style={styles.colorNameInput}
-                    placeholder={t('2. Name it (e.g. Camel)')}
-                    placeholderTextColor={Colors.mediumGray}
-                    value={newColorChoice}
-                    onChangeText={setNewColorChoice}
-                    returnKeyType="done"
-                    onSubmitEditing={savePickedColor}
-                  />
-                </View>
-
-                <TouchableOpacity style={styles.savePickedColorButton} onPress={savePickedColor}>
-                  <Text style={styles.savePickedColorButtonText}>{t('Save color')}</Text>
-                </TouchableOpacity>
-              </View>
-            </KeyboardAvoidingView>
-          </View>
-        </AppModal>
+          imageUri={imageUri}
+          takenNames={[...COLORS_LIST.map((color) => t(color.name)), ...savedChoices.map((choice) => choice.label)]}
+          onClose={() => setShowColorPicker(false)}
+          onSaved={(choice) => {
+            setSavedChoices((previous) => [...previous.filter((saved) => saved.id !== choice.id), choice]);
+            setSelectedColor(choice.label);
+          }}
+        />
 
         <View style={{ height: 100 }} />
       </ScrollView>
@@ -1272,93 +1149,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: Colors.primary,
-  },
-  colorPickerOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.38)',
-  },
-  colorPickerKeyboard: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  colorPickerSheet: {
-    backgroundColor: Colors.white,
-    borderTopLeftRadius: BorderRadius.xl,
-    borderTopRightRadius: BorderRadius.xl,
-    padding: Spacing.lg,
-    paddingBottom: 42,
-  },
-  colorPickerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.base,
-  },
-  colorPickerTitle: {
-    fontSize: Typography.fontSize.lg,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-  },
-  colorPreviewRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginBottom: Spacing.base,
-  },
-  colorPreview: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: Colors.cardBorder,
-  },
-  colorNameInput: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    color: Colors.textPrimary,
-    fontSize: Typography.fontSize.sm,
-  },
-  colorPickerHint: {
-    color: Colors.textSecondary,
-    fontSize: Typography.fontSize.xs,
-    marginBottom: Spacing.sm,
-    fontWeight: '600',
-  },
-  pickerSwatchGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: Spacing.lg,
-  },
-  pickerSwatch: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.08)',
-  },
-  pickerSwatchSelected: {
-    borderWidth: 3,
-    borderColor: Colors.black,
-  },
-  savePickedColorButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: BorderRadius.pill,
-    paddingVertical: Spacing.md,
-    alignItems: 'center',
-  },
-  savePickedColorButtonText: {
-    color: Colors.white,
-    fontSize: Typography.fontSize.base,
-    fontWeight: '800',
   },
   colorLabel: {
     fontSize: 10,
