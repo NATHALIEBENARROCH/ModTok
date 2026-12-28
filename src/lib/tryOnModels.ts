@@ -5,8 +5,8 @@ import type { TryOnCategory } from './tryOn';
 
 /**
  * The people anyone can try clothes on. They were made with AI for ModTok and are not real people.
- * All walk the same runway at the same size, in plain black, gray and white clothes. A new model
- * must match, or the picture jumps when someone switches from one to another.
+ * All walk a white runway at the same size, in plain black, gray and white clothes, each on a
+ * different floor. A new model must match in size, or the picture jumps when someone switches.
  */
 export type TryOnModel = {
   id: string;

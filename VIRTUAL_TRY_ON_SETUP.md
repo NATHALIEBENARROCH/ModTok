@@ -2,7 +2,7 @@
 
 Shoppers tap **Try it on** on a marketplace item or a piece in their closet, then pick
 **Try on you** (their own photo) or one of nine models: five women and four men of different
-origins, all on the same runway at the same size, in plain neutral clothes. The models were made
+origins, all the same size on a white runway, each with a different floor, in plain neutral clothes. The models were made
 with AI (they are not real people), their photos are in the app (`assets/models`, listed in
 `src/lib/tryOnModels.ts`), and the app remembers the last one picked. On a model, one jacket,
 coat, cardigan, skirt or pair of shorts uses the outfit try-on (2 credits instead of 1).
