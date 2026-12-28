@@ -18,6 +18,7 @@ import AppModal from './AppModal';
 import { Ionicons } from '@expo/vector-icons';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
+import { readableUri } from '../lib/colorTools';
 import { uploadImageToSupabase } from '../lib/uploadImage';
 import { SavedChoice, savePrintChoice } from '../lib/wardrobeChoices';
 import { t } from '../i18n';
@@ -25,20 +26,6 @@ import { t } from '../i18n';
 const PRINT_NAMES = ['Leopard', 'Floral', 'Stripes', 'Plaid', 'Polka dot', 'Zebra', 'Paisley', 'Houndstooth'];
 
 type Frame = { x: number; y: number; size: number };
-
-/** The photo can be on the phone (file://) or already online (https://). The cropper needs a local or data URI. */
-async function readableUri(uri: string): Promise<string> {
-  if (!uri.startsWith('http')) return uri;
-  const response = await fetch(uri);
-  if (!response.ok) throw new Error(t('Could not read that photo.'));
-  const blob = await response.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error(t('Could not read that photo.')));
-    reader.readAsDataURL(blob);
-  });
-}
 
 /**
  * "Add print": the person drags a small square over the print on the piece's own photo,

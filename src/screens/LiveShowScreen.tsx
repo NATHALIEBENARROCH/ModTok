@@ -590,6 +590,7 @@ export default function LiveShowScreen() {
           onClose={() => setTryOnVisible(false)}
           garmentImage={lot.image_url}
           category={tryOnKind}
+          piece={lot.category}
           title={lot.title}
         />
       )}

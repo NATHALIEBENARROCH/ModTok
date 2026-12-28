@@ -1,7 +1,13 @@
 # AI virtual try-on (ModTok 1.1)
 
 Shoppers tap **Try it on** on a marketplace item or a piece in their closet, then pick
-**Try on you** (their own photo), **Try on a female model**, or **Try on a male model**.
+**Try on you** (their own photo) or one of nine models: five women and four men of different
+origins, all on the same runway at the same size, in plain neutral clothes. The models were made
+with AI (they are not real people), their photos are in the app (`assets/models`, listed in
+`src/lib/tryOnModels.ts`), and the app remembers the last one picked. On a model, one jacket,
+coat, cardigan, skirt or pair of shorts uses the outfit try-on (2 credits instead of 1).
+App versions up to 1.3.1 show one female and one male model instead: those are the two secrets
+below, so keep them.
 The AI is [FASHN](https://fashn.ai), which is made for clothing try-on.
 
 Works for tops, sweaters, jackets, coats, pants, skirts, shorts and dresses. The button is

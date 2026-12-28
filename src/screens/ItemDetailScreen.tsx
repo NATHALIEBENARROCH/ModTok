@@ -30,6 +30,7 @@ import { Occasion, useOutfit } from '../context/OutfitContext';
 import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
 import SizePicker from '../components/SizePicker';
+import ColorPicker from '../components/ColorPicker';
 import PrintPicker from '../components/PrintPicker';
 import PrintSwatch from '../components/PrintSwatch';
 import { SavedChoice, loadSavedChoices as fetchSavedChoices } from '../lib/wardrobeChoices';
@@ -222,6 +223,7 @@ export default function ItemDetailScreen() {
   const [showChoiceManager, setShowChoiceManager] = useState(false);
   const [editingChoice, setEditingChoice] = useState<SavedChoice | null>(null);
   const [choiceLabelDraft, setChoiceLabelDraft] = useState('');
+  const [showColorPicker, setShowColorPicker] = useState(false);
   const [showPrintPicker, setShowPrintPicker] = useState(false);
   const editorScrollRef = useRef<ScrollView>(null);
   const styleSectionY = useRef(0);
@@ -759,6 +761,12 @@ export default function ItemDetailScreen() {
               </TouchableOpacity>
             );
           })}
+          <TouchableOpacity style={styles.colorItem} onPress={() => setShowColorPicker(true)} activeOpacity={0.8}>
+            <View style={[styles.colorSwatch, styles.addColorSwatch]}>
+              <Ionicons name="add" size={20} color={Colors.primary} />
+            </View>
+            <Text style={styles.colorLabel}>{t('Add color')}</Text>
+          </TouchableOpacity>
           <TouchableOpacity style={styles.colorItem} onPress={() => setShowPrintPicker(true)} activeOpacity={0.8}>
             <View style={[styles.colorSwatch, styles.addColorSwatch]}>
               <Ionicons name="crop-outline" size={18} color={Colors.primary} />
@@ -766,6 +774,16 @@ export default function ItemDetailScreen() {
             <Text style={styles.colorLabel}>{t('Add print')}</Text>
           </TouchableOpacity>
         </View>
+        <ColorPicker
+          visible={showColorPicker}
+          imageUri={mainImage ?? item.image_url ?? item.image}
+          takenNames={[...COLORS_LIST.map((color) => t(color.name)), ...savedChoices.map((choice) => choice.label)]}
+          onClose={() => setShowColorPicker(false)}
+          onSaved={(choice) => {
+            setSavedChoices((previous) => [...previous.filter((saved) => saved.id !== choice.id), choice]);
+            setSelectedColor(choice.label);
+          }}
+        />
         <PrintPicker
           visible={showPrintPicker}
           imageUri={mainImage ?? item.image_url ?? item.image}
@@ -983,6 +1001,7 @@ export default function ItemDetailScreen() {
           onClose={() => setShowTryOn(false)}
           garmentImage={mainImage ?? item.image_url ?? item.image}
           category={tryOnCategory(item.category)!}
+          piece={item.category}
           title={item.name}
           useLabel={t('Save as “Me wearing it”')}
           onUseResult={async (uri) => {
