@@ -1277,6 +1277,8 @@ export const FR: Record<string, string> = {
   "Could not search right now.": "Recherche impossible pour le moment.",
   "Could not load this list.": "Impossible de charger cette liste.",
   "Save as “Me wearing it”": "Enregistrer comme « Portée par moi »",
+  "On a model": "Sur un mannequin",
+  "Save this photo": "Enregistrer cette photo",
   "ModTok seller": "Vendeur ModTok",
   "Marketplace item": "Article de la marketplace",
   "Prepare order?": "Préparer la commande ?",
