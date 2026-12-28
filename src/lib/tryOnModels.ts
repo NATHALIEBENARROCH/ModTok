@@ -22,11 +22,13 @@ export const TRY_ON_MODELS: TryOnModel[] = [
   { id: 'w3', group: 'women', face: require('../../assets/models/w3-face.jpg'), photo: require('../../assets/models/w3.jpg'), bareLegs: require('../../assets/models/w3-legs.jpg') },
   { id: 'w4', group: 'women', face: require('../../assets/models/w4-face.jpg'), photo: require('../../assets/models/w4.jpg'), bareLegs: require('../../assets/models/w4-legs.jpg') },
   { id: 'w5', group: 'women', face: require('../../assets/models/w5-face.jpg'), photo: require('../../assets/models/w5.jpg'), bareLegs: require('../../assets/models/w5-legs.jpg') },
+  { id: 'w6', group: 'women', face: require('../../assets/models/w6-face.jpg'), photo: require('../../assets/models/w6.jpg'), bareLegs: require('../../assets/models/w6-legs.jpg') },
   { id: 'm1', group: 'men', face: require('../../assets/models/m1-face.jpg'), photo: require('../../assets/models/m1.jpg'), bareLegs: require('../../assets/models/m1-legs.jpg') },
   { id: 'm2', group: 'men', face: require('../../assets/models/m2-face.jpg'), photo: require('../../assets/models/m2.jpg'), bareLegs: require('../../assets/models/m2-legs.jpg') },
   { id: 'm3', group: 'men', face: require('../../assets/models/m3-face.jpg'), photo: require('../../assets/models/m3.jpg'), bareLegs: require('../../assets/models/m3-legs.jpg') },
   { id: 'm4', group: 'men', face: require('../../assets/models/m4-face.jpg'), photo: require('../../assets/models/m4.jpg'), bareLegs: require('../../assets/models/m4-legs.jpg') },
   { id: 'm5', group: 'men', face: require('../../assets/models/m5-face.jpg'), photo: require('../../assets/models/m5.jpg'), bareLegs: require('../../assets/models/m5-legs.jpg') },
+  { id: 'm6', group: 'men', face: require('../../assets/models/m6-face.jpg'), photo: require('../../assets/models/m6.jpg'), bareLegs: require('../../assets/models/m6-legs.jpg') },
 ];
 
 const STORAGE_KEY = 'modtok.tryOnModel';

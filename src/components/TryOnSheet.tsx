@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   secondaryButtonText: { color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '700' },
   modelsTitle: { marginTop: Spacing.xl, marginBottom: Spacing.sm, color: Colors.textPrimary, fontSize: Typography.fontSize.base, fontWeight: '800' },
   modelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing.sm },
-  modelRing: { width: '18.5%', aspectRatio: 1, padding: 3, borderRadius: 999, borderWidth: 3, borderColor: 'transparent' },
+  modelRing: { width: '16%', aspectRatio: 1, padding: 2, borderRadius: 999, borderWidth: 3, borderColor: 'transparent' },
   modelRingSelected: { borderColor: Colors.primary },
   modelFace: { width: '100%', height: '100%', borderRadius: 999 },
   modelsNote: { marginTop: Spacing.sm, textAlign: 'center', color: Colors.textSecondary, fontSize: Typography.fontSize.xs },
