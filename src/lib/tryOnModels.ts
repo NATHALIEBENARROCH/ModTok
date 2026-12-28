@@ -18,14 +18,13 @@ export type TryOnModel = {
 export const TRY_ON_MODELS: TryOnModel[] = [
   { id: 'w1', group: 'women', face: require('../../assets/models/w1-face.jpg'), photo: require('../../assets/models/w1.jpg') },
   { id: 'w2', group: 'women', face: require('../../assets/models/w2-face.jpg'), photo: require('../../assets/models/w2.jpg') },
-  { id: 'w3', group: 'women', face: require('../../assets/models/w3-face.jpg'), photo: require('../../assets/models/w3.jpg') },
+  { id: 'w7', group: 'women', face: require('../../assets/models/w7-face.jpg'), photo: require('../../assets/models/w7.jpg') },
   { id: 'w5', group: 'women', face: require('../../assets/models/w5-face.jpg'), photo: require('../../assets/models/w5.jpg') },
+  { id: 'w8', group: 'women', face: require('../../assets/models/w8-face.jpg'), photo: require('../../assets/models/w8.jpg') },
   { id: 'w6', group: 'women', face: require('../../assets/models/w6-face.jpg'), photo: require('../../assets/models/w6.jpg') },
   { id: 'm1', group: 'men', face: require('../../assets/models/m1-face.jpg'), photo: require('../../assets/models/m1.jpg') },
   { id: 'm2', group: 'men', face: require('../../assets/models/m2-face.jpg'), photo: require('../../assets/models/m2.jpg') },
   { id: 'm3', group: 'men', face: require('../../assets/models/m3-face.jpg'), photo: require('../../assets/models/m3.jpg') },
-  { id: 'm4', group: 'men', face: require('../../assets/models/m4-face.jpg'), photo: require('../../assets/models/m4.jpg') },
-  { id: 'm5', group: 'men', face: require('../../assets/models/m5-face.jpg'), photo: require('../../assets/models/m5.jpg') },
   { id: 'm6', group: 'men', face: require('../../assets/models/m6-face.jpg'), photo: require('../../assets/models/m6.jpg') },
 ];
 
