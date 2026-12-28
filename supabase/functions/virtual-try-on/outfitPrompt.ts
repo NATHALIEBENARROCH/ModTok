@@ -31,6 +31,8 @@ const KINDS: Record<string, Kind> = {
 };
 
 const WEAR_IT = 'Dress the person in the complete outfit shown: every clothing item, the shoes and any accessories, each one clearly visible.';
+// Asked for a "complete outfit", the AI sometimes took off the T-shirt under a jacket tried on alone.
+const WEAR_OVER = 'Dress the person in the pieces shown, each one clearly visible. They have no top, trousers or skirt: the person keeps wearing their own clothes and shoes from the original photo, and their own top shows under the coat or jacket.';
 const KEEP_PERSON = 'Keep the same person, face, hair, body shape, pose and background.';
 const NO_TOP = 'The outfit has no top, so if the person was wearing a dress, they now wear a simple plain white top';
 const NO_BOTTOM = 'The outfit has no trousers or skirt, so if the person was wearing a dress, they now wear simple plain black trousers';
@@ -52,6 +54,8 @@ export function outfitPrompt(categories: string[]): string {
   }
 
   const has = (kind: Kind) => kinds.includes(kind);
+  if (kinds.every((kind) => kind === 'outerwear')) return `${WEAR_OVER} ${KEEP_PERSON}`;
+
   const lines = [WEAR_IT];
   if (has('dress')) {
     lines.push('The dress of the outfit replaces the clothes in the original photo, and no part of the old clothes shows.');
