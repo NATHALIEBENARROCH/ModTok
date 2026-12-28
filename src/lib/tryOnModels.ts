@@ -19,7 +19,6 @@ export const TRY_ON_MODELS: TryOnModel[] = [
   { id: 'w1', group: 'women', face: require('../../assets/models/w1-face.jpg'), photo: require('../../assets/models/w1.jpg') },
   { id: 'w2', group: 'women', face: require('../../assets/models/w2-face.jpg'), photo: require('../../assets/models/w2.jpg') },
   { id: 'w3', group: 'women', face: require('../../assets/models/w3-face.jpg'), photo: require('../../assets/models/w3.jpg') },
-  { id: 'w4', group: 'women', face: require('../../assets/models/w4-face.jpg'), photo: require('../../assets/models/w4.jpg') },
   { id: 'w5', group: 'women', face: require('../../assets/models/w5-face.jpg'), photo: require('../../assets/models/w5.jpg') },
   { id: 'w6', group: 'women', face: require('../../assets/models/w6-face.jpg'), photo: require('../../assets/models/w6.jpg') },
   { id: 'm1', group: 'men', face: require('../../assets/models/m1-face.jpg'), photo: require('../../assets/models/m1.jpg') },
