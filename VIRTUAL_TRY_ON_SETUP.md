@@ -1,7 +1,7 @@
 # AI virtual try-on (ModTok 1.1)
 
 Shoppers tap **Try it on** on a marketplace item or a piece in their closet, then pick
-**Try on you** (their own photo) or one of ten models: six women and four men of different
+**Try on you** (their own photo) or one of nine models: five women and four men of different
 origins, all on the same runway at the same size, in plain neutral clothes. The models were made
 with AI (they are not real people), their photos are in the app (`assets/models`, listed in
 `src/lib/tryOnModels.ts`), and the app remembers the last one picked. On a model, one jacket,
