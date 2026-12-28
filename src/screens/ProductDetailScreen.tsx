@@ -442,6 +442,7 @@ export default function ProductDetailScreen() {
           onClose={() => setShowTryOn(false)}
           garmentImage={listing.image_urls[0]}
           category={tryOnKind}
+          piece={listing.category}
           title={listing.title}
         />
       )}

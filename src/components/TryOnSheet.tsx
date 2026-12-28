@@ -18,7 +18,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../context/AccountContext';
 import { captureRef } from 'react-native-view-shot';
 import { runTryOn, TryOnCancelled, TryOnCategory } from '../lib/tryOn';
-import { TRY_ON_MODELS, lastTryOnModel, modelPhoto, rememberTryOnModel, type TryOnModel } from '../lib/tryOnModels';
+import { TRY_ON_MODELS, lastTryOnModel, modelPhoto, modelTryOnCategory, rememberTryOnModel, type TryOnModel } from '../lib/tryOnModels';
 import OutfitCollage, { OUTFIT_COLLAGE_MAX } from './OutfitCollage';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import { t, tn } from '../i18n';
@@ -33,6 +33,8 @@ type Props = {
   /** One piece of clothing. Leave out when trying on a whole outfit. */
   garmentImage?: string;
   category: TryOnCategory;
+  /** That piece's wardrobe category, such as Jackets. */
+  piece?: string | null;
   title?: string;
   /** Photos of every piece in an outfit (shoes and bags too), tried on together. */
   outfitImages?: string[];
@@ -45,7 +47,7 @@ type Props = {
 };
 
 /** "Try it on" sheet: put a piece of clothing on your own photo or on a model, using AI. */
-export default function TryOnSheet({ visible, onClose, garmentImage, category, title, outfitImages, outfitPieces, onUseResult, useLabel }: Props) {
+export default function TryOnSheet({ visible, onClose, garmentImage, category, piece, title, outfitImages, outfitPieces, onUseResult, useLabel }: Props) {
   const [usingResult, setUsingResult] = useState(false);
   const navigation = useNavigation<any>();
   const { isGuest } = useAccount();
@@ -90,9 +92,13 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, t
     try {
       const garment = isOutfit ? await outfitPicture() : garmentImage;
       if (!garment) throw new Error(t('This piece has no photo yet.'));
-      const pieces = outfitPieces?.slice(0, OUTFIT_COLLAGE_MAX);
-      const personPhotoUri = ownPhotoUri ?? await modelPhoto(model, category, pieces);
-      const { image, remainingToday } = await runTryOn({ garmentImage: garment, category, personPhotoUri, pieces, signal: controller.signal });
+      const { image, remainingToday } = await runTryOn({
+        garmentImage: garment,
+        category: ownPhotoUri ? category : modelTryOnCategory(model, category, piece),
+        personPhotoUri: ownPhotoUri ?? await modelPhoto(model),
+        pieces: isOutfit ? outfitPieces?.slice(0, OUTFIT_COLLAGE_MAX) : piece ? [piece] : undefined,
+        signal: controller.signal,
+      });
       setResult(image);
       setRemaining(remainingToday);
     } catch (error: any) {

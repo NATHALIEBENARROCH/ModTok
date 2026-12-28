@@ -805,6 +805,7 @@ export default function StyleScreen() {
               visible={showTryOn}
               onClose={() => setShowTryOn(false)}
               category={singlePiece ? tryOnCategory(singlePiece.category)! : 'outfit'}
+              piece={singlePiece?.category}
               garmentImage={singlePiece ? (singlePiece.image_url ?? singlePiece.image) : undefined}
               outfitImages={singlePiece ? undefined : tryOnImages}
               outfitPieces={singlePiece ? undefined : tryOnPieces.map((item) => item.category)}

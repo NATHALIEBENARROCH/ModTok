@@ -1001,6 +1001,7 @@ export default function ItemDetailScreen() {
           onClose={() => setShowTryOn(false)}
           garmentImage={mainImage ?? item.image_url ?? item.image}
           category={tryOnCategory(item.category)!}
+          piece={item.category}
           title={item.name}
           useLabel={t('Save as “Me wearing it”')}
           onUseResult={async (uri) => {
