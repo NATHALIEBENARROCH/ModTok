@@ -71,6 +71,9 @@ function fallbackColorHex(label: string): string {
   return '#8E8E93';
 }
 
+// Starts the file name of a saved try-on on a model, so its photo isn't titled "Me wearing it".
+const MODEL_PHOTO = 'worn-on-model';
+
 export default function ItemDetailScreen() {
   const { sellerCurrency, myListings, setListingSize } = useMarketplace();
   const navigation = useNavigation<any>();
@@ -488,7 +491,7 @@ export default function ItemDetailScreen() {
         <View style={styles.wornCard}>
           <View style={styles.wornHeader}>
             <Ionicons name="person-outline" size={16} color={Colors.textPrimary} />
-            <Text style={styles.wornTitle}>{t('Me wearing it')}</Text>
+            <Text style={styles.wornTitle}>{shownWorn?.includes(`/${MODEL_PHOTO}-`) ? t('On a model') : t('Me wearing it')}</Text>
             {!wornImage && !!feedPhoto && <Text style={styles.wornHint}>{t('from your Feed')}</Text>}
           </View>
           {shownWorn ? (
@@ -1004,8 +1007,9 @@ export default function ItemDetailScreen() {
           piece={item.category}
           title={item.name}
           useLabel={t('Save as “Me wearing it”')}
-          onUseResult={async (uri) => {
-            const url = await uploadImageToSupabase(uri, 'worn');
+          modelUseLabel={t('Save this photo')}
+          onUseResult={async (uri, onModel) => {
+            const url = await uploadImageToSupabase(uri, onModel ? MODEL_PHOTO : 'worn');
             if (!url) throw new Error(t('The photo could not be uploaded.'));
             const updated = await updateItem(item.id, { wornImage: url });
             if (!updated) throw new Error(t('The photo could not be saved.'));

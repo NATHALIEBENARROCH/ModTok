@@ -41,19 +41,22 @@ type Props = {
   /** Wardrobe category of each of those pieces. */
   outfitPieces?: string[];
   /** When given, a "Use this photo" button appears under the result (e.g. as a look's photo). */
-  onUseResult?: (uri: string) => void | Promise<void>;
+  onUseResult?: (uri: string, onModel: boolean) => void | Promise<void>;
   /** Text on that button. */
   useLabel?: string;
+  /** Text on that button when a model wears it, not the shopper. */
+  modelUseLabel?: string;
 };
 
 /** "Try it on" sheet: put a piece of clothing on your own photo or on a model, using AI. */
-export default function TryOnSheet({ visible, onClose, garmentImage, category, piece, title, outfitImages, outfitPieces, onUseResult, useLabel }: Props) {
+export default function TryOnSheet({ visible, onClose, garmentImage, category, piece, title, outfitImages, outfitPieces, onUseResult, useLabel, modelUseLabel }: Props) {
   const [usingResult, setUsingResult] = useState(false);
   const navigation = useNavigation<any>();
   const { isGuest } = useAccount();
   const [loading, setLoading] = useState<'self' | 'model' | null>(null);
   const [model, setModel] = useState<TryOnModel>(TRY_ON_MODELS[0]);
   const [result, setResult] = useState<string | null>(null);
+  const [resultOnModel, setResultOnModel] = useState(false);
   const [remaining, setRemaining] = useState<number | undefined>(undefined);
   const running = useRef<AbortController | null>(null);
   const isOutfit = !!outfitImages?.length;
@@ -100,6 +103,7 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, p
         signal: controller.signal,
       });
       setResult(image);
+      setResultOnModel(!ownPhotoUri);
       setRemaining(remainingToday);
     } catch (error: any) {
       // Once the AI has started, a cancelled try-on still counts for today.
@@ -218,7 +222,7 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, p
                   onPress={async () => {
                     setUsingResult(true);
                     try {
-                      await onUseResult(result);
+                      await onUseResult(result, resultOnModel);
                       setResult(null);
                       onClose();
                     } catch (error: any) {
@@ -229,7 +233,7 @@ export default function TryOnSheet({ visible, onClose, garmentImage, category, p
                   }}
                 >
                   {usingResult ? <ActivityIndicator color={Colors.white} /> : <Ionicons name="checkmark-circle-outline" size={21} color={Colors.white} />}
-                  <Text style={styles.primaryButtonText}>{usingResult ? t('Saving...') : useLabel ?? t('Use this as my look photo')}</Text>
+                  <Text style={styles.primaryButtonText}>{usingResult ? t('Saving...') : (resultOnModel && modelUseLabel) || useLabel || t('Use this as my look photo')}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={[styles.primaryButton, !!loading && styles.disabled]} onPress={onTryOnYou} disabled={!!loading}>

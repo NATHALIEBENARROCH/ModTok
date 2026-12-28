@@ -61,16 +61,6 @@
               "scheme": "https",
               "host": "modtokapp.com",
               "pathPrefix": "/invite/"
-            },
-            {
-              "scheme": "https",
-              "host": "www.modtokapp.com",
-              "pathPrefix": "/u/"
-            },
-            {
-              "scheme": "https",
-              "host": "www.modtokapp.com",
-              "pathPrefix": "/invite/"
             }
           ],
           "category": [
