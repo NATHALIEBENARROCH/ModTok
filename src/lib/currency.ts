@@ -83,7 +83,7 @@ export function parseRates(body: unknown): Rates['perUsd'] {
   if (Array.isArray(body)) {
     for (const row of body) {
       const code = toCurrencyCode(row?.quote);
-      if (code && row.base === 'USD' && typeof row.rate === 'number' && row.rate > 0) perUsd[code] = row.rate;
+      if (code && (row.base ?? 'USD') === 'USD' && typeof row.rate === 'number' && row.rate > 0) perUsd[code] = row.rate;
     }
   }
   return perUsd;
