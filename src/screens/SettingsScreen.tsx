@@ -21,6 +21,8 @@ import { useAccount } from '../context/AccountContext';
 import { ACCOUNT_TYPE_LABELS, usePortal } from '../context/PortalContext';
 import { t, languageName } from '../i18n';
 import { openLink, PRIVACY_URL, SUPPORT_URL, TERMS_URL, WEBSITE_URL } from '../lib/legal';
+import CurrencySheet from '../components/CurrencySheet';
+import { CURRENCY_NAMES, CURRENCY_SYMBOLS, useCurrency } from '../lib/currency';
 
 type SettingsScreenProps = {
   navigation: any;
@@ -55,6 +57,8 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const { isGuest } = useAccount();
   const { accountType } = usePortal();
+  const { currency, setCurrency } = useCurrency();
+  const [choosingCurrency, setChoosingCurrency] = useState(false);
 
   const deleteAccount = () => {
     Alert.alert(
@@ -150,6 +154,13 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
           // iPhone: Settings > ModTok > Language switches between English, French, Italian and Spanish.
           onPress: () => { void Linking.openSettings(); },
           value: languageName,
+        },
+        {
+          icon: 'cash-outline',
+          label: t('Currency'),
+          value: `${CURRENCY_NAMES[currency]} (${CURRENCY_SYMBOLS[currency]})`,
+          subtitle: t('See prices in your own currency'),
+          onPress: () => setChoosingCurrency(true),
         },
         {
           icon: 'color-palette-outline',
@@ -308,6 +319,14 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
         {deletingAccount && <ActivityIndicator color={Colors.primary} style={{ marginTop: Spacing.base }} />}
         <View style={{ height: 40 }} />
       </ScrollView>
+      {choosingCurrency && (
+        <CurrencySheet
+          value={currency}
+          note={t('Shop prices are converted at today’s exchange rate and marked ≈. At checkout you always see the exact amount and currency you pay.')}
+          onChange={setCurrency}
+          onClose={() => setChoosingCurrency(false)}
+        />
+      )}
     </SafeAreaView>
   );
 }

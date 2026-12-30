@@ -4,8 +4,9 @@ import { useNavigation } from '@react-navigation/native';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
+import { useCurrency } from '../lib/currency';
 
-type ShopPiece = { id: string; title: string; price_cents: number; image_urls: string[] | null; size_group?: string | null };
+type ShopPiece = { id: string; title: string; price_cents: number; currency?: string; image_urls: string[] | null; size_group?: string | null };
 
 export async function getShopPieces(sellerId: string): Promise<ShopPiece[]> {
   const { data } = await supabase
@@ -28,6 +29,7 @@ export async function getShopPieces(sellerId: string): Promise<ShopPiece[]> {
 /** A row of the pieces a stylist or influencer is selling, shown on their profile. */
 export default function ShopMyLooks({ sellerId, title = t('Shop my closet'), emptyText }: { sellerId: string; title?: string; emptyText?: string }) {
   const navigation = useNavigation<any>();
+  const { show } = useCurrency();
   const [pieces, setPieces] = useState<ShopPiece[] | null>(null);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export default function ShopMyLooks({ sellerId, title = t('Shop my closet'), emp
                 {!!piece.image_urls?.[0] && <Image source={{ uri: piece.image_urls[0] }} style={styles.image} resizeMode="cover" />}
               </View>
               <Text style={styles.name} numberOfLines={1}>{piece.title}</Text>
-              <Text style={styles.price}>${(piece.price_cents / 100).toFixed(0)}</Text>
+              <Text style={styles.price}>{show(piece.price_cents, piece.currency)}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>

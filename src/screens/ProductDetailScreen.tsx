@@ -23,6 +23,8 @@ import TryOnSheet from '../components/TryOnSheet';
 import { tryOnCategory } from '../lib/tryOn';
 import { sizeText } from '../lib/sizes';
 import { sortSizes } from '../lib/brand';
+import AboutPrice from '../components/AboutPrice';
+import { useCurrency } from '../lib/currency';
 
 export default function ProductDetailScreen() {
   const navigationBarInset = useNavigationBarInset();
@@ -134,6 +136,7 @@ export default function ProductDetailScreen() {
   }, [getSellerInfo, listing?.seller_id]);
 
   const money = (cents: number) => formatMoney(cents, listing?.currency ?? 'usd');
+  const { about, show } = useCurrency();
   const inFrance = regionOfCurrency(listing?.currency) === 'FR';
   const otherMarket = Boolean(listing) && regionOfCurrency(listing?.currency) !== shopRegion;
   const protection = listing ? buyerProtectionCents(listing.price_cents) : 0;
@@ -268,7 +271,10 @@ export default function ProductDetailScreen() {
             <Text style={styles.title}>{listing.title}</Text>
             <Text style={styles.subtitle}>{listing.brand || t(listing.category)}{listing.size ? ` · ${sizeText(listing.size)}` : ''}</Text>
           </View>
-          <Text style={styles.price}>{money(listing.price_cents)}</Text>
+          <View style={styles.priceBlock}>
+            <Text style={styles.price}>{show(listing.price_cents, listing.currency)}</Text>
+            {!!about(listing.price_cents, listing.currency) && <Text style={styles.exactPrice}>{money(listing.price_cents)}</Text>}
+          </View>
         </View>
 
         <View style={styles.pillRow}>
@@ -335,7 +341,7 @@ export default function ProductDetailScreen() {
                   </View>
                   {pieceListing && (
                     <>
-                      <Text style={styles.piecePrice}>{money(pieceListing.price_cents)}</Text>
+                      <Text style={styles.piecePrice}>{show(pieceListing.price_cents, pieceListing.currency)}</Text>
                       <Ionicons name="chevron-forward" size={17} color={Colors.textSecondary} />
                     </>
                   )}
@@ -350,7 +356,7 @@ export default function ProductDetailScreen() {
             <Ionicons name="albums-outline" size={22} color={Colors.primary} />
             <View style={styles.pieceCopy}>
               <Text style={styles.pieceName}>{t('Part of the outfit "{title}"', { title: parentOutfit.title })}</Text>
-              <Text style={styles.pieceMeta}>{t('Get the whole look for {amount}', { amount: money(parentOutfit.price_cents) })}</Text>
+              <Text style={styles.pieceMeta}>{t('Get the whole look for {amount}', { amount: show(parentOutfit.price_cents, parentOutfit.currency) })}</Text>
             </View>
             <Ionicons name="chevron-forward" size={17} color={Colors.textSecondary} />
           </TouchableOpacity>
@@ -397,6 +403,7 @@ export default function ProductDetailScreen() {
           </TouchableOpacity>
           <View style={styles.divider} />
           <View style={styles.summaryRow}><Text style={styles.totalLabel}>{t('Total before tax')}</Text><Text style={styles.totalValue}>{money(total)}</Text></View>
+          <AboutPrice cents={total} currency={listing.currency} paying />
         </View>
 
         <View style={styles.protectionCard}>
@@ -466,6 +473,8 @@ const styles = StyleSheet.create({
   titleCopy: { flex: 1 },
   title: { color: Colors.textPrimary, fontSize: Typography.fontSize.xl, fontWeight: '800', lineHeight: 30 },
   subtitle: { marginTop: 4, color: Colors.textSecondary, fontSize: Typography.fontSize.sm, fontWeight: '600' },
+  priceBlock: { alignItems: 'flex-end' },
+  exactPrice: { marginTop: 2, color: Colors.textSecondary, fontSize: Typography.fontSize.sm, fontWeight: '600' },
   price: { color: Colors.primaryDark, fontSize: Typography.fontSize.xl, fontWeight: '800' },
   pillRow: { marginTop: Spacing.md, flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   pill: { paddingHorizontal: Spacing.md, paddingVertical: 7, borderRadius: BorderRadius.pill, backgroundColor: Colors.black },

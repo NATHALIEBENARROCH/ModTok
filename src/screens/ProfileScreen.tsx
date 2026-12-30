@@ -16,12 +16,12 @@ import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
 import { ShareStory, useOutfit } from '../context/OutfitContext';
 import { useMarketplace } from '../context/MarketplaceContext';
-import { formatMoney } from '../types/marketplace';
 import { useAccount } from '../context/AccountContext';
 import { FeedPost, avatarFor, personHandle, useSocial } from '../context/SocialContext';
 import { useFocusEffect } from '@react-navigation/native';
 import ProBadge from '../components/ProBadge';
 import { t, tn } from '../i18n';
+import { useCurrency } from '../lib/currency';
 
 // Turn on only once Premium is sold through Apple In-App Purchase.
 const SHOW_PREMIUM_BANNER = false;
@@ -30,6 +30,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
   const { items, totalItems } = useCloset();
   const { outfits, shareStories } = useOutfit();
   const { purchases, sales, listings, myListings } = useMarketplace();
+  const { show } = useCurrency();
   const { isGuest } = useAccount();
   const [userEmail, setUserEmail] = useState('');
   const [userId, setUserId] = useState<string | null>(null);
@@ -313,7 +314,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
                   }}
                 >
                   <Ionicons name="pricetag" size={16} color={Colors.primary} />
-                  <Text style={styles.storyTagText}>{viewerStory.tagged_item_name}{viewerStory.tagged_item_price ? ` · ${formatMoney(Math.round(viewerStory.tagged_item_price * 100), [...listings, ...myListings].find((item) => item.id === viewerStory.tagged_listing_id)?.currency ?? 'usd')}` : ''}</Text>
+                  <Text style={styles.storyTagText}>{viewerStory.tagged_item_name}{viewerStory.tagged_item_price ? ` · ${show(Math.round(viewerStory.tagged_item_price * 100), [...listings, ...myListings].find((item) => item.id === viewerStory.tagged_listing_id)?.currency ?? 'usd')}` : ''}</Text>
                   {!!viewerStory.tagged_listing_id && <Ionicons name="chevron-forward" size={16} color={Colors.primary} />}
                 </TouchableOpacity>
               )}

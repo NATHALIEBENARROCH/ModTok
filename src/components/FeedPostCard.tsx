@@ -21,10 +21,10 @@ import { useMarketplace } from '../context/MarketplaceContext';
 import { useAccount } from '../context/AccountContext';
 import OutfitMosaic, { isLook } from './OutfitMosaic';
 import FollowButton from './FollowButton';
-import { formatMoney } from '../types/marketplace';
 import { t, tn } from '../i18n';
 import { openShareBar } from '../lib/shareBar';
 import { profileLink } from '../lib/proClients';
+import { useCurrency } from '../lib/currency';
 
 const MAX_APP_WIDTH = 430;
 
@@ -40,6 +40,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
   const imageWidth = Math.min(width, MAX_APP_WIDTH);
   const { myUserId, toggleLike, deletePost, reportPost, unfollow, isFollowing, refreshFeed } = useSocial();
   const { blockSeller, listings, myListings } = useMarketplace();
+  const { show } = useCurrency();
   const { isGuest } = useAccount();
   const [current, setCurrent] = useState(post);
   const [page, setPage] = useState(0);
@@ -319,7 +320,7 @@ export default function FeedPostCard({ post, onChange }: Props) {
           >
             <Ionicons name="pricetag" size={14} color={Colors.primary} />
             <Text style={styles.shopChipText} numberOfLines={1}>
-              {current.listing_title}{current.listing_price_cents != null ? ` · ${formatMoney(current.listing_price_cents, [...listings, ...myListings].find((item) => item.id === current.tagged_listing_id)?.currency ?? 'usd')}` : ''}
+              {current.listing_title}{current.listing_price_cents != null ? ` · ${show(current.listing_price_cents, [...listings, ...myListings].find((item) => item.id === current.tagged_listing_id)?.currency ?? 'usd')}` : ''}
             </Text>
           </TouchableOpacity>
         )}

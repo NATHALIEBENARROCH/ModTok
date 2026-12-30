@@ -1,4 +1,5 @@
-import { numberLocale, t } from '../i18n';
+import { t } from '../i18n';
+import { formatMoney } from '../lib/currency';
 import type { Country } from '../lib/address';
 
 export type ListingCondition = 'new_with_tags' | 'like_new' | 'good' | 'fair';
@@ -237,15 +238,7 @@ export function regionOfCurrency(currency?: string | null): MarketRegion {
   return String(currency ?? '').toLowerCase() === 'eur' ? 'FR' : 'NA';
 }
 
-/** "$12.50", or "12,50 €" for euros (in French: "12,50 $US" and "12,50 €"). */
-export function formatMoney(cents: number, currency: string = 'usd'): string {
-  const code = String(currency || 'usd').toUpperCase();
-  try {
-    return new Intl.NumberFormat(code === 'EUR' ? 'fr-FR' : numberLocale, { style: 'currency', currency: code }).format(cents / 100);
-  } catch {
-    return `${(cents / 100).toFixed(2)} ${code}`;
-  }
-}
+export { formatMoney };
 
 /** Kept for screens that only show US dollars. */
 export function formatUsd(cents: number): string {

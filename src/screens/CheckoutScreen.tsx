@@ -46,6 +46,7 @@ import { addressLabels, addressProblem, countriesServedFrom, Country, hasRegion,
 import { t, tn } from '../i18n';
 import { sizeText } from '../lib/sizes';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
+import AboutPrice from '../components/AboutPrice';
 
 function CheckoutField({ label, value, onChangeText, placeholder, half = false, keyboardType, autoCapitalize }: {
   label: string;
@@ -359,6 +360,7 @@ export default function CheckoutScreen() {
             <Text style={styles.totalEyebrow}>{t('PAYMENT TOTAL')}</Text>
             <Text style={styles.total}>{money(total)}</Text>
             <Text style={styles.totalNote}>{currency.toUpperCase()} · {items.length > 1 ? tn(items.length, '{n} item from {seller}', '{n} items from {seller}', { seller: sellerName }) : listing.title}</Text>
+            <AboutPrice cents={total} currency={currency} paying style={styles.totalNote} />
           </View>
 
           <View style={styles.itemsCard}>

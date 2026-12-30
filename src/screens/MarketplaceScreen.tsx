@@ -24,6 +24,7 @@ const REGIONS: { region: MarketRegion; label: string }[] = [
   { region: 'FR', label: t('France') },
 ];
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
+import { useCurrency } from '../lib/currency';
 
 /** A brand piece in several sizes is one card; this is the list of its sizes. */
 function sizesOf(listing: MarketplaceListing, all: MarketplaceListing[]): string[] {
@@ -34,6 +35,7 @@ function sizesOf(listing: MarketplaceListing, all: MarketplaceListing[]): string
 }
 
 function ListingCard({ listing, sizes, onPress, inBundle }: { listing: MarketplaceListing; sizes: string[]; onPress: () => void; inBundle: boolean }) {
+  const { about, show } = useCurrency();
   const image = listing.image_urls?.[0];
   const sellerName = listing.seller?.display_name || listing.seller?.username || t('ModTok seller');
   return (
@@ -61,8 +63,8 @@ function ListingCard({ listing, sizes, onPress, inBundle }: { listing: Marketpla
       {sizes.length > 1 && <Text style={styles.cardSizes} numberOfLines={1}>{t('Sizes {sizes}', { sizes: sizes.join(' · ') })}</Text>}
       {sizes.length <= 1 && !!listing.size && <Text style={styles.cardSizes} numberOfLines={1}>{sizeText(listing.size)}</Text>}
       <View style={styles.priceRow}>
-        <Text style={styles.price}>{formatMoney(listing.price_cents, listing.currency)}</Text>
-        <Text style={styles.shipping}>{t('+ {price} shipping', { price: formatMoney(listing.shipping_price_cents, listing.currency) })}</Text>
+        <Text style={styles.price}>{show(listing.price_cents, listing.currency)}</Text>
+        <Text style={styles.shipping}>{t('+ {price} shipping', { price: about(listing.shipping_price_cents, listing.currency) ?? formatMoney(listing.shipping_price_cents, listing.currency) })}</Text>
       </View>
     </TouchableOpacity>
   );

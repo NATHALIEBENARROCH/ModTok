@@ -9,6 +9,18 @@ import React, {
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 
+/** Saved on its own so pieces still save on a database without the price_currency column. */
+async function savePriceCurrency(id: string, currency: string): Promise<any | null> {
+  const { data, error } = await supabase
+    .from('closet_items')
+    .update({ price_currency: currency })
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) console.warn('Could not save the price currency:', error.message);
+  return data ?? null;
+}
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface ClothingItem {
@@ -21,6 +33,7 @@ export interface ClothingItem {
   season?: string;
   occasions?: string[];
   price?: number;
+  priceCurrency?: string | null; // currency of `price`; empty on pieces saved before Dec 30, 2026
   image?: string;       // local URI (before upload) or remote URL
   image_url?: string;   // persisted Supabase Storage URL
   wornImage?: string | null; // optional photo of the owner wearing it
@@ -80,6 +93,7 @@ function rowToItem(row: any): ClothingItem {
     season: row.season,
     occasions: row.occasions ?? [],
     price: row.price,
+    priceCurrency: row.price_currency ?? null,
     image: row.image_url,
     image_url: row.image_url,
     wornImage: row.worn_image_url ?? null,
@@ -220,6 +234,10 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
         if (wornError) console.warn('Could not save worn photo:', wornError.message);
         else if (withPhoto) newItem = rowToItem(withPhoto);
       }
+      if (item.price && item.priceCurrency) {
+        const withCurrency = await savePriceCurrency(newItem.id, item.priceCurrency);
+        if (withCurrency) newItem = rowToItem(withCurrency);
+      }
       setItems((prev) => [newItem, ...prev]);
       return newItem;
     },
@@ -240,7 +258,8 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
         wornImage: 'worn_image_url',
       };
       const updatePayload: Record<string, unknown> = {};
-      Object.entries(changes).forEach(([key, value]) => {
+      const { priceCurrency, ...columns } = changes;
+      Object.entries(columns).forEach(([key, value]) => {
         if (value !== undefined) updatePayload[columnMap[key] ?? key] = value;
       });
 
@@ -256,7 +275,10 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
         return null;
       }
 
-      const updatedItem = rowToItem(data);
+      const withCurrency = priceCurrency && priceCurrency !== data.price_currency
+        ? await savePriceCurrency(id, priceCurrency)
+        : null;
+      const updatedItem = rowToItem(withCurrency ?? data);
       setItems((previous) => previous.map((existing) => existing.id === id ? updatedItem : existing));
       return updatedItem;
     },
