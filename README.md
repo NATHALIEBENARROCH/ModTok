@@ -1,6 +1,10 @@
 # ModTok Mobile Application
 
-ModTok™ is a smart wardrobe application that lets users add, sort, style, save, share, and sell clothing collections and combinations. This repository contains the complete React Native (Expo) frontend implementation based on the provided PDF design specifications.
+Sort. Style. Save. Share. Sell.
+
+ModTok is your smart wardrobe. Sort the clothes you own, Style them into outfits and try them on with AI, Save your favorite looks by occasion, Share them on social media and Sell the pieces you no longer wear, all in one app.
+
+This repository contains the complete React Native (Expo) frontend implementation based on the provided PDF design specifications.
 
 ## Project Overview
 
