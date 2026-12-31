@@ -32,6 +32,18 @@ export async function purchaseInbox(action: Action = 'status'): Promise<Purchase
   return data as PurchaseInbox;
 }
 
+/** Whether this person agreed that Resend receives and Anthropic's AI reads their order emails. */
+export async function hasAgreedToEmailReading(): Promise<boolean> {
+  const { data: { session } } = await supabase.auth.getSession();
+  return !!session?.user.user_metadata?.order_emails_agreed_at;
+}
+
+/** Saved on the account, like the Terms at sign-up. */
+export async function agreeToEmailReading(): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ data: { order_emails_agreed_at: new Date().toISOString() } });
+  if (error) throw error;
+}
+
 let knownAvailable = false;
 
 /** Whether to show the feature at all. Quietly false while it isn't switched on, or for guests. */
