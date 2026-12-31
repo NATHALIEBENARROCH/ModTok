@@ -15,7 +15,9 @@ Style, share, sell your closet
 Turn your closet into outfits and income. Photograph your clothes, build looks in seconds, share them in stories, and sell what you no longer wear.
 
 ## Description (4000 max)
-ModTok is your smart wardrobe. Add the clothes you own, style them into outfits, share your looks, and sell the pieces you no longer wear, all in one app.
+Sort. Style. Save. Share. Sell.
+
+ModTok is your smart wardrobe. Sort the clothes you own, Style them into outfits and try them on with AI, Save your favorite looks by occasion, Share them on social media and Sell the pieces you no longer wear, all in one app.
 
 ADD YOUR CLOSET
 • Photograph your clothes or import them from your photos
