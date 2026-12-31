@@ -22,7 +22,9 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { supabase } from '../lib/supabase';
 import { useCloset } from '../context/ClosetContext';
-import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
+import KeyboardDoneBar from '../components/KeyboardDoneBar';
+import PriceInput from '../components/PriceInput';
+import { CurrencyCode, useCurrency } from '../lib/currency';
 import { useOutfit } from '../context/OutfitContext';
 import SizePicker from '../components/SizePicker';
 import { cleanUpPhoto, originalOfFilledPhoto } from '../lib/cleanPhoto';
@@ -269,6 +271,7 @@ interface ItemFormData {
   season: string;
   occasions: string[];
   price: string;
+  priceCurrency: CurrencyCode;
   tags: string[];
   imageUri: string;
 }
@@ -297,6 +300,9 @@ function StepDetails({
   const [brand, setBrand] = useState('');
   const [size, setSize] = useState('');
   const [price, setPrice] = useState('');
+  const { currency } = useCurrency();
+  const [pickedCurrency, setPickedCurrency] = useState<CurrencyCode | null>(null);
+  const priceCurrency = pickedCurrency ?? currency;
   const [savedChoices, setSavedChoices] = useState<SavedChoice[]>([]);
   const [showOccasionInput, setShowOccasionInput] = useState(false);
   const [newOccasion, setNewOccasion] = useState('');
@@ -371,6 +377,7 @@ function StepDetails({
       season: selectedSeason,
       occasions: selectedOccasions,
       price,
+      priceCurrency,
       tags: customTag.trim()
         ? [...selectedStyleTags, customTag.trim()]
         : selectedStyleTags,
@@ -427,16 +434,8 @@ function StepDetails({
             />
           </View>
           <View style={styles.fieldHalf}>
-            <Text style={styles.fieldLabel}>{t('Price ($)')}</Text>
-            <TextInput
-              style={styles.fieldInput}
-              placeholder="0.00"
-              placeholderTextColor={Colors.mediumGray}
-              value={price}
-              onChangeText={setPrice}
-              keyboardType="decimal-pad"
-              inputAccessoryViewID={KEYBOARD_DONE_ID}
-            />
+            <Text style={styles.fieldLabel}>{t('Price')}</Text>
+            <PriceInput value={price} onChange={setPrice} currency={priceCurrency} onChangeCurrency={setPickedCurrency} />
           </View>
         </View>
 
@@ -725,7 +724,8 @@ export default function AddItemScreen() {
         color: itemData.color || undefined,
         season: itemData.season || undefined,
         occasions: itemData.occasions,
-        price: itemData.price ? parseFloat(itemData.price) : undefined,
+        price: itemData.price ? parseFloat(itemData.price.replace(',', '.')) || undefined : undefined,
+        priceCurrency: itemData.priceCurrency,
         image: imageUrl,
         image_url: imageUrl,
         wornImage,

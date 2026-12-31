@@ -23,7 +23,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useCloset } from '../context/ClosetContext';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
-import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
+import KeyboardDoneBar from '../components/KeyboardDoneBar';
+import PriceInput from '../components/PriceInput';
+import { CurrencyCode, priceCurrencyOf, useCurrency } from '../lib/currency';
 import { ClothingItem } from '../context/ClosetContext';
 import { supabase } from '../lib/supabase';
 import { Occasion, useOutfit } from '../context/OutfitContext';
@@ -200,6 +202,9 @@ export default function ItemDetailScreen() {
   const [brand, setBrand] = useState(item?.brand || '');
   const [size, setSize] = useState(item?.size || '');
   const [price, setPrice] = useState(item?.price ? String(item.price) : '');
+  const { currency } = useCurrency();
+  const [pickedCurrency, setPickedCurrency] = useState<CurrencyCode | null>(null);
+  const priceCurrency = pickedCurrency ?? priceCurrencyOf(item) ?? currency;
   const [caption, setCaption] = useState(item?.notes || '');
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     item?.category ? [item.category] : []
@@ -410,7 +415,8 @@ export default function ItemDetailScreen() {
       category: selectedCategories[0],
       brand: brand.trim() || undefined,
       size, // an empty size clears it
-      price: price.trim() ? Number(price) : undefined,
+      price: Number(price.replace(',', '.')) || undefined,
+      priceCurrency: Number(price.replace(',', '.')) ? priceCurrency : undefined,
       notes: caption.trim() || undefined,
       tags: selectedStyleTags,
       season: selectedSeason || undefined,
@@ -543,16 +549,8 @@ export default function ItemDetailScreen() {
               />
             </View>
             <View style={styles.fieldHalf}>
-              <Text style={styles.fieldLabel}>{t('Price ($)')}</Text>
-              <TextInput
-                style={styles.fieldInput}
-                value={price}
-                onChangeText={setPrice}
-                placeholder="0.00"
-                placeholderTextColor={Colors.mediumGray}
-                keyboardType="decimal-pad"
-                inputAccessoryViewID={KEYBOARD_DONE_ID}
-              />
+              <Text style={styles.fieldLabel}>{t('Price')}</Text>
+              <PriceInput value={price} onChange={setPrice} currency={priceCurrency} onChangeCurrency={setPickedCurrency} style={{ backgroundColor: Colors.background }} />
             </View>
           </View>
           <View style={styles.fieldBlock}>

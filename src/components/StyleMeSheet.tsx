@@ -19,10 +19,10 @@ import { useOutfits } from '../context/OutfitContext';
 import { useAccount } from '../context/AccountContext';
 import { styleMe, StyledOutfit, StyleMeResult } from '../lib/aiStylist';
 import { tryOnCategory } from '../lib/tryOn';
-import { formatMoney } from '../types/marketplace';
 import TryOnSheet from './TryOnSheet';
 import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import { t, tn } from '../i18n';
+import { useCurrency } from '../lib/currency';
 
 const OCCASIONS = ['Everyday', 'Work', 'Date night', 'Weekend brunch', 'Party', 'Wedding guest', 'Travel', 'Workout'];
 const WEATHER: { key: string; icon: keyof typeof Ionicons.glyphMap }[] = [
@@ -52,6 +52,7 @@ type Props = {
 /** "Style me": pick an occasion and the weather, get 3 outfits from your own closet. */
 export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
   const navigation = useNavigation<any>();
+  const { show } = useCurrency();
   const { isGuest } = useAccount();
   const { items } = useCloset();
   const { occasions, saveOutfit } = useOutfits();
@@ -239,7 +240,7 @@ export default function StyleMeSheet({ visible, onClose, onWear }: Props) {
                           <Image source={{ uri: listing.image_urls[0] }} style={styles.listingImage} resizeMode="contain" />
                         ) : <View style={[styles.listingImage, styles.pieceEmpty]} />}
                         <Text style={styles.pieceName} numberOfLines={1}>{listing.title}</Text>
-                        <Text style={styles.listingPrice}>{formatMoney(listing.price_cents, listing.currency)}</Text>
+                        <Text style={styles.listingPrice}>{show(listing.price_cents, listing.currency)}</Text>
                       </TouchableOpacity>
                     ))}
                   </ScrollView>

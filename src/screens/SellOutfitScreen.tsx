@@ -33,6 +33,8 @@ import { BorderRadius, Colors, Spacing, Typography } from '../theme';
 import KeyboardDoneBar, { KEYBOARD_DONE_ID } from '../components/KeyboardDoneBar';
 import { t } from '../i18n';
 import { sizeText } from '../lib/sizes';
+import AboutPrice from '../components/AboutPrice';
+import { CURRENCY_SYMBOLS } from '../lib/currency';
 
 function itemImage(item: ClothingItem) {
   return item.image_url ?? item.image;
@@ -335,7 +337,7 @@ export default function SellOutfitScreen() {
                   </View>
                   {allowSeparate && !piece.existing && !piece.blockedReason && (
                     <View style={styles.piecePrice}>
-                      <Text style={styles.piecePriceSymbol}>$</Text>
+                      <Text style={styles.piecePriceSymbol}>{sellerCurrency === 'eur' ? '€' : '$'}</Text>
                       <TextInput
                         style={styles.piecePriceInput}
                         value={piece.price}
@@ -371,9 +373,10 @@ export default function SellOutfitScreen() {
 
             <Text style={styles.fieldLabel}>{t('OUTFIT PRICE ({currency})', { currency: sellerCurrency.toUpperCase() })}</Text>
             <View style={styles.priceField}>
-              <Text style={styles.priceSymbol}>$</Text>
+              <Text style={styles.priceSymbol}>{CURRENCY_SYMBOLS[sellerCurrency === 'eur' ? 'EUR' : 'USD']}</Text>
               <TextInput style={styles.priceInput} value={price} onChangeText={setPrice} placeholder="0.00" placeholderTextColor={Colors.mediumGray} keyboardType="decimal-pad" inputAccessoryViewID={KEYBOARD_DONE_ID} />
             </View>
+            <AboutPrice cents={toCents(price)} currency={sellerCurrency} />
             {allowSeparate && separateTotalCents > 0 && (
               <Text style={styles.hint}>{t('Pieces bought one by one add up to {amount}. A lower outfit price makes the whole look tempting.', { amount: money(separateTotalCents) })}</Text>
             )}

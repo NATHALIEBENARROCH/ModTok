@@ -26,6 +26,8 @@ import { PackageSize, defaultPackageSize, formatMoney } from '../types/marketpla
 import { BRAND_FEE_PERCENT, brandFreeUntil, useBrandSince } from '../lib/brand';
 import { t } from '../i18n';
 import { ONE_SIZE, cleanSize, sizeText, useSizeSystem } from '../lib/sizes';
+import AboutPrice from '../components/AboutPrice';
+import { CURRENCY_SYMBOLS, convertCents, priceCurrencyOf } from '../lib/currency';
 
 const imageOf = (item: ClothingItem) => item.image_url ?? item.image;
 
@@ -54,11 +56,19 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
   ), [myListings]);
   const available = useMemo(() => items.filter((item) => imageOf(item) && !listedIds.has(item.id)), [items, listedIds]);
 
+  // The price noted on the piece may be in another currency than the one this brand sells in.
+  const collectionPrice = (item: ClothingItem): string => {
+    const from = priceCurrencyOf(item);
+    if (!item.price || !from) return '';
+    const cents = convertCents(Math.round(item.price * 100), from, sellerCurrency);
+    return cents === null ? '' : String(cents / 100);
+  };
+
   const choose = (item: ClothingItem) => {
     setPiece(item);
     setTitle(item.name === item.category ? '' : item.name);
     setDescription(item.notes ?? '');
-    setPrice(item.salePrice ? String(item.salePrice) : item.price ? String(item.price) : '');
+    setPrice(item.salePrice ? String(item.salePrice) : collectionPrice(item));
     setPackageSize(defaultPackageSize(item.category));
     setCustomSize('');
     setStock(item.size ? { [item.size]: 1 } : {});
@@ -210,9 +220,10 @@ export default function BrandListScreen({ navigation }: { navigation: any }) {
 
           <Text style={styles.label}>{t('PRICE ({currency})', { currency: sellerCurrency.toUpperCase() })}</Text>
           <View style={styles.priceField}>
-            <Text style={styles.priceSymbol}>{sellerCurrency === 'eur' ? '€' : '$'}</Text>
+            <Text style={styles.priceSymbol}>{CURRENCY_SYMBOLS[sellerCurrency === 'eur' ? 'EUR' : 'USD']}</Text>
             <TextInput style={styles.priceInput} placeholder="0.00" placeholderTextColor={Colors.mediumGray} keyboardType="decimal-pad" inputAccessoryViewID={KEYBOARD_DONE_ID} value={price} onChangeText={setPrice} />
           </View>
+          <AboutPrice cents={priceCents} currency={sellerCurrency} />
 
           <Text style={styles.label}>{t('PACKAGE SIZE')}</Text>
           <PackageSizePicker value={packageSize} onChange={setPackageSize} />

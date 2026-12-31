@@ -24,6 +24,8 @@ import PackageSizePicker from '../components/PackageSizePicker';
 import { CONDITION_LABELS, ListingCondition, PackageSize, defaultPackageSize, formatMoney } from '../types/marketplace';
 import { t } from '../i18n';
 import { sizeText } from '../lib/sizes';
+import AboutPrice from '../components/AboutPrice';
+import { CURRENCY_SYMBOLS } from '../lib/currency';
 
 type SellCategory = { name: string; icon: keyof typeof Ionicons.glyphMap };
 
@@ -238,7 +240,8 @@ export default function SellItemPickerScreen() {
             <TextInput style={[styles.input, styles.descriptionInput]} multiline value={description} onChangeText={setDescription} placeholder={t('Describe condition, fit, materials, or anything the buyer should know.')} placeholderTextColor={Colors.mediumGray} textAlignVertical="top" maxLength={2000} />
 
             <Text style={styles.fieldLabel}>{t('SALE PRICE ({currency})', { currency: sellerCurrency.toUpperCase() })}</Text>
-            <View style={styles.priceField}><Text style={styles.priceSymbol}>$</Text><TextInput style={styles.priceInput} placeholder="0.00" placeholderTextColor={Colors.mediumGray} keyboardType="decimal-pad" inputAccessoryViewID={KEYBOARD_DONE_ID} value={listingPrice} onChangeText={setListingPrice} returnKeyType="done" /></View>
+            <View style={styles.priceField}><Text style={styles.priceSymbol}>{CURRENCY_SYMBOLS[sellerCurrency === 'eur' ? 'EUR' : 'USD']}</Text><TextInput style={styles.priceInput} placeholder="0.00" placeholderTextColor={Colors.mediumGray} keyboardType="decimal-pad" inputAccessoryViewID={KEYBOARD_DONE_ID} value={listingPrice} onChangeText={setListingPrice} returnKeyType="done" /></View>
+            <AboutPrice cents={Math.round(Number(listingPrice.replace(',', '.')) * 100)} currency={sellerCurrency} />
 
             <Text style={styles.fieldLabel}>{t('PACKAGE SIZE')}</Text>
             <PackageSizePicker value={packageSize} onChange={setPackageSize} />

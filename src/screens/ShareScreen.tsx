@@ -32,6 +32,7 @@ import DailyLookFeed from '../components/DailyLookFeed';
 import FeedPostCard from '../components/FeedPostCard';
 import PersonRow from '../components/PersonRow';
 import { t, tn } from '../i18n';
+import { useCurrency } from '../lib/currency';
 
 function storyCover(story: ShareStory) {
   return story.image_urls?.[0] ?? '';
@@ -47,6 +48,7 @@ export default function ShareScreen({ route }: { route?: any }) {
   const { outfits, shareStories, createShareStory, loadShareStories } = useOutfit();
   const { items } = useCloset();
   const { myListings, blockSeller, listings } = useMarketplace();
+  const { show } = useCurrency();
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [creatorVisible, setCreatorVisible] = useState(false);
   const [viewerStory, setViewerStory] = useState<ShareStory | null>(null);
@@ -555,7 +557,7 @@ export default function ShareScreen({ route }: { route?: any }) {
                   }}
                 >
                   <Ionicons name="pricetag" size={16} color={Colors.primary} />
-                  <Text style={styles.storyTagText}>{viewerStory.tagged_item_name}{viewerStory.tagged_item_price ? ` · ${formatMoney(Math.round(viewerStory.tagged_item_price * 100), [...listings, ...myListings].find((item) => item.id === viewerStory.tagged_listing_id)?.currency ?? 'usd')}` : ''}</Text>
+                  <Text style={styles.storyTagText}>{viewerStory.tagged_item_name}{viewerStory.tagged_item_price ? ` · ${show(Math.round(viewerStory.tagged_item_price * 100), [...listings, ...myListings].find((item) => item.id === viewerStory.tagged_listing_id)?.currency ?? 'usd')}` : ''}</Text>
                   {!!viewerStory.tagged_listing_id && <Ionicons name="chevron-forward" size={16} color={Colors.primary} />}
                 </TouchableOpacity>
               )}
