@@ -29,6 +29,8 @@ import { useOutfit } from '../context/OutfitContext';
 import SizePicker from '../components/SizePicker';
 import { cleanUpPhoto, originalOfFilledPhoto } from '../lib/cleanPhoto';
 import { pickerCategories, useCategories } from '../context/CategoryContext';
+import { usePurchasesAvailable } from '../lib/purchases';
+import { useAccount } from '../context/AccountContext';
 import { t } from '../i18n';
 import ColorPicker from '../components/ColorPicker';
 import PrintPicker from '../components/PrintPicker';
@@ -127,6 +129,9 @@ function StepPickPhoto({
   const [originalUri, setOriginalUri] = useState<string | null>(null);
   const [cleaning, setCleaning] = useState<'clean' | 'worn' | null>(null);
   const isCleaned = !!selectedUri && selectedUri !== originalUri;
+  const navigation = useNavigation<any>();
+  const { isGuest } = useAccount();
+  const purchasesAvailable = usePurchasesAvailable(isGuest);
 
   const choosePhoto = (uri: string) => {
     setOriginalUri(uri);
@@ -242,6 +247,12 @@ function StepPickPhoto({
           <View style={styles.photoPreviewPlaceholder}>
             <Ionicons name="image-outline" size={48} color={Colors.mediumGray} />
             <Text style={styles.photoPreviewPlaceholderText}>{t('No photo selected')}</Text>
+            {purchasesAvailable && (
+              <TouchableOpacity style={[styles.cleanBtn, { marginTop: Spacing.lg }]} onPress={() => navigation.navigate('Purchases')}>
+                <Ionicons name="mail-outline" size={18} color={Colors.textPrimary} />
+                <Text style={styles.cleanBtnText}>{t('Add my purchases by email')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
       </View>

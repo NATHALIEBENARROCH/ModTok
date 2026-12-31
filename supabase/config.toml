@@ -35,3 +35,6 @@ verify_jwt = true
 
 [functions.mystery-email]
 verify_jwt = false
+
+[functions.closet-email]
+verify_jwt = false

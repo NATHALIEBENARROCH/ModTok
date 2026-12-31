@@ -30,6 +30,7 @@ import MarketplaceScreen from "../screens/MarketplaceScreen";
 import ProductDetailScreen from "../screens/ProductDetailScreen";
 import CheckoutScreen from "../screens/CheckoutScreen";
 import OrdersScreen from "../screens/OrdersScreen";
+import PurchasesScreen from "../screens/PurchasesScreen";
 import CreateAccountScreen from "../screens/CreateAccountScreen";
 import NewPostScreen from "../screens/NewPostScreen";
 import InstagramShareScreen from "../screens/InstagramShareScreen";
@@ -107,6 +108,11 @@ const OrdersGated = withAccount(OrdersScreen, {
   icon: "cube-outline",
   title: t('Your orders'),
   message: t('Create a free account to buy and sell. Your purchases and sales will show up here.'),
+});
+const PurchasesGated = withAccount(PurchasesScreen, {
+  icon: "mail-outline",
+  title: t('Add my purchases'),
+  message: t('Create a free account and the clothes you buy go into your closet by themselves.'),
 });
 const EditProfileGated = withAccount(EditProfileScreen, {
   icon: "person-outline",
@@ -292,6 +298,7 @@ export default function AppNavigator() {
         <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
         <Stack.Screen name="Checkout" component={CheckoutGated} />
         <Stack.Screen name="Orders" component={OrdersGated} />
+        <Stack.Screen name="Purchases" component={PurchasesGated} />
         <Stack.Screen name="CreateAccount" component={CreateAccountScreen} />
         <Stack.Screen name="NewPost" component={NewPostGated} options={{ presentation: "modal" }} />
         <Stack.Screen name="InstagramShare" component={InstagramShareScreen} options={{ presentation: "modal" }} />

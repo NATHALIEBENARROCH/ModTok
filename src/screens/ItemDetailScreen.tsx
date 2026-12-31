@@ -480,7 +480,9 @@ export default function ItemDetailScreen() {
 
         {/* Item Image */}
         <View style={styles.imageContainer}>
-          <Image source={{ uri: mainImage }} style={styles.image} resizeMode="contain" />
+          {mainImage
+            ? <Image source={{ uri: mainImage }} style={styles.image} resizeMode="contain" />
+            : <Ionicons name="shirt-outline" size={72} color={Colors.mediumGray} />}
           <TouchableOpacity style={styles.changePhotoOverlay} onPress={() => pickPhoto((uri) => void savePhoto('main', uri))} disabled={!!photoBusy}>
             {photoBusy === 'main' ? <ActivityIndicator color={Colors.white} size="small" /> : <Ionicons name="camera" size={18} color={Colors.white} />}
             <Text style={styles.changePhotoText}>{photoBusy === 'main' ? t('Saving...') : t('Change Photo')}</Text>

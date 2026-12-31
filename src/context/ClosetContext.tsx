@@ -6,6 +6,7 @@ import React, {
   useEffect,
   ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 
@@ -44,6 +45,7 @@ export interface ClothingItem {
   listingType?: 'sale' | 'rent';
   notes?: string;
   addedDate: string;
+  source?: 'email' | 'modtok' | null; // added by itself from an order email or a ModTok purchase
 }
 
 export interface Outfit {
@@ -62,6 +64,8 @@ interface ClosetContextType {
   items: ClothingItem[];
   outfits: Outfit[];
   loading: boolean;
+  /** Quietly loads pieces that were added while the app was open or in the background. */
+  refresh: () => Promise<void>;
   addItem: (item: Omit<ClothingItem, 'id' | 'addedDate'>) => Promise<ClothingItem | null>;
   updateItem: (id: string, changes: Partial<Omit<ClothingItem, 'id' | 'addedDate'>>) => Promise<ClothingItem | null>;
   removeItem: (id: string) => Promise<void>;
@@ -104,6 +108,7 @@ function rowToItem(row: any): ClothingItem {
     listingType: row.listing_type === 'rent' ? 'rent' : row.listing_type === 'sale' ? 'sale' : undefined,
     notes: row.notes,
     addedDate: row.added_date ?? row.created_at?.split('T')[0] ?? '',
+    source: row.source ?? null,
   };
 }
 
@@ -184,6 +189,25 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, []);
+
+  const refresh = useCallback(async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) return;
+    const { data, error } = await supabase
+      .from('closet_items')
+      .select('*')
+      .eq('user_id', session.user.id)
+      .order('created_at', { ascending: false });
+    if (!error && data) setItems(data.map(rowToItem));
+  }, []);
+
+  // Coming back to the app (for example from the "new pieces" alert) shows them right away.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refresh().catch(() => {});
+    });
+    return () => subscription.remove();
+  }, [refresh]);
 
   // ── Items ────────────────────────────────────────────────────────────────────
 
@@ -379,6 +403,7 @@ export function ClosetProvider({ children }: { children: ReactNode }) {
         items,
         outfits,
         loading,
+        refresh,
         addItem,
         updateItem,
         removeItem,
