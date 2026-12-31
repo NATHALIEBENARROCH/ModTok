@@ -1,5 +1,6 @@
 import { requireUser, stripe, supabaseAdmin } from '../_shared/clients.ts';
 import { errorResponse, handleCors, jsonResponse } from '../_shared/http.ts';
+import { deleteAccountFiles } from './files.ts';
 
 Deno.serve(async (request) => {
   const cors = handleCors(request);
@@ -73,8 +74,21 @@ Deno.serve(async (request) => {
       }
     }
 
-    const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
+    let { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
+    if (deleteError) {
+      // Supabase can refuse while the account is marked as the owner of its photo files.
+      const { error: releaseError } = await supabaseAdmin.rpc('release_account_files', { p_user_id: user.id });
+      if (!releaseError) ({ error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id));
+    }
     if (deleteError) throw deleteError;
+
+    // The account is gone at this point, so a problem here is logged and never shown as a failed deletion.
+    try {
+      const count = await deleteAccountFiles(supabaseAdmin, user.id);
+      console.log('delete-account: photo files deleted', count);
+    } catch (error) {
+      console.error('delete-account: photo files left for', user.id, error);
+    }
 
     return jsonResponse({ deleted: true });
   } catch (error) {
