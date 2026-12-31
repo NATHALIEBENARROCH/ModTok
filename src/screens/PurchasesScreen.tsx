@@ -6,7 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import ScreenHeader from '../components/ScreenHeader';
 import { ClothingItem, useCloset } from '../context/ClosetContext';
-import { PurchaseEmail, PurchaseInbox, purchaseInbox } from '../lib/purchases';
+import { agreeToEmailReading, hasAgreedToEmailReading, PurchaseEmail, PurchaseInbox, purchaseInbox } from '../lib/purchases';
+import { openLink, PRIVACY_URL } from '../lib/legal';
 import { askForPushIfNeeded } from '../lib/pushNotifications';
 import { formatDate, t, tn } from '../i18n';
 import { BorderRadius, Colors, Shadows, Spacing, Typography } from '../theme';
@@ -56,6 +57,8 @@ function emailText(email: PurchaseEmail): string {
 export default function PurchasesScreen({ navigation }: { navigation: any }) {
   const { items, refresh } = useCloset();
   const [inbox, setInbox] = useState<PurchaseInbox | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeing, setAgreeing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [copied, setCopied] = useState<'address' | 'search' | 'code' | null>(null);
@@ -64,7 +67,8 @@ export default function PurchasesScreen({ navigation }: { navigation: any }) {
 
   const run = useCallback(async (action?: Parameters<typeof purchaseInbox>[0]) => {
     try {
-      const [next] = await Promise.all([purchaseInbox(action), refresh()]);
+      const [next, ok] = await Promise.all([purchaseInbox(action), hasAgreedToEmailReading(), refresh()]);
+      setAgreed(ok);
       setInbox(next);
       setError(null);
     } catch (err: any) {
@@ -77,10 +81,10 @@ export default function PurchasesScreen({ navigation }: { navigation: any }) {
   }, [refresh]);
 
   useFocusEffect(useCallback(() => { void run(); }, [run]));
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
   useEffect(() => {
-    void askForPushIfNeeded();
-    return () => clearTimeout(copiedTimer.current);
-  }, []);
+    if (agreed) void askForPushIfNeeded();
+  }, [agreed]);
 
   // While an email is being read, look again every few seconds.
   const reading = inbox?.emails?.some((email) => email.status === 'reading' && Date.now() - Date.parse(email.created_at) < 3 * 60 * 1000);
@@ -95,6 +99,18 @@ export default function PurchasesScreen({ navigation }: { navigation: any }) {
     setCopied(what);
     clearTimeout(copiedTimer.current);
     copiedTimer.current = setTimeout(() => setCopied(null), 2000);
+  };
+
+  const agree = async () => {
+    setAgreeing(true);
+    try {
+      await agreeToEmailReading();
+      setAgreed(true);
+    } catch (err: any) {
+      Alert.alert(t('Not saved'), err?.message ?? t('Please try again.'));
+    } finally {
+      setAgreeing(false);
+    }
   };
 
   const changeAddress = () => {
@@ -136,7 +152,26 @@ export default function PurchasesScreen({ navigation }: { navigation: any }) {
         {!inbox && !error && <ActivityIndicator color={Colors.primary} style={{ marginTop: Spacing.xl }} />}
         {!inbox && !!error && <Text style={styles.intro}>{error}</Text>}
         {inbox && !inbox.enabled && <Text style={styles.intro}>{t('This is coming soon.')}</Text>}
-        {inbox?.enabled && (
+        {inbox?.enabled && !agreed && (
+          <>
+            <Text style={styles.headline}>{t('You buy it. ModTok hangs it up.')}</Text>
+            <Text style={styles.intro}>{t('Send your order emails to a private ModTok address, and the pieces appear in your closet with their photos.')}</Text>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{t('Before you start')}</Text>
+              <Text style={styles.text}>{t('ModTok never sees your mailbox, only the emails you send to this address.')}</Text>
+              <Text style={styles.text}>{t('Our email service, Resend, receives them and keeps them for about 30 days.')}</Text>
+              <Text style={styles.text}>{t('Claude, an AI made by Anthropic, reads them to find what you bought. Order emails often include your name, delivery address and prices.')}</Text>
+              <Text style={styles.text}>{t('You can stop at any time.')}</Text>
+              <TouchableOpacity style={styles.primaryBtn} disabled={agreeing} onPress={() => void agree()}>
+                {agreeing ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.primaryBtnText}>{t('I agree')}</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => openLink(PRIVACY_URL)}>
+                <Text style={[styles.linkText, { textAlign: 'center' }]}>{t('Privacy Policy')}</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+        {inbox?.enabled && agreed && (
           <>
             {!!inbox.gmail && (
               <View style={[styles.card, styles.gmailCard]}>
