@@ -14,6 +14,10 @@ export async function openActivity(navigation: any, social: Opener, data: Record
     navigation.navigate('LiveShows');
     return true;
   }
+  if (screen === 'Purchases' || type === 'closet') {
+    navigation.navigate('Purchases');
+    return true;
+  }
   if (screen === 'Orders' || ['sale', 'shipped', 'delivered'].includes(type)) {
     navigation.navigate('Orders');
     return true;

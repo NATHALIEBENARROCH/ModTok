@@ -21,6 +21,7 @@ import { useAccount } from '../context/AccountContext';
 import { ACCOUNT_TYPE_LABELS, usePortal } from '../context/PortalContext';
 import { t, languageName } from '../i18n';
 import { openLink, PRIVACY_URL, SUPPORT_URL, TERMS_URL, WEBSITE_URL } from '../lib/legal';
+import { usePurchasesAvailable } from '../lib/purchases';
 import CurrencySheet from '../components/CurrencySheet';
 import { CURRENCY_NAMES, CURRENCY_SYMBOLS, useCurrency } from '../lib/currency';
 
@@ -57,6 +58,7 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const { isGuest } = useAccount();
   const { accountType } = usePortal();
+  const purchasesAvailable = usePurchasesAvailable(isGuest);
   const { currency, setCurrency } = useCurrency();
   const [choosingCurrency, setChoosingCurrency] = useState(false);
 
@@ -131,6 +133,14 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
           subtitle: t('Let a stylist set up and style your closet'),
           onPress: () => navigation.navigate('MyStylists'),
         },
+        ...(purchasesAvailable
+          ? [{
+              icon: 'mail-outline',
+              label: t('Add my purchases'),
+              subtitle: t('Order emails become pieces in your closet'),
+              onPress: () => navigation.navigate('Purchases'),
+            }]
+          : []),
         {
           icon: 'receipt-outline',
           label: t('Purchases and sales'),

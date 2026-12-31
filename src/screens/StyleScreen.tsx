@@ -534,11 +534,15 @@ export default function StyleScreen() {
                         />
                       </TouchableOpacity>
                       <View style={styles.itemImage} {...buildSwipeResponder(slotIndex, slot.items.length).panHandlers}>
-                        <Image
-                          source={{ uri: currentItem.image }}
-                          style={styles.itemImageFill}
-                          resizeMode="contain"
-                        />
+                        {currentItem.image ? (
+                          <Image
+                            source={{ uri: currentItem.image }}
+                            style={styles.itemImageFill}
+                            resizeMode="contain"
+                          />
+                        ) : (
+                          <Ionicons name="shirt-outline" size={56} color={Colors.mediumGray} style={{ alignSelf: "center", marginTop: 40 }} />
+                        )}
                       </View>
                       <TouchableOpacity
                         onPress={() => navigate(slotIndex, "next")}

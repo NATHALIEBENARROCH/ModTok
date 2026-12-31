@@ -121,11 +121,17 @@ export default function ClosetBrowseScreen() {
             onPress={() => navigation.navigate("ItemDetail", { item })}
             activeOpacity={0.92}
           >
-            <Image
-              source={{ uri: item.image }}
-              style={styles.cardImage}
-              resizeMode="cover"
-            />
+            {item.image ? (
+              <Image
+                source={{ uri: item.image }}
+                style={styles.cardImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={[styles.cardImage, styles.noPhoto]}>
+                <Ionicons name="shirt-outline" size={72} color={Colors.white} />
+              </View>
+            )}
             {/* Dark gradient overlay */}
             <View style={styles.overlay} />
             {/* Name + brand */}
@@ -227,6 +233,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
   },
+  noPhoto: { alignItems: "center", justifyContent: "center", backgroundColor: Colors.mediumGray },
   overlay: {
     position: "absolute",
     bottom: 0,

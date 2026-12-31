@@ -14,6 +14,7 @@ const ICONS: Record<string, any> = {
   delivered: 'checkmark-circle',
   live: 'radio',
   report: 'bug',
+  closet: 'shirt',
 };
 
 export default function ActivityScreen({ navigation }: { navigation: any }) {
